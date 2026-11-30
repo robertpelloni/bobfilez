@@ -3372,8 +3372,8 @@ int main(int argc, char** argv) {
                     for (size_t i = 0; i < workflows.size(); ++i) {
                         const auto& wf = workflows[i];
                         if (i > 0) std::cout << ",";
-                        std::cout << "{\"id\":\"" << wf.id << "\",";
-                        std::cout << "\"name\":\"" << wf.name << "\",";
+                        std::cout << "{\"id\":\"" << fo::core::Exporter::json_escape(wf.id) << "\",";
+                        std::cout << "\"name\":\"" << fo::core::Exporter::json_escape(wf.name) << "\",";
                         std::cout << "\"active\":" << (wf.is_active ? "true" : "false") << ",";
                         std::cout << "\"nodes\":" << wf.nodes.size() << ",";
                         std::cout << "\"connections\":" << wf.connections.size() << "}";
@@ -3393,8 +3393,8 @@ int main(int argc, char** argv) {
                 const auto& payload = pargs[3];
                 bool ok = flow_engine->execute_workflow(workflow_id, payload);
                 if (format == "json") {
-                    std::cout << "{\"schema_version\": 2, \"workflow_id\":\"" << workflow_id << "\",";
-                    std::cout << "\"payload\":\"" << payload << "\",";
+                    std::cout << "{\"schema_version\": 2, \"workflow_id\":\"" << fo::core::Exporter::json_escape(workflow_id) << "\",";
+                    std::cout << "\"payload\":\"" << fo::core::Exporter::json_escape(payload) << "\",";
                     std::cout << "\"success\":" << (ok ? "true" : "false") << "}";
                     // Same exit contract as text mode: a failed
                     // run is a failure even when reported as JSON

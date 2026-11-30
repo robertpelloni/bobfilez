@@ -2617,6 +2617,37 @@ TEST_F(CliFixture, RenameBatchJournalsAndUndoes) {
     EXPECT_FALSE(std::filesystem::exists(inbox / "photo_001.txt")) << undo.out;
 }
 
+TEST_F(CliFixture, FlowRunJsonEscapesPayloadPath) {
+    // flow run's JSON emitter interpolated the payload path
+    // raw, so any Windows path produced invalid JSON
+    // ("payload":"C:\Users\...") and the dashboard bridge
+    // 500-ed trying to parse it. Paths must go through
+    // Exporter::json_escape like every other emitter.
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "payload.txt") << "invoice total 42"; }
+    auto db = (dir / "t.db").string();
+
+    auto r = run_cli("flow run flow-01 \"" + (inbox / "payload.txt").string() +
+                     "\" --format=json --db=" + db, dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+    EXPECT_NE(r.out.find("\"success\":true"), std::string::npos) << r.out;
+    // Every backslash inside the payload value must be an
+    // escaped pair; a lone backslash is invalid JSON.
+    auto p0 = r.out.find("\"payload\":\"");
+    ASSERT_NE(p0, std::string::npos) << r.out;
+    auto p1 = r.out.find("\",\"success\"", p0);
+    ASSERT_NE(p1, std::string::npos) << r.out;
+    auto value = r.out.substr(p0 + 11, p1 - (p0 + 11));
+    for (size_t i = 0; i < value.size(); ++i) {
+        if (value[i] == '\\') {
+            ASSERT_LT(i + 1, value.size()) << r.out;
+            EXPECT_EQ(value[i + 1], '\\') << "lone backslash in payload JSON: " << r.out;
+            ++i;
+        }
+    }
+}
+
 TEST_F(CliFixture, DeleteDuplicatesRechecksContentBeforeDeleting) {
     // Stale-authorization guard: if a "duplicate" changes content
     // after the duplicates run, delete-duplicates must not delete it
