@@ -721,7 +721,19 @@ ConversionResult ConversionEngine::convert(
     std::filesystem::path dest_dir = out_dir.empty() ? input.parent_path() : out_dir;
     auto output = unique_output_path(dest_dir / (input.stem().string() + "." + out_ext));
 
-    return chosen->convert(input, output, options);
+    auto result = chosen->convert(input, output, options);
+    if (!result.success) {
+        // Backends create the target before encoding (ffmpeg
+        // does), so a failed attempt leaves a partial/empty
+        // husk. The path was minted fresh above, so anything
+        // there is this attempt's residue - remove it, or the
+        // no-overwrite guard refuses every retry with "output
+        // already exists" until the user deletes it by hand.
+        std::error_code ec;
+        if (!output.empty() && std::filesystem::exists(output, ec) && !ec)
+            std::filesystem::remove(output, ec);
+    }
+    return result;
 }
 
 std::vector<ConversionResult> ConversionEngine::batch_convert(
