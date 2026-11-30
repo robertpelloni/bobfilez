@@ -1,5 +1,22 @@
 # Changelog
 
+## [6.5.129] - 2026-11-26 — Bridge Envelope Consistency
+
+### Fixed
+- **Every bridge response now carries `schema_version: 2`.**
+  A live workflow audit found `/api/count` returning a bare
+  `{count:3}`; the same gap existed in every envelope the
+  bridge constructs itself (health, ignore add/remove,
+  prune, vault, clerk/oracle, providers, modules, sync,
+  quit) and in the no-JSON fallback payloads (rename,
+  convert, undo, watch, media routes). CLI passthroughs
+  already inherit the CLI's v2 stamp. The audit also
+  verified live: count, scrub (baseline), export, search,
+  prune (real stale-row drop, 5→4 rows), and
+  delete-duplicates dry-run/apply with the honest
+  deletions-cannot-be-undone 422. Wiring **38/38**;
+  C++ trees unchanged.
+
 ## [6.5.128] - 2026-11-26 — Dashboard Organize Apply + `--dest`
 
 ### Added

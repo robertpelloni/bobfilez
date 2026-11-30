@@ -1,3 +1,22 @@
+# Session Handoff - v6.5.129 (Bridge Envelope Consistency)
+
+## What landed (2026-11-26, continuation)
+- **Live bridge workflow audit** (30-min loop): count,
+  scrub, export, search, prune (real stale-row pruning
+  verified at the DB level), delete-duplicates dry/apply
+  + honest undo-refusal 422 — all correct. One wart
+  fixed: bridge-constructed envelopes now all carry
+  `schema_version: 2` (count was bare `{count}`), incl.
+  fallback payloads. Wiring **38/38**; C++ unchanged
+  (138 + 1 / 131 + 5 from 6.5.128).
+
+## Still open
+- w-session reply awaited; Claude closure reply awaited.
+- Lean production checkout (owner); submodule pin drift
+  (owner); `upstream/master` (owner); BobGUI meson (upstream).
+- History purge: CLOSED — never purge (owner, 2026-11-25).
+
+---
 # Session Handoff - v6.5.128 (Organize Apply + --dest)
 
 ## What landed (2026-11-26, continuation)

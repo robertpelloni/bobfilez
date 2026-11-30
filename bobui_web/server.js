@@ -190,6 +190,7 @@ function extractJson(stdout) {
 }
 app.get('/api/health', async (req, res) => {
     res.json({
+        schema_version: 2,
         ok: true,
         cli: CLI,
         cliExists: fs.existsSync(CLI),
@@ -236,7 +237,7 @@ app.post('/api/stats', async (req, res) => {
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
         const args = ['stats', '--format=json', ...paths];
         const { stdout } = await runCli(args);
-        res.json(JSON.parse(extractJson(stdout) || '{}'));
+        res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2}'));
     } catch (e) { cliError(res, e); }
 });
 
@@ -293,7 +294,7 @@ app.post('/api/ignore/add', async (req, res) => {
         const args = ['ignore', 'add', pattern];
         if (reason) args.push(reason);
         await runCli(args);
-        res.json({ success: true, pattern });
+        res.json({ schema_version: 2, success: true, pattern });
     } catch (e) { cliError(res, e); }
 });
 
@@ -302,7 +303,7 @@ app.post('/api/ignore/remove', async (req, res) => {
         const { pattern } = req.body;
         if (!pattern) return res.status(400).json({ schema_version: 2, error: 'No pattern', error_code: 'BAD_REQUEST', retryable: false });
         await runCli(['ignore', 'remove', pattern]);
-        res.json({ success: true, pattern });
+        res.json({ schema_version: 2, success: true, pattern });
     } catch (e) { cliError(res, e); }
 });
 
@@ -323,7 +324,7 @@ app.post('/api/count', async (req, res) => {
         const { paths = [] } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths', error_code: 'BAD_REQUEST', retryable: false });
         const { stdout } = await runCli(['scan', '--count', ...paths]);
-        res.json({ count: parseInt(extractJson(stdout), 10) || 0 });
+        res.json({ schema_version: 2, count: parseInt(extractJson(stdout), 10) || 0 });
     } catch (e) { cliError(res, e); }
 });
 
@@ -333,7 +334,7 @@ app.post('/api/prune', async (req, res) => {
         const { paths = [] } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths', error_code: 'BAD_REQUEST', retryable: false });
         const { stdout } = await runCli(['stats', '--prune', ...paths]);
-        res.json({ success: true, details: stdout });
+        res.json({ schema_version: 2, success: true, details: stdout });
     } catch (e) { cliError(res, e); }
 });
 
@@ -350,7 +351,7 @@ app.get('/api/audit', async (req, res) => {
 app.get('/api/flow/list', async (req, res) => {
     try {
         const { stdout } = await runCli(['flow', 'list', '--format=json']);
-        res.json(JSON.parse(extractJson(stdout) || '{"workflows":[]}'));
+        res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"workflows":[]}'));
     } catch (e) { cliError(res, e); }
 });
 
@@ -359,7 +360,7 @@ app.post('/api/flow/run', async (req, res) => {
         const { workflow_id, payload_path } = req.body;
         if (!workflow_id || !payload_path) return res.status(400).json({ schema_version: 2, error: 'workflow_id and payload_path required', error_code: 'BAD_REQUEST', retryable: false });
         const { stdout } = await runCli(['flow', 'run', workflow_id, payload_path, '--format=json']);
-        res.json(JSON.parse(extractJson(stdout) || '{"success":false}'));
+        res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"success":false}'));
     } catch (e) { cliError(res, e); }
 });
 
@@ -369,7 +370,7 @@ app.post('/api/scrub', async (req, res) => {
         const { paths = [] } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
         const { stdout } = await runCli(['scrub', '--format=json', ...paths]);
-        res.json(JSON.parse(extractJson(stdout) || '{"scanned":0,"corrupted":0}'));
+        res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"scanned":0,"corrupted":0}'));
     } catch (e) { cliError(res, e); }
 });
 
@@ -388,7 +389,7 @@ app.post('/api/search', async (req, res) => {
         if (maxResults) args.push(`--max-results=${parseInt(maxResults, 10) || 0}`);
         args.push(...paths);
         const { stdout } = await runCli(args);
-        res.json(JSON.parse(extractJson(stdout) || '{"results":[]}'));
+        res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"results":[]}'));
     } catch (e) { cliError(res, e); }
 });
 
@@ -400,7 +401,7 @@ app.post('/api/export', async (req, res) => {
         const args = ['export', `--format=${format}`, ...paths];
         const { stdout } = await runCli(args);
         if (format === 'json') {
-            res.json(JSON.parse(extractJson(stdout) || '{}'));
+            res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2}'));
         } else {
             res.type(format === 'csv' ? 'text/csv' : 'text/html').send(stdout);
         }
@@ -462,7 +463,7 @@ app.post('/api/organize', async (req, res) => {
 // with the CLI message) instead of the old blanket 501.
 async function vaultRun(res, cliArgs) {
     const { stdout } = await runCli(cliArgs, 60000);
-    res.json({ success: true, raw: stdout });
+    res.json({ schema_version: 2, success: true, raw: stdout });
 }
 app.post('/api/vault/init', async (req, res) => {
     try {
@@ -504,7 +505,7 @@ app.post('/api/delete-duplicates', async (req, res) => {
     const args = ['delete-duplicates', '--format=json', dirPath];
     if (dryRun) args.push('--dry-run');
     const { stdout } = await runCli(args);
-    res.json(JSON.parse(extractJson(stdout) || '{}'));
+    res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2}'));
   } catch (e) { cliError(res, e); }
 });
 
@@ -512,7 +513,7 @@ app.post('/api/delete-duplicates', async (req, res) => {
 app.get('/api/modules', async (req, res) => {
     try {
         const { stdout } = await runCli(['--modules']);
-        res.json({ raw: stdout });
+        res.json({ schema_version: 2, raw: stdout });
     } catch (e) { cliError(res, e); }
 });
 app.post('/api/ocr', async (req, res) => {
@@ -520,7 +521,7 @@ app.post('/api/ocr', async (req, res) => {
         const { paths = [] } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
         const { stdout } = await runCli(['ocr', '--format=json', ...paths]);
-        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}')); } catch { res.json({ raw: stdout }); }
+        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}')); } catch { res.json({ schema_version: 2, raw: stdout }); }
     } catch (e) { cliError(res, e); }
 });
 app.post('/api/similar', async (req, res) => {
@@ -528,7 +529,7 @@ app.post('/api/similar', async (req, res) => {
         const { paths = [], threshold = 10 } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
         const { stdout } = await runCli(['similar', '--format=json', `--threshold=${threshold}`, ...paths]);
-        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}')); } catch { res.json({ raw: stdout }); }
+        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}')); } catch { res.json({ schema_version: 2, raw: stdout }); }
     } catch (e) { cliError(res, e); }
 });
 app.post('/api/vhash', async (req, res) => {
@@ -536,7 +537,7 @@ app.post('/api/vhash', async (req, res) => {
         const { paths = [] } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
         const { stdout } = await runCli(['vhash', '--format=json', ...paths]);
-        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}')); } catch { res.json({ raw: stdout }); }
+        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}')); } catch { res.json({ schema_version: 2, raw: stdout }); }
     } catch (e) { cliError(res, e); }
 });
 app.post('/api/afingerprint', async (req, res) => {
@@ -544,7 +545,7 @@ app.post('/api/afingerprint', async (req, res) => {
         const { paths = [] } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
         const { stdout } = await runCli(['afingerprint', '--format=json', ...paths]);
-        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}')); } catch { res.json({ raw: stdout }); }
+        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}')); } catch { res.json({ schema_version: 2, raw: stdout }); }
     } catch (e) { cliError(res, e); }
 });
 app.post('/api/classify', async (req, res) => {
@@ -552,7 +553,7 @@ app.post('/api/classify', async (req, res) => {
         const { paths = [] } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
         const { stdout } = await runCli(['classify', '--format=json', ...paths]);
-        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}')); } catch { res.json({ raw: stdout }); }
+        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}')); } catch { res.json({ schema_version: 2, raw: stdout }); }
     } catch (e) { cliError(res, e); }
 });
 app.post('/api/rename', async (req, res) => {
@@ -562,7 +563,7 @@ app.post('/api/rename', async (req, res) => {
         const args = ['rename', '--pattern=' + pattern, '--format=json', ...paths];
         if (dryRun) args.push('--dry-run');
         const { stdout } = await runCli(args);
-        try { res.json(JSON.parse(extractJson(stdout) || '{"moves":[]}')); } catch { res.json({ raw: stdout }); }
+        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"moves":[]}')); } catch { res.json({ schema_version: 2, raw: stdout }); }
     } catch (e) { cliError(res, e); }
 });
 app.post('/api/rename-batch', async (req, res) => {
@@ -574,7 +575,7 @@ app.post('/api/rename-batch', async (req, res) => {
         if (regex) args.push('--regex');
         if (dryRun) args.push('--dry-run');
         const { stdout } = await runCli(args);
-        try { res.json(JSON.parse(extractJson(stdout) || '{"moves":[]}')); } catch { res.json({ raw: stdout }); }
+        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"moves":[]}')); } catch { res.json({ schema_version: 2, raw: stdout }); }
     } catch (e) { cliError(res, e); }
 });
 app.post('/api/convert', async (req, res) => {
@@ -582,13 +583,13 @@ app.post('/api/convert', async (req, res) => {
         const { files = [], to = '' } = req.body;
         if (!files.length || !to) return res.status(400).json({ schema_version: 2, error: 'files and target format required', error_code: 'BAD_REQUEST', retryable: false });
         const { stdout } = await runCli(['convert', '--to=' + to, '--format=json', ...files]);
-        try { res.json(JSON.parse(extractJson(stdout) || '{"success":false}')); } catch { res.json({ raw: stdout }); }
+        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"success":false}')); } catch { res.json({ schema_version: 2, raw: stdout }); }
     } catch (e) { cliError(res, e); }
 });
 app.post('/api/undo', async (req, res) => {
     try {
         const { stdout } = await runCli(['undo', '--format=json']);
-        try { res.json(JSON.parse(extractJson(stdout) || '{"success":false}')); } catch { res.json({ raw: stdout }); }
+        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"success":false}')); } catch { res.json({ schema_version: 2, raw: stdout }); }
     } catch (e) { cliError(res, e); }
 });
 app.post('/api/clerk', async (req, res) => {
@@ -598,7 +599,7 @@ app.post('/api/clerk', async (req, res) => {
         // The old bridge sent `clerk --format=json <paths>` which always
         // usage-errored; map the dashboard card to the honest status probe.
         const { stdout } = await runCli(['clerk', 'status'], 30000);
-        res.json({ raw: stdout, note: 'Live filing: run `fo_cli clerk start <inbox> <archive>` in a terminal.' });
+        res.json({ schema_version: 2, raw: stdout, note: 'Live filing: run `fo_cli clerk start <inbox> <archive>` in a terminal.' });
     } catch (e) { cliError(res, e); }
 });
 app.post('/api/oracle', async (req, res) => {
@@ -608,7 +609,7 @@ app.post('/api/oracle', async (req, res) => {
         // fo_cli oracle takes a bare query and prints plain text (no JSON
         // mode, no path args); forward only the question.
         const { stdout } = await runCli(['oracle', question], 300000);
-        res.json({ answer: stdout, raw: stdout });
+        res.json({ schema_version: 2, answer: stdout, raw: stdout });
     } catch (e) { cliError(res, e); }
 });
 app.get('/api/watch/status', async (req, res) => {
@@ -616,8 +617,8 @@ app.get('/api/watch/status', async (req, res) => {
         // fo_cli watch publishes a heartbeat; watch-status reads it
         // non-blockingly and reports watching:false when stale/absent.
         const { stdout } = await runCli(['watch-status', '--format=json'], 30000);
-        try { res.json(JSON.parse(extractJson(stdout) || '{"watching":false}')); }
-        catch { res.json({ watching: false, raw: stdout }); }
+        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"watching":false}')); }
+        catch { res.json({ schema_version: 2, watching: false, raw: stdout }); }
     } catch (e) { cliError(res, e); }
 });
 // ── Provider directory (every --list-* surface in one place) ──
@@ -637,13 +638,13 @@ app.get('/api/providers', async (req, res) => {
             } catch (e) { return [key, `unavailable: ${e.message}`]; }
         }));
         const { stdout: modules } = await runCli(['--modules'], 30000);
-        res.json({ providers: Object.fromEntries(entries), modules });
+        res.json({ schema_version: 2, providers: Object.fromEntries(entries), modules });
     } catch (e) { cliError(res, e); }
 });
 app.get('/api/download-models', async (req, res) => {
     try {
         const { stdout } = await runCli(['--download-models'], 30000);
-        res.json({ instructions: stdout, note: 'fo_cli prints setup instructions; it does not download models itself. See scripts/download_models.py for CLIP models.' });
+        res.json({ schema_version: 2, instructions: stdout, note: 'fo_cli prints setup instructions; it does not download models itself. See scripts/download_models.py for CLIP models.' });
     } catch (e) { cliError(res, e); }
 });
 
@@ -651,13 +652,13 @@ app.get('/api/download-models', async (req, res) => {
 app.get('/api/autodev/status', async (req, res) => {
     try {
         const { stdout } = await runCli(['autodev', 'status'], 30000);
-        res.json({ raw: stdout, note: 'Start in a terminal: fo_cli autodev start <repo_root>. Status is process-local, so a separately started loop is not visible here.' });
+        res.json({ schema_version: 2, raw: stdout, note: 'Start in a terminal: fo_cli autodev start <repo_root>. Status is process-local, so a separately started loop is not visible here.' });
     } catch (e) { cliError(res, e); }
 });
 app.get('/api/sync/status', async (req, res) => {
     try {
         const { stdout } = await runCli(['sync', 'status'], 30000);
-        res.json({ raw: stdout, note: 'Start in a terminal: fo_cli sync start <path>.' });
+        res.json({ schema_version: 2, raw: stdout, note: 'Start in a terminal: fo_cli sync start <path>.' });
     } catch (e) { cliError(res, e); }
 });
 app.post('/api/sync/history', async (req, res) => {
@@ -665,12 +666,12 @@ app.post('/api/sync/history', async (req, res) => {
         const { path: syncPath = '' } = req.body;
         if (!syncPath) return res.status(400).json({ schema_version: 2, error: 'path required', error_code: 'BAD_REQUEST', retryable: false });
         const { stdout } = await runCli(['sync', 'history', syncPath], 30000);
-        res.json({ raw: stdout });
+        res.json({ schema_version: 2, raw: stdout });
     } catch (e) { cliError(res, e); }
 });
 
 app.post('/api/quit', async (req, res) => {
-    res.json({ success: true, message: 'Shutting down dashboard server' });
+    res.json({ schema_version: 2, success: true, message: 'Shutting down dashboard server' });
     setTimeout(() => process.exit(0), 500);
 });
 
