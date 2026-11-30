@@ -23,6 +23,16 @@ add_executable(fo_tests
 target_link_libraries(fo_tests PRIVATE fo_core GTest::gtest_main)
 if(TARGET fo_c_api)
     target_link_libraries(fo_tests PRIVATE fo_c_api)
+
+    # Pure-C consumer smoke test: proves the public header is
+    # C-compilable and the ABI works from a C TU (scan, lint,
+    # history, ignore, search, undo, organize dry-run, count).
+    # Lost in a June-2026 merge-conflict resolution that
+    # deleted this file and its wiring; restored 2026-11-27.
+    add_executable(fo_c_api_smoke c_api_smoke.c)
+    target_link_libraries(fo_c_api_smoke PRIVATE fo_c_api)
+    set_target_properties(fo_c_api_smoke PROPERTIES LINKER_LANGUAGE CXX)
+    add_test(NAME fo_c_api_smoke COMMAND fo_c_api_smoke)
 endif()
 
 # fo_core links many shared provider libraries; gtest discovery executes

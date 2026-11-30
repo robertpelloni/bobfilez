@@ -1,6 +1,7 @@
 #include "fo/c_api/bobfilez_c_api.h"
 
 #include "fo/core/engine.hpp"
+#include "fo/core/path_locale.hpp"
 #include "fo/core/export.hpp"
 #include "fo/core/interfaces.hpp"
 #include "fo/core/lint_interface.hpp"
@@ -807,6 +808,11 @@ std::string make_ignore_remove_summary_text(const std::string& pattern,
 void ensure_providers_registered()
 {
     std::call_once(g_provider_registration_once, []() {
+        // The scan/lint/search entries never construct an
+        // Engine, so the UTF-8 path locale Engine installs
+        // would never arrive: one non-ANSI filename then
+        // failed whole calls with a code-page error.
+        fo::core::ensure_utf8_path_locale();
         fo::core::register_all_providers();
     });
 }
