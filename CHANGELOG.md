@@ -1,5 +1,22 @@
 # Changelog
 
+## [6.5.133] - 2026-11-26 — Media Audit + Metadata Card Honesty
+
+### Fixed
+- **Metadata card overpromised.** It claimed EXIF/media
+  tags for "photos/video/audio" with missing tags as
+  n/a; the only registered provider is TinyEXIF, so
+  non-EXIF files return an empty list (verified at CLI
+  level; EXIF-bearing JPEGs do return entries, pinned by
+  the C++ minimal-EXIF fixture). Card now says exactly
+  that: EXIF-only, empty means no EXIF, not an error.
+- Live-audited with no changes needed: vhash (frame
+  hashes), afingerprint (59 chunks on 10s audio; a 2s
+  clip is below chromaprint's minimum and honestly
+  reports 0), classify (typed 422 "Model file not
+  found", no fabricated result). Wiring **40/40**;
+  C++ unchanged.
+
 ## [6.5.132] - 2026-11-26 — Similar Images: Real Pairwise Comparison
 
 ### Fixed
