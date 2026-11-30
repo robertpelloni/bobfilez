@@ -502,6 +502,12 @@ app.post('/api/delete-duplicates', async (req, res) => {
   try {
     const { path: dirPath, dryRun = true } = req.body;
     if (!dirPath) return res.status(400).json({ schema_version: 2, error: 'path required', error_code: 'BAD_REQUEST', retryable: false });
+    // fo_cli delete-duplicates acts on duplicate groups stored
+    // by the last `duplicates` run (scoped to the given roots).
+    // The card takes only a folder, so populate the groups for
+    // it first - otherwise a fresh folder silently reports
+    // deleted:0 and looks like a successful no-op cleanup.
+    await runCli(['duplicates', '--format=json', dirPath]);
     const args = ['delete-duplicates', '--format=json', dirPath];
     if (dryRun) args.push('--dry-run');
     const { stdout } = await runCli(args);
@@ -588,7 +594,12 @@ app.post('/api/convert', async (req, res) => {
 });
 app.post('/api/undo', async (req, res) => {
     try {
-        const { stdout } = await runCli(['undo', '--format=json']);
+        // dismiss acknowledges the newest batch when it is a
+        // deletion (deletions cannot be undone); without a UI
+        // path for it, one applied delete-duplicates would
+        // block every later undo behind the refusal forever.
+        const dismiss = !!(req.body && req.body.dismiss);
+        const { stdout } = await runCli(dismiss ? ['undo', '--dismiss', '--format=json'] : ['undo', '--format=json']);
         try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"success":false}')); } catch { res.json({ schema_version: 2, raw: stdout }); }
     } catch (e) { cliError(res, e); }
 });

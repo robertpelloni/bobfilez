@@ -552,6 +552,41 @@ test('organize apply moves files and undo restores them', async () => {
   assert.match(html, /e:'\/api\/organize', b:\{paths:\[''\],rule:'',dryRun:true\}/);
 });
 
+test('delete blocks undo until dismissed through the bridge', async () => {
+  // The dashboard trap this closes: one applied
+  // delete-duplicates makes every later Undo return the
+  // deletions-cannot-be-undone refusal, and until now the
+  // UI offered no dismiss. Cycle: apply delete -> undo 422
+  // -> dismiss 200 -> the deletion is acknowledged.
+  const os = require('node:os');
+  const fix = fs.mkdtempSync(path.join(os.tmpdir(), 'bobfilez-dismiss-'));
+  try {
+    fs.writeFileSync(path.join(fix, 'x.txt'), 'dup-content');
+    fs.writeFileSync(path.join(fix, 'y.txt'), 'dup-content');
+    const del = await fetch('http://localhost:3199/api/delete-duplicates', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: fix, dryRun: false }),
+    });
+    assert.equal(del.status, 200);
+    const blocked = await fetch('http://localhost:3199/api/undo', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+    });
+    assert.equal(blocked.status, 422);
+    const dismissed = await fetch('http://localhost:3199/api/undo', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dismiss: true }),
+    });
+    assert.equal(dismissed.status, 200);
+    const dj = await dismissed.json();
+    assert.equal(dj.success, true);
+  } finally {
+    fs.rmSync(fix, { recursive: true, force: true });
+  }
+  const html = read('public/unified.html');
+  assert.match(html, /Dismiss last deletion/);
+  assert.match(html, /dismiss: true/);
+});
+
 test('watch status is queryable (heartbeat bridge, not 501)', async () => {
   const srv = read('server.js');
   assert.match(srv, /'watch-status', '--format=json'/);
