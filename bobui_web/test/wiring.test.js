@@ -486,6 +486,30 @@ test('audit bridge queries the persistent ledger via fo_cli', async () => {
   assert.equal(typeof j.verified, 'boolean');
 });
 
+test('bridge-constructed envelopes carry schema_version 2', async () => {
+  // CLI passthroughs inherit the CLI's v2 stamp; envelopes the
+  // bridge builds itself (count, prune, providers, health)
+  // must stamp it too - a bare {count:3} once slipped through.
+  const health = await (await fetch('http://localhost:3199/api/health')).json();
+  assert.equal(health.schema_version, 2);
+  const count = await fetch('http://localhost:3199/api/count', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ paths: [root] }),
+  });
+  assert.equal(count.status, 200);
+  const cj = await count.json();
+  assert.equal(cj.schema_version, 2);
+  assert.equal(typeof cj.count, 'number');
+  const prune = await fetch('http://localhost:3199/api/prune', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ paths: [root] }),
+  });
+  assert.equal(prune.status, 200);
+  assert.equal((await prune.json()).schema_version, 2);
+  const providers = await (await fetch('http://localhost:3199/api/providers')).json();
+  assert.equal(providers.schema_version, 2);
+});
+
 test('organize apply moves files and undo restores them', async () => {
   // The Organize card was preview-only long after rename and
   // delete-duplicates gained apply modes. With dryRun:false
