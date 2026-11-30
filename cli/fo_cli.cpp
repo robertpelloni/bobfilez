@@ -107,8 +107,14 @@ static void write_watch_status(long long started, const std::vector<std::string>
         s.erase(std::remove(s.begin(), s.end(), '"'), s.end());
         return s;
     };
-    out << "{\"schema_version\":2,\"watching\":true,\"started\":" << started
-        << ",\"heartbeat\":" << unix_now() << ",\"events\":" << events
+    // Numbers via std::to_string, never streamed: this
+    // ofstream is created after main imbued the UTF-8 process
+    // locale, whose numpunct groups thousands - streamed
+    // epochs came out as 1,796,048,818 (invalid JSON), and
+    // watch-status's stoll stopped at the first comma and
+    // reported live watchers as stale.
+    out << "{\"schema_version\":2,\"watching\":true,\"started\":" << std::to_string(started)
+        << ",\"heartbeat\":" << std::to_string(unix_now()) << ",\"events\":" << std::to_string(events)
         << ",\"last_event\":\"" << esc(last_event) << "\",\"paths\":[";
     for (size_t i = 0; i < paths.size(); ++i) {
         if (i) out << ",";

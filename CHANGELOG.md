@@ -1,5 +1,25 @@
 # Changelog
 
+## [6.5.135] - 2026-11-26 — Watcher Heartbeat Locale Corruption
+
+### Fixed
+- **Live watchers reported as stale.** The heartbeat JSON
+  streamed its epoch integers through a `std::ofstream`
+  created after main imbued the UTF-8 process locale, so
+  numbers came out thousands-grouped
+  (`"heartbeat":1,796,048,818`) — invalid JSON.
+  `watch-status` parsed with `stoll`, stopped at the
+  first comma (heartbeat = 1), and declared every live
+  watcher gone; the dashboard Watch card showed
+  `watching:false` during real sessions. Heartbeat
+  numbers now go through `std::to_string` (locale-proof).
+  It was the only post-locale file-stream JSON writer in
+  the CLI (`std::cout` keeps the C locale, which is why
+  stdout JSON never grouped). New test:
+  `CliFixture.WatchStatusReportsLiveWatcher`, failing
+  first against the grouped output. Suites: lean/MSVC
+  **141 + 1 skip**, JUCE **134 + 5 skips**, wiring 40/40.
+
 ## [6.5.134] - 2026-11-26 — rename-batch Journals (Undo Works)
 
 ### Fixed
