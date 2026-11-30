@@ -11,13 +11,18 @@
 - [ ] **Owner/upstream: BobGUI build** - `libs/bobgui/meson.build` has
   a duplicate unclosed `project()` in the bobgui repo itself; fix
   there, then retry `scripts/build_bobgui_gui.bat` (GTK wrap chain next).
-- [ ] **Muse roast rounds 5-7 triaged** - round-6 challenges all
-  addressed: created-dir journaling (v6.5.78/80), >64MB identity
-  via mtime + file ID (v6.5.80/83), typed bridge error envelope
-  (v6.5.81), schema v2 array wrapping (v6.5.93). Round-8 report
-  posted to claude.ai thread `ad74257e`; read any reply in Edge
-  CDP 9222 and triage. Remaining reviewer item: per-step
-  crash-injection harness (kill between journal write and fs op).
+- [x] **Reviewer roast program closed** - rounds through 12+
+  triaged and fixed (see CHANGELOG v6.5.53-v6.5.136 and
+  `docs/RELEASE_QUALIFICATION.md`): created-dir journaling,
+  identity ladder (size/file-id/mtime/content hash), typed
+  bridge envelope, schema v2, per-step crash-injection
+  harness (fault checkpoints, v6.5.94), worker-thread
+  containment (v6.5.127), dashboard apply modes
+  (v6.5.128-132), heartbeat locale fix (v6.5.135), flow
+  JSON escaping (v6.5.136). ChatGPT + Gemini verdict:
+  FREEZE STANDS; Claude's conditional closure discharged
+  (thread `06cd7d42`). Development continues only on
+  reproduced defects or owner direction.
 - [x] Fuzz campaigns: lane fixed (v6.5.42); 14.5M-run RuleEngine
   campaign clean. Longer/multi-target campaigns remain open-ended.
 - [x] Packaging: MSI parameterized on VERSION.md (v6.5.44); producing

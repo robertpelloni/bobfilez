@@ -1,5 +1,20 @@
 # Changelog
 
+## [6.5.137] - 2026-11-27 — Docs Accuracy + Tray Restart
+
+### Fixed
+- **TODO.md carried a stale open item** claiming the
+  per-step crash-injection harness was still owed and
+  pointing at a wedged reviewer thread; both were long
+  closed (v6.5.94, rounds through 12+). The item now
+  records the closed reviewer program accurately.
+- Live-audited with no changes needed: CSV/HTML export
+  escaping (quoted commas, `&amp;`), content search
+  (literal/case-sensitive/regex), batch convert,
+  parallel hash (`--threads=4`), scan extension filter.
+  The system tray (found stopped) was restarted
+  BelowNormal alongside the dashboard.
+
 ## [6.5.136] - 2026-11-27 — flow run/list JSON Escaping
 
 ### Fixed

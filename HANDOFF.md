@@ -1,3 +1,20 @@
+# Session Handoff - v6.5.137 (Docs Accuracy + Tray)
+
+## What landed (2026-11-27, continuation)
+- **TODO.md stale item closed** (crash-injection harness
+  shipped v6.5.94; reviewer program closed). Tray found
+  stopped and restarted (pythonw, BelowNormal).
+  Audited clean: export CSV/HTML escaping, content
+  search modes, batch convert, parallel hash, scan
+  filters. Suites unchanged (142 + 1 / 135 + 5 / 40).
+
+## Still open
+- w-session reply awaited; Claude closure reply awaited.
+- Lean production checkout (owner); submodule pin drift
+  (owner); `upstream/master` (owner); BobGUI meson (upstream).
+- History purge: CLOSED — never purge (owner, 2026-11-25).
+
+---
 # Session Handoff - v6.5.136 (flow JSON Escaping)
 
 ## What landed (2026-11-27, continuation)
