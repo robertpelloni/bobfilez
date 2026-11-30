@@ -486,6 +486,48 @@ test('audit bridge queries the persistent ledger via fo_cli', async () => {
   assert.equal(typeof j.verified, 'boolean');
 });
 
+test('organize apply moves files and undo restores them', async () => {
+  // The Organize card was preview-only long after rename and
+  // delete-duplicates gained apply modes. With dryRun:false
+  // the bridge must really move (journaled), and /api/undo
+  // must restore the exact prior layout. Runs last among the
+  // live tests so the organize batch is the newest journal
+  // entry when undo pops it.
+  const os = require('node:os');
+  const fix = fs.mkdtempSync(path.join(os.tmpdir(), 'bobfilez-org-apply-'));
+  try {
+    fs.writeFileSync(path.join(fix, 'a.txt'), 'aaa');
+    fs.writeFileSync(path.join(fix, 'b.md'), 'bmd');
+    const dry = await fetch('http://localhost:3199/api/organize', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paths: [fix], rule: '{ext}/{filename}' }),
+    });
+    assert.equal(dry.status, 200);
+    assert.ok(fs.existsSync(path.join(fix, 'a.txt')), 'preview must not move files');
+    const applied = await fetch('http://localhost:3199/api/organize', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paths: [fix], rule: '{ext}/{filename}', dryRun: false }),
+    });
+    assert.equal(applied.status, 200);
+    const aj = await applied.json();
+    assert.ok(Array.isArray(aj.moves) && aj.moves.length >= 2, 'expected applied moves');
+    assert.ok(fs.existsSync(path.join(fix, 'txt', 'a.txt')), 'a.txt should be organized into txt/');
+    assert.ok(fs.existsSync(path.join(fix, 'md', 'b.md')), 'b.md should be organized into md/');
+    const undone = await fetch('http://localhost:3199/api/undo', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
+    });
+    assert.equal(undone.status, 200);
+    assert.ok(fs.existsSync(path.join(fix, 'a.txt')), 'undo should restore a.txt');
+    assert.ok(fs.existsSync(path.join(fix, 'b.md')), 'undo should restore b.md');
+    assert.equal(fs.readFileSync(path.join(fix, 'a.txt'), 'utf8'), 'aaa');
+  } finally {
+    fs.rmSync(fix, { recursive: true, force: true });
+  }
+  // The card must offer the toggle the bridge now honors.
+  const html = read('public/unified.html');
+  assert.match(html, /e:'\/api\/organize', b:\{paths:\[''\],rule:'',dryRun:true\}/);
+});
+
 test('watch status is queryable (heartbeat bridge, not 501)', async () => {
   const srv = read('server.js');
   assert.match(srv, /'watch-status', '--format=json'/);

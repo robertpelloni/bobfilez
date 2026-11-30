@@ -294,6 +294,7 @@ static void print_usage() {
               << "  --gdrive-token=<tk> Google Drive Access Token for GDriveScanner\n"
               << "  --db=<path>         Database path (default: fo.db)\n"
               << "  --rule=<template>   Organization rule (e.g., '/Photos/{year}/{month}')\n"
+              << "  --dest=<dir>        Root for relative organize destinations (default: current directory)\n"
               << "  --rules=<file.yaml> Load organization rules from YAML file\n"
               << "  --pattern=<tmpl>    Rename pattern (e.g., '{year}_{name}.{ext}')\n"
               << "  --keep=<strategy>   Keep strategy: oldest, newest, shortest, longest (default: oldest)\n"
@@ -508,6 +509,7 @@ int main(int argc, char** argv) {
     std::string lang = "eng";
     std::string rule_template;
     std::string rules_file;
+    std::string dest_dir;
     std::string rename_pattern;
     std::string keep_strategy = "oldest";
     std::string output_path;
@@ -590,6 +592,7 @@ int main(int argc, char** argv) {
         else if (a.rfind("--db=", 0) == 0) cfg.db_path = a.substr(5);
         else if (a.rfind("--rule=", 0) == 0) rule_template = a.substr(7);
         else if (a.rfind("--rules=", 0) == 0) rules_file = a.substr(8);
+        else if (a.rfind("--dest=", 0) == 0) dest_dir = a.substr(7);
         else if (a.rfind("--pattern=", 0) == 0) rename_pattern = a.substr(10);
         else if (a.rfind("--keep=", 0) == 0) {
             keep_strategy = a.substr(7);
@@ -1564,9 +1567,15 @@ int main(int argc, char** argv) {
                 // Journal (and perform) the move with an absolute
                 // destination: CWD-relative records made undo
                 // silently do nothing from any other directory.
+                // --dest roots relative destinations under a
+                // chosen base instead of the process CWD (the
+                // dashboard bridge sorts into the target folder;
+                // its CWD is the server directory).
                 if (new_path.is_relative()) {
                     std::error_code aec;
-                    auto abs_path = std::filesystem::absolute(new_path, aec);
+                    std::filesystem::path abs_path = dest_dir.empty()
+                        ? std::filesystem::absolute(new_path, aec)
+                        : std::filesystem::absolute(std::filesystem::path(dest_dir) / new_path, aec);
                     if (!aec) new_path = abs_path;
                 }
                 if (destination_name_is_unsafe(new_path)) {

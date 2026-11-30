@@ -201,6 +201,29 @@ TEST_F(CliFixture, OrganizeThenUndoRestoresFile) {
     EXPECT_TRUE(std::filesystem::exists(inbox / "photo.txt")) << undo.out;
 }
 
+TEST_F(CliFixture, OrganizeDestRootsRelativeDestinations) {
+    // --dest=<dir> roots relative rule destinations under dir
+    // instead of the process CWD. Without it the dashboard
+    // bridge (whose CWD is bobui_web/) would sort a user's
+    // folder into the server's own directory. Default stays
+    // CWD-relative, as OrganizeMoveWritesAuditEntry pins.
+    auto inbox = dir / "inbox";
+    auto sorted = dir / "sorted";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "photo.txt") << "organize me"; }
+    auto db = (dir / "t.db").string();
+
+    auto org = run_cli("organize --rule={extension}/{name} --dest=\"" + sorted.string() +
+                       "\" --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(org.code, 0) << org.out;
+    EXPECT_TRUE(std::filesystem::exists(sorted / "txt" / "photo")) << org.out;
+    EXPECT_FALSE(std::filesystem::exists(inbox / "photo.txt")) << org.out;
+
+    auto undo = run_cli("undo --db=" + db, dir);
+    ASSERT_EQ(undo.code, 0) << undo.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "photo.txt")) << undo.out;
+}
+
 TEST_F(CliFixture, OrganizeReportsFailureWhenMovesFail) {
     // Every destination is under a regular file, so every move fails.
     // Organize must say so (nonzero exit) and leave files in place;
