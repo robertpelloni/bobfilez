@@ -1,3 +1,29 @@
+# Session Handoff - v6.5.128 (Organize Apply + --dest)
+
+## What landed (2026-11-26, continuation)
+- **Dashboard Organize apply**: bridge honors `dryRun`
+  (preview default), card gained the Preview-only toggle.
+  Key seam fix: organize destinations are CWD-relative
+  by tested contract, so the bridge runs one call per
+  folder with the new `fo_cli --dest=<folder>`; sorting
+  lands inside the target folder, journaled + undoable,
+  partial failures keep applied moves. Wiring E2E
+  (apply→undo) green; suites lean/MSVC **138 + 1**,
+  JUCE **131 + 5**, wiring **37/37**.
+- **Bus**: this lane registered as `muse-wonder-bobfilez`;
+  directed notes + broadcast to `w-wonder-mwi9o5iv` /
+  `coord-mwi9o5iv` unreplied so far (poll each turn via
+  kernel HTTP :7778 — the session's MCP stdio bridge is
+  down). New 30-min loop cron `6c96e493` active alongside
+  the 15-min `cf7f5f22`.
+
+## Still open
+- w-session reply awaited; Claude closure reply awaited.
+- Lean production checkout (owner); submodule pin drift
+  (owner); `upstream/master` (owner); BobGUI meson (upstream).
+- History purge: CLOSED — never purge (owner, 2026-11-25).
+
+---
 # Session Handoff - v6.5.127 (Worker-Thread Containment)
 
 ## What landed (2026-11-25, continuation)

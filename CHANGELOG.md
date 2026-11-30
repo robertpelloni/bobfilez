@@ -1,5 +1,26 @@
 # Changelog
 
+## [6.5.128] - 2026-11-26 — Dashboard Organize Apply + `--dest`
+
+### Added
+- **Organize can finally be applied from the dashboard.**
+  The card was preview-only while rename/delete-duplicates
+  had apply modes. The bridge now honors `dryRun`
+  (default preview), and the card carries the same
+  Preview-only toggle as its siblings; applied moves are
+  journaled and undoable.
+- **`fo_cli organize --dest=<dir>`** roots relative rule
+  destinations under `<dir>` instead of the process CWD
+  (default unchanged — CWD-relative is the tested CLI
+  contract). The bridge organizes each folder with
+  `--dest` set to that folder, so sorting happens inside
+  the folder being organized rather than the server's
+  own directory; mid-loop failures keep earlier folders'
+  applied moves as the envelope `partial`. New tests:
+  `CliFixture.OrganizeDestRootsRelativeDestinations`,
+  wiring organize apply→undo E2E. Suites: lean/MSVC
+  **138 + 1 skip**, JUCE **131 + 5 skips**, wiring **37/37**.
+
 ## [6.5.127] - 2026-11-25 — Worker-Thread Exception Containment
 
 ### Fixed

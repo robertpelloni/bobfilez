@@ -410,11 +410,48 @@ app.post('/api/export', async (req, res) => {
 // ── Organize (Dry Run) ──
 app.post('/api/organize', async (req, res) => {
     try {
-        const { paths = [], rule = '' } = req.body;
+        const { paths = [], rule = '', dryRun = true } = req.body;
         if (!paths.length || !rule) return res.status(400).json({ schema_version: 2, error: 'paths and rule required', error_code: 'BAD_REQUEST', retryable: false });
-        const args = ['organize', '--rule=' + rule, '--dry-run', '--format=json', ...paths];
-        const { stdout } = await runCli(args);
-        res.json(JSON.parse(extractJson(stdout) || '{"moves":[]}'));
+        // Preview-first like rename/delete-duplicates: only an
+        // explicit dryRun:false applies moves (journaled, so
+        // /api/undo can reverse the batch). One call per folder
+        // with --dest rooted at that folder: organize
+        // destinations are CWD-relative by contract, and this
+        // server's CWD is bobui_web/ - sorting "into the folder
+        // being organized" is the only sane dashboard meaning.
+        const combined = { schema_version: 2, dry_run: !!dryRun, moves: [], failed: 0 };
+        let firstError = null;
+        for (const p of paths) {
+            const args = ['organize', '--rule=' + rule, '--dest=' + p, '--format=json', p];
+            if (dryRun) args.push('--dry-run');
+            try {
+                const { stdout } = await runCli(args);
+                const part = JSON.parse(extractJson(stdout) || '{"moves":[]}');
+                if (Array.isArray(part.moves)) combined.moves.push(...part.moves);
+                if (typeof part.failed === 'number') combined.failed += part.failed;
+            } catch (e) {
+                // Salvage this path's partial JSON (per-file
+                // payload printed before the failure), then keep
+                // going: other folders are independent.
+                if (e.partial) {
+                    if (Array.isArray(e.partial.moves)) combined.moves.push(...e.partial.moves);
+                    combined.failed += (typeof e.partial.failed === 'number' ? e.partial.failed : 1);
+                } else {
+                    combined.failed += 1;
+                }
+                if (!firstError) firstError = e;
+            }
+        }
+        if (firstError && combined.moves.length === 0) throw firstError;
+        if (firstError) {
+            // Some folders applied, some failed: the envelope
+            // reports failure but keeps the applied payload.
+            const e = new Error(firstError.message);
+            e.cliCode = 1;
+            e.partial = combined;
+            return cliError(res, e);
+        }
+        res.json(combined);
     } catch (e) { cliError(res, e); }
 });
 
