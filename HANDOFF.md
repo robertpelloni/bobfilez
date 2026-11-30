@@ -1,3 +1,20 @@
+# Session Handoff - v6.5.133 (Media Audit)
+
+## What landed (2026-11-26, continuation)
+- **Media bridges live-audited**: vhash, afingerprint
+  (59 chunks/10s; 2s honestly 0), classify (honest 422,
+  no model), OCR, export — all correct. One honesty
+  fix: Metadata card now states EXIF-only semantics
+  (TinyEXIF provider; empty = no EXIF, not an error).
+  Wiring **40/40**; C++ unchanged (139 + 1 / 132 + 5).
+
+## Still open
+- w-session reply awaited; Claude closure reply awaited.
+- Lean production checkout (owner); submodule pin drift
+  (owner); `upstream/master` (owner); BobGUI meson (upstream).
+- History purge: CLOSED — never purge (owner, 2026-11-25).
+
+---
 # Session Handoff - v6.5.132 (Pairwise Similar)
 
 ## What landed (2026-11-26, continuation)
