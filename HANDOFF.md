@@ -8,8 +8,8 @@
   minted, so residue is the attempt's own). Failing-first
   test + live WAV→FLAC proof. Live-verified too: vault
   round-trip (wrong-pw 422, byte-exact restore).
-  Suites: lean **139 + 1 skip** (MSVC/JUCE same code,
-  counts in CHANGELOG after lane runs).
+  Suites: lean/MSVC **139 + 1 skip**, JUCE **132 + 5**,
+  wiring 39/39.
 
 ## Still open
 - w-session reply awaited; Claude closure reply awaited.

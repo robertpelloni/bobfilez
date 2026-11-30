@@ -17,7 +17,8 @@
   the failed attempt. Also live-verified this round:
   vault init/lock/list/unlock round-trip with wrong-
   password 422 and byte-exact restore, and WAV→FLAC
-  conversion through the bridge.
+  conversion through the bridge. Suites: lean/MSVC
+  **139 + 1 skip**, JUCE **132 + 5 skips**, wiring 39/39.
 
 ## [6.5.130] - 2026-11-26 — Dismiss Path + Fresh-Folder Delete
 
