@@ -2524,6 +2524,32 @@ TEST_F(CliFixture, RenameBatchReportsFailureOnCollision) {
     EXPECT_TRUE(std::filesystem::exists(inbox / "Photo_1.txt")) << r.out;
 }
 
+TEST_F(CliFixture, RenameBatchJournalsAndUndoes) {
+    // rename-batch used to rename with no journal at all: the
+    // dashboard's Undo then reported "No operations to undo"
+    // and the History card's "every mutating run is journaled"
+    // claim was false for this command. It must journal like
+    // rename/organize (intent -> move -> completion + audit),
+    // so undo restores the original names.
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "img_001.txt") << "a"; }
+    { std::ofstream(inbox / "img_002.txt") << "b"; }
+    auto db = (dir / "t.db").string();
+
+    auto r = run_cli("rename-batch --find=img_ --replace=photo_ --db=" + db +
+                     " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "photo_001.txt")) << r.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "photo_002.txt")) << r.out;
+
+    auto undo = run_cli("undo --db=" + db, dir);
+    ASSERT_EQ(undo.code, 0) << undo.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "img_001.txt")) << undo.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "img_002.txt")) << undo.out;
+    EXPECT_FALSE(std::filesystem::exists(inbox / "photo_001.txt")) << undo.out;
+}
+
 TEST_F(CliFixture, DeleteDuplicatesRechecksContentBeforeDeleting) {
     // Stale-authorization guard: if a "duplicate" changes content
     // after the duplicates run, delete-duplicates must not delete it

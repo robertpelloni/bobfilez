@@ -2937,13 +2937,20 @@ int main(int argc, char** argv) {
                 return ap == db_abs || ap == db_abs.string() + "-wal" ||
                        ap == db_abs.string() + "-shm" || ap == db_abs.string() + "-journal";
             };
+
+            // Collect every planned rename first (stack DFS per
+            // root): renaming entries inside a live iteration is
+            // unspecified, and a snapshot means a name produced
+            // by this pass is never re-matched.
+            struct RBPlan {
+                std::filesystem::path src;
+                std::filesystem::path dst;
+                int64_t intent_id = 0;
+                fo::core::OperationRecord rec;
+            };
+            std::vector<RBPlan> plans;
+            auto journal_hasher = fo::core::Registry<fo::core::IHasher>::instance().create("fast64");
             for (auto& sp : paths) {
-                std::error_code ec;
-                // Collect first (stack DFS): renaming entries
-                // inside a live recursive iteration is
-                // unspecified, and the recursive iterator dies
-                // on deep trees. A snapshot also means a name
-                // produced by this pass is never re-matched.
                 for (const auto& file_path : fo::core::collect_regular_files(sp)) {
                     if (is_own_db(file_path)) continue;
 
@@ -2971,28 +2978,136 @@ int main(int argc, char** argv) {
                         }
                     }
 
-                    if (new_name != old_name) {
-                        auto new_path = file_path.parent_path() / new_name;
-                        std::error_code xec;
-                        if (dry_run) {
-                            std::cout << "[DRY] " << old_name << " -> " << new_name << "\n";
-                        } else if (std::filesystem::exists(new_path, xec)) {
-                            // MSVC's rename replaces existing files:
-                            // never silently overwrite a destination.
+                    if (new_name == old_name) continue;
+                    RBPlan p;
+                    p.src = file_path;
+                    p.dst = file_path.parent_path() / new_name;
+                    if (destination_string_is_unsafe(new_name) || destination_name_is_unsafe(p.dst)) {
+                        ++failed_count;
+                        std::cerr << "Failed: " << old_name
+                                  << ": unsafe destination name " << new_name << "\n";
+                        continue;
+                    }
+                    std::error_code sec;
+                    p.rec.file_size = std::filesystem::file_size(file_path, sec);
+                    if (sec) p.rec.file_size = 0;
+                    if (journal_hasher && p.rec.file_size <= static_cast<std::uintmax_t>(journal_hash_limit_mb) * 1024 * 1024) {
+                        try { p.rec.file_hash = journal_hasher->fast64(file_path); } catch (...) {}
+                    }
+                    p.rec.timestamp = std::chrono::system_clock::now();
+                    p.rec.type = fo::core::OperationType::Rename;
+                    p.rec.source_path = std::filesystem::absolute(file_path).string();
+                    p.rec.dest_path = std::filesystem::absolute(p.dst).string();
+                    p.rec.status = "pending";
+                    plans.push_back(std::move(p));
+                }
+            }
+
+            std::vector<std::pair<std::string, std::string>> applied;
+            if (dry_run) {
+                for (const auto& p : plans) applied.push_back({p.src.string(), p.dst.string()});
+            } else if (!plans.empty()) {
+                // Journal exactly like rename (chunked intents ->
+                // moves -> completions+audit). This command used
+                // to rename with no journal at all, so Undo
+                // reported "No operations to undo" and the
+                // history promise was false for batch renames.
+                fo::core::OperationRepository op_repo(engine.database());
+                const int64_t op_batch_id = op_repo.allocate_batch_id();
+                for (auto& p : plans) p.rec.batch_id = op_batch_id;
+                constexpr size_t kChunk = 128;
+                for (size_t base = 0; base < plans.size(); base += kChunk) {
+                    size_t chunk_end = std::min(base + kChunk, plans.size());
+                    try {
+                        engine.database().execute("BEGIN IMMEDIATE;");
+                        for (size_t i = base; i < chunk_end; ++i)
+                            plans[i].intent_id = op_repo.log_operation(plans[i].rec);
+                        engine.database().execute("COMMIT;");
+                    } catch (const std::exception& je) {
+                        try { engine.database().execute("ROLLBACK;"); } catch (...) {}
+                        for (size_t i = base; i < chunk_end; ++i) {
                             ++failed_count;
-                            std::cerr << "Failed: " << old_name
-                                      << ": destination exists: " << new_name << "\n";
-                        } else {
-                            fo::core::rename_no_replace(file_path, new_path, ec);
-                            if (!ec) {
-                                std::cout << old_name << " -> " << new_name << "\n";
-                                renamed_count++;
-                            } else {
-                                ++failed_count;
-                                std::cerr << "Failed: " << old_name << ": " << ec.message() << "\n";
+                            std::cerr << "Failed: " << plans[i].src.filename().string()
+                                      << ": journal intent write failed (" << je.what()
+                                      << "); rename not attempted\n";
+                        }
+                        continue;
+                    }
+                    fo::core::fault_checkpoint("organize.after-intent");
+                    std::vector<RBPlan*> done;
+                    for (size_t i = base; i < chunk_end; ++i) {
+                        auto& p = plans[i];
+                        std::error_code xec;
+                        if (std::filesystem::exists(p.dst, xec)) {
+                            // MSVC's rename replaces existing
+                            // files: never silently overwrite.
+                            ++failed_count;
+                            std::cerr << "Failed: " << p.src.filename().string()
+                                      << ": destination exists: " << p.dst.filename().string() << "\n";
+                            try { op_repo.delete_operation(p.intent_id); } catch (...) {}
+                            continue;
+                        }
+                        std::error_code ren_ec;
+                        if (!fo::core::rename_no_replace(p.src, p.dst, ren_ec)) {
+                            ++failed_count;
+                            std::cerr << "Failed: " << p.src.filename().string() << ": " << ren_ec.message() << "\n";
+                            try { op_repo.delete_operation(p.intent_id); } catch (...) {}
+                            continue;
+                        }
+                        fo::core::fault_checkpoint("organize.after-rename");
+                        applied.push_back({p.src.string(), p.dst.string()});
+                        if (journal_hasher && p.rec.file_size <= static_cast<std::uintmax_t>(journal_hash_limit_mb) * 1024 * 1024) {
+                            try { p.rec.file_hash = journal_hasher->fast64(p.dst); } catch (...) {}
+                        }
+                        {
+                            std::error_code mec;
+                            auto mt = std::filesystem::last_write_time(p.dst, mec);
+                            if (!mec) p.rec.dest_mtime = std::chrono::duration_cast<std::chrono::seconds>(
+                                std::chrono::clock_cast<std::chrono::system_clock>(mt).time_since_epoch()).count();
+                        }
+                        p.rec.dest_file_id = fo::core::OperationRepository::file_identity(p.dst);
+                        done.push_back(&p);
+                    }
+                    try {
+                        engine.database().execute("BEGIN IMMEDIATE;");
+                        for (auto* p : done) {
+                            op_repo.complete_operation(p->intent_id, p->rec);
+                            if (auto fi = engine.file_repository().get_by_path(p->src)) {
+                                try { engine.file_repository().update_path(fi->id, p->dst); } catch (...) {}
+                            }
+                            try {
+                                fo::core::make_audit_logger(engine.database())
+                                    ->log("rename", p->src.string(), p->dst.string(), p->rec.file_size, "");
+                            } catch (const std::exception& ae) {
+                                std::cerr << "Warning: audit write failed for " << p->src.string()
+                                          << ": " << ae.what() << "\n";
                             }
                         }
+                        engine.database().execute("COMMIT;");
+                    } catch (const std::exception& je) {
+                        try { engine.database().execute("ROLLBACK;"); } catch (...) {}
+                        std::cerr << "Warning: journal completion failed (" << je.what()
+                                  << "); renames stand and reconcile on next run\n";
                     }
+                    fo::core::fault_checkpoint("organize.after-complete");
+                }
+                renamed_count = static_cast<int>(applied.size());
+            }
+
+            if (format == "json") {
+                std::cout << "{\"schema_version\": 2, \"dry_run\": " << (dry_run ? "true" : "false")
+                          << ", \"renamed\": " << (dry_run ? 0 : renamed_count)
+                          << ", \"failed\": " << failed_count
+                          << ", \"renames\": [\n";
+                for (size_t i = 0; i < applied.size(); ++i) {
+                    std::cout << "    {\"source\": \"" << fo::core::Exporter::json_escape(applied[i].first) << "\""
+                              << ", \"dest\": \"" << fo::core::Exporter::json_escape(applied[i].second) << "\"}"
+                              << (i + 1 < applied.size() ? "," : "") << "\n";
+                }
+                std::cout << "  ]\n}\n";
+            } else {
+                for (const auto& a : applied) {
+                    std::cout << (dry_run ? "[DRY] " : "") << a.first << " -> " << a.second << "\n";
                 }
             }
             std::cerr << "\n" << renamed_count << " file(s) renamed\n";
