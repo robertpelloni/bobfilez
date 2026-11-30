@@ -920,6 +920,73 @@ TEST_F(CliFixture, RenameBatchSurvivesOverLongPaths) {
 }
 
 #ifdef _WIN32
+TEST_F(CliFixture, WatchStatusReportsLiveWatcher) {
+    // The watcher heartbeat streamed its epoch integers
+    // through a std::ofstream created AFTER main imbued the
+    // UTF-8 process locale, so the numbers came out
+    // thousands-grouped ("heartbeat":1,796,048,818) - invalid
+    // JSON that watch-status's stoll parse stopped at the
+    // first comma (heartbeat=1), reporting a live watcher as
+    // stale. Numbers in the heartbeat must be plain digits.
+    auto watched = dir / "watched";
+    std::filesystem::create_directories(watched);
+    { std::ofstream(watched / "a.txt") << "one"; }
+    auto out_file = dir.parent_path() / "bobfilez-watch-status-out.txt";
+    { std::error_code ec; std::filesystem::remove(out_file, ec); }
+    auto db = (dir / "t.db").string();
+
+    SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, TRUE};
+    HANDLE h = CreateFileW(out_file.c_str(), GENERIC_WRITE, FILE_SHARE_READ,
+                           &sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    ASSERT_NE(h, INVALID_HANDLE_VALUE);
+    std::wstring cmd = L"\"" + cli_path().wstring() + L"\" watch --debounce=100 --db=" +
+                       std::wstring(db.begin(), db.end()) + L" \"" + watched.wstring() + L"\"";
+    std::vector<wchar_t> buf(cmd.begin(), cmd.end());
+    buf.push_back(L'\0');
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    si.hStdOutput = h;
+    si.hStdError = h;
+    si.dwFlags = STARTF_USESTDHANDLES;
+    PROCESS_INFORMATION pi{};
+    ASSERT_TRUE(CreateProcessW(nullptr, buf.data(), nullptr, nullptr, TRUE, 0,
+                               nullptr, dir.c_str(), &si, &pi));
+    CloseHandle(h);
+    struct Guard {
+        PROCESS_INFORMATION& pi;
+        ~Guard() { TerminateProcess(pi.hProcess, 0); CloseHandle(pi.hThread); CloseHandle(pi.hProcess); }
+    } guard{pi};
+
+    auto output_contains = [&](const std::string& needle, int timeout_ms) {
+        auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(timeout_ms);
+        while (std::chrono::steady_clock::now() < deadline) {
+            std::ifstream in(out_file);
+            std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+            if (text.find(needle) != std::string::npos) return true;
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+        return false;
+    };
+
+    ASSERT_TRUE(output_contains("Baseline:", 8000)) << "watch child never baselined";
+    { std::ofstream(watched / "b.txt") << "new"; }
+    ASSERT_TRUE(output_contains("[NEW]", 8000)) << "creation not detected";
+
+    auto status = run_cli("watch-status --format=json --db=" + db, dir);
+    ASSERT_EQ(status.code, 0) << status.out;
+    EXPECT_NE(status.out.find("\"watching\":true"), std::string::npos) << status.out;
+    EXPECT_EQ(status.out.find("\"stale\":true"), std::string::npos) << status.out;
+    // The heartbeat field itself must be bare digits (a comma
+    // right after the epoch's first digit group is the bug).
+    auto hb = status.out.find("\"heartbeat\":");
+    ASSERT_NE(hb, std::string::npos) << status.out;
+    auto token = status.out.substr(hb + 12, 20);
+    EXPECT_GE(token.find_first_not_of("0123456789"), 10u)
+        << "grouped heartbeat number: " << token;
+}
+#endif
+
+#ifdef _WIN32
 TEST_F(CliFixture, WatchPrunedPollingStillDetectsChanges) {
     // Watch used to rescan (and re-stat) the whole tree every
     // debounce tick. It now prunes by directory mtime and only

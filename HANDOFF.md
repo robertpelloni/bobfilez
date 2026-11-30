@@ -1,3 +1,23 @@
+# Session Handoff - v6.5.135 (Heartbeat Locale Fix)
+
+## What landed (2026-11-26, continuation)
+- **Watcher heartbeat locale corruption fixed**: the
+  ofstream heartbeat inherited the UTF-8 locale's
+  thousands grouping, emitting invalid JSON; live
+  watchers read as stale everywhere (CLI + dashboard).
+  Numbers now `std::to_string`. Failing-first test
+  `WatchStatusReportsLiveWatcher`; lean/MSVC **141 + 1
+  skip**, JUCE **134 + 5**, wiring 40/40. Also audited clean
+  this round: lint, oracle (honest not-connected),
+  ignore cycle, flow list, modules.
+
+## Still open
+- w-session reply awaited; Claude closure reply awaited.
+- Lean production checkout (owner); submodule pin drift
+  (owner); `upstream/master` (owner); BobGUI meson (upstream).
+- History purge: CLOSED — never purge (owner, 2026-11-25).
+
+---
 # Session Handoff - v6.5.134 (rename-batch Journaling)
 
 ## What landed (2026-11-26, continuation)
