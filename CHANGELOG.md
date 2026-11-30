@@ -1,5 +1,23 @@
 # Changelog
 
+## [6.5.136] - 2026-11-27 — flow run/list JSON Escaping
+
+### Fixed
+- **`flow run --format=json` emitted invalid JSON on
+  Windows**: the payload path was interpolated raw, so
+  `"payload":"C:\Users\..."` broke every parser — the
+  dashboard bridge returned HTTP 500 on a successful
+  workflow run. Both `flow run` and `flow list`
+  interpolations now go through `Exporter::json_escape`.
+  A full audit of the CLI's JSON emitters found no other
+  unescaped string interpolation (search, undo, organize,
+  rename already escape; the remaining streamed values
+  are numbers, hashes, or constant messages). New test:
+  `CliFixture.FlowRunJsonEscapesPayloadPath` (asserts
+  every backslash in the payload value is an escaped
+  pair). Suites: lean/MSVC **142 + 1 skip**, JUCE
+  **135 + 5 skips**, wiring 40/40.
+
 ## [6.5.135] - 2026-11-26 — Watcher Heartbeat Locale Corruption
 
 ### Fixed

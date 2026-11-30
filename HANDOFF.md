@@ -1,3 +1,21 @@
+# Session Handoff - v6.5.136 (flow JSON Escaping)
+
+## What landed (2026-11-27, continuation)
+- **flow run/list JSON escaping**: raw Windows payload
+  paths made invalid JSON (bridge 500 on success).
+  Both emitters now `json_escape`; full emitter audit
+  clean elsewhere. Failing-first test green. Suites:
+  lean/MSVC **142 + 1**, JUCE **135 + 5**, wiring 40/40.
+  Audited clean this round: lint, oracle, ignore cycle,
+  sync/autodev status, download-models.
+
+## Still open
+- w-session reply awaited; Claude closure reply awaited.
+- Lean production checkout (owner); submodule pin drift
+  (owner); `upstream/master` (owner); BobGUI meson (upstream).
+- History purge: CLOSED — never purge (owner, 2026-11-25).
+
+---
 # Session Handoff - v6.5.135 (Heartbeat Locale Fix)
 
 ## What landed (2026-11-26, continuation)
