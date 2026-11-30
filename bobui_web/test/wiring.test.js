@@ -587,6 +587,47 @@ test('delete blocks undo until dismissed through the bridge', async () => {
   assert.match(html, /dismiss: true/);
 });
 
+test('similar composes pairwise matches inside a folder', async () => {
+  // The card promises pairwise folder comparison, but the CLI
+  // answers one query image against stored dhash records.
+  // The bridge must hash (dhash) then merge pairs; a fresh
+  // folder used to silently match nothing, and a folder arg
+  // 422-ed. Byte-identical twins must pair up.
+  const zlib = require('node:zlib');
+  const crcTable = [];
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcTable[n] = c >>> 0; }
+  const crc32 = (buf) => { let c = 0xFFFFFFFF; for (const b of buf) c = crcTable[(c ^ b) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td)); return Buffer.concat([len, td, crc]); };
+  const solidPng = (r, g, b) => {
+    const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(8, 0); ihdr.writeUInt32BE(8, 4); ihdr[8] = 8; ihdr[9] = 2;
+    const row = Buffer.concat([Buffer.from([0]), Buffer.from(Array.from({ length: 24 }, (_, i) => [r, g, b][i % 3]))]);
+    const raw = Buffer.concat(Array.from({ length: 8 }, () => row));
+    return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  };
+  const os = require('node:os');
+  const fix = fs.mkdtempSync(path.join(os.tmpdir(), 'bobfilez-similar-'));
+  try {
+    const png = solidPng(200, 30, 30);
+    fs.writeFileSync(path.join(fix, 'twin1.png'), png);
+    fs.writeFileSync(path.join(fix, 'twin2.png'), png);
+    fs.writeFileSync(path.join(fix, 'notes.txt'), 'not an image');
+    const r = await fetch('http://localhost:3199/api/similar', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paths: [fix], threshold: 10 }),
+    });
+    assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.equal(j.schema_version, 2);
+    assert.ok(j.candidates >= 2, 'expected both PNGs as candidates');
+    const twinPair = j.pairs.find((p) =>
+      [p.a, p.b].every((x) => /twin[12]\.png$/.test(x)));
+    assert.ok(twinPair, 'byte-identical twins must pair: ' + JSON.stringify(j.pairs));
+    for (const p of j.pairs) assert.notEqual(p.a, p.b);
+  } finally {
+    fs.rmSync(fix, { recursive: true, force: true });
+  }
+});
+
 test('watch status is queryable (heartbeat bridge, not 501)', async () => {
   const srv = read('server.js');
   assert.match(srv, /'watch-status', '--format=json'/);

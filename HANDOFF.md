@@ -1,3 +1,22 @@
+# Session Handoff - v6.5.132 (Pairwise Similar)
+
+## What landed (2026-11-26, continuation)
+- **Similar card made real**: bridge composes
+  `hash --hasher=dhash` + per-candidate `similar`
+  queries into unique pairwise matches (cap 60 +
+  `truncated`); fresh folders no longer silently match
+  nothing and folder args no longer 422. Live-verified
+  on synthetic images; wiring PNG-fixture test green
+  (40/40). OCR + export CSV/HTML live-verified too.
+  C++ unchanged (139 + 1 / 132 + 5 from 6.5.131).
+
+## Still open
+- w-session reply awaited; Claude closure reply awaited.
+- Lean production checkout (owner); submodule pin drift
+  (owner); `upstream/master` (owner); BobGUI meson (upstream).
+- History purge: CLOSED — never purge (owner, 2026-11-25).
+
+---
 # Session Handoff - v6.5.131 (Conversion Husk Fix)
 
 ## What landed (2026-11-26, continuation)

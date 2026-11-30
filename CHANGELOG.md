@@ -1,5 +1,23 @@
 # Changelog
 
+## [6.5.132] - 2026-11-26 — Similar Images: Real Pairwise Comparison
+
+### Fixed
+- **The Similar card promised pairwise folder comparison
+  the bridge could not deliver.** `fo_cli similar` answers
+  one query image against stored dhash records; the card
+  sent folders (422 "not a file") or, for a single file,
+  silently matched nothing unless the folder had been
+  dhash-hashed first. The bridge now composes the real
+  flow: `hash --hasher=dhash` each path (salvaging the
+  partial payload — mixed folders exit 1 on non-images),
+  then one `similar` query per candidate (cap 60, with a
+  `truncated` flag), merging unique pairs inside the
+  candidate set as `{schema_version, candidates, pairs}`.
+  Also live-verified this round: OCR text extraction and
+  export CSV/HTML through the bridge. Wiring **40/40**;
+  C++ unchanged.
+
 ## [6.5.131] - 2026-11-26 — Failed Conversions Leave No Husk
 
 ### Fixed

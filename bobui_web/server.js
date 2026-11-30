@@ -534,8 +534,50 @@ app.post('/api/similar', async (req, res) => {
     try {
         const { paths = [], threshold = 10 } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
-        const { stdout } = await runCli(['similar', '--format=json', `--threshold=${threshold}`, ...paths]);
-        try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}')); } catch { res.json({ schema_version: 2, raw: stdout }); }
+        // The card promises pairwise comparison inside the given
+        // folders, but fo_cli similar answers ONE query image
+        // against stored dhash records (from hash --hasher=dhash).
+        // Compose the two: dhash-hash every path, then query each
+        // candidate and merge unique pairs inside the candidate
+        // set. Without the hashing pass a fresh folder silently
+        // matched nothing.
+        const candidates = new Set();
+        let firstError = null;
+        for (const p of paths) {
+            try {
+                const { stdout } = await runCli(['hash', '--hasher=dhash', '--format=json', p]);
+                const part = JSON.parse(extractJson(stdout) || '{"items":[]}');
+                for (const it of part.items || []) if (it.path) candidates.add(it.path);
+            } catch (e) {
+                // Mixed folders exit 1 when any file cannot be
+                // dhash-ed (every non-image); the hashed items
+                // ride along as the error's partial payload.
+                if (e.partial && Array.isArray(e.partial.items)) {
+                    for (const it of e.partial.items) if (it.path) candidates.add(it.path);
+                } else if (!firstError) {
+                    firstError = e;
+                }
+            }
+        }
+        if (firstError && candidates.size === 0) throw firstError;
+        const MAX_CANDIDATES = 60;
+        const list = [...candidates];
+        const truncated = list.length > MAX_CANDIDATES;
+        const inSet = new Set(list.slice(0, MAX_CANDIDATES));
+        const pairKeys = new Set();
+        const pairs = [];
+        for (const file of inSet) {
+            const { stdout } = await runCli(['similar', '--format=json', `--threshold=${parseInt(threshold, 10) || 10}`, file]);
+            const part = JSON.parse(extractJson(stdout) || '{"matches":[]}');
+            for (const m of part.matches || []) {
+                if (!m.path || m.path === file || !inSet.has(m.path)) continue;
+                const a = file < m.path ? file : m.path;
+                const b = file < m.path ? m.path : file;
+                const key = a + '\n' + b;
+                if (!pairKeys.has(key)) { pairKeys.add(key); pairs.push({ a, b }); }
+            }
+        }
+        res.json({ schema_version: 2, candidates: inSet.size, truncated, pairs });
     } catch (e) { cliError(res, e); }
 });
 app.post('/api/vhash', async (req, res) => {
