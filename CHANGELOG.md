@@ -1,5 +1,24 @@
 # Changelog
 
+## [6.5.131] - 2026-11-26 — Failed Conversions Leave No Husk
+
+### Fixed
+- **A failed conversion blocked its own retry forever.**
+  Backends create the output file before encoding, so a
+  failed attempt left a partial/empty husk; the
+  no-overwrite guard then refused every retry with
+  "output already exists" until the user deleted the
+  husk by hand. Proven live (malformed WAV → 0-byte FLAC
+  → valid retry refused) and failing-first in tests
+  (`ConversionResidue.FailedConversionLeavesNoOutputHusk`).
+  `ConversionEngine::convert` now removes the residue on
+  failure — safe because the output path is minted fresh
+  by `unique_output_path`, so anything there belongs to
+  the failed attempt. Also live-verified this round:
+  vault init/lock/list/unlock round-trip with wrong-
+  password 422 and byte-exact restore, and WAV→FLAC
+  conversion through the bridge.
+
 ## [6.5.130] - 2026-11-26 — Dismiss Path + Fresh-Folder Delete
 
 ### Fixed

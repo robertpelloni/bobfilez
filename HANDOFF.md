@@ -1,3 +1,23 @@
+# Session Handoff - v6.5.131 (Conversion Husk Fix)
+
+## What landed (2026-11-26, continuation)
+- **Conversion retry trap fixed**: failed conversions
+  left a partial output husk that the no-overwrite guard
+  then refused forever. `ConversionEngine::convert`
+  removes the residue on failure (path is freshly
+  minted, so residue is the attempt's own). Failing-first
+  test + live WAV→FLAC proof. Live-verified too: vault
+  round-trip (wrong-pw 422, byte-exact restore).
+  Suites: lean **139 + 1 skip** (MSVC/JUCE same code,
+  counts in CHANGELOG after lane runs).
+
+## Still open
+- w-session reply awaited; Claude closure reply awaited.
+- Lean production checkout (owner); submodule pin drift
+  (owner); `upstream/master` (owner); BobGUI meson (upstream).
+- History purge: CLOSED — never purge (owner, 2026-11-25).
+
+---
 # Session Handoff - v6.5.130 (Dismiss Path + Fresh-Folder Delete)
 
 ## What landed (2026-11-26, continuation)
