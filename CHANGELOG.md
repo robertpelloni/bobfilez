@@ -1,5 +1,23 @@
 # Changelog
 
+## [6.5.134] - 2026-11-26 — rename-batch Journals (Undo Works)
+
+### Fixed
+- **`rename-batch` renamed files with no journal at all.**
+  Undo reported "No operations to undo" and the History
+  card's "every mutating run is journaled" claim was
+  false for this command (found by a live dashboard
+  audit). It now journals exactly like `rename`:
+  collect-first plans, chunked intent transactions
+  (128), no-replace moves, completion with content
+  identity (size/mtime/file-id/fast64), index path
+  re-pointing, and audit entries. It also emits the
+  `renames[]` JSON shape under `--format=json` (the
+  bridge previously fell back to raw text) and refuses
+  unsafe destination names per file. New test:
+  `CliFixture.RenameBatchJournalsAndUndoes`; the
+  collision/dry-run/regex contracts are unchanged.
+
 ## [6.5.133] - 2026-11-26 — Media Audit + Metadata Card Honesty
 
 ### Fixed

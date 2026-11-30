@@ -1,3 +1,21 @@
+# Session Handoff - v6.5.134 (rename-batch Journaling)
+
+## What landed (2026-11-26, continuation)
+- **rename-batch now journals** like rename/organize
+  (chunked intents, identity-bound completions, audit,
+  index re-pointing) and emits `renames[]` JSON. Live
+  dashboard audit found it renamed with zero journal
+  (Undo blind). Failing-first test
+  `RenameBatchJournalsAndUndoes` green; suites lean
+  **140 + 1 skip** (MSVC/JUCE in CHANGELOG).
+
+## Still open
+- w-session reply awaited; Claude closure reply awaited.
+- Lean production checkout (owner); submodule pin drift
+  (owner); `upstream/master` (owner); BobGUI meson (upstream).
+- History purge: CLOSED — never purge (owner, 2026-11-25).
+
+---
 # Session Handoff - v6.5.133 (Media Audit)
 
 ## What landed (2026-11-26, continuation)
