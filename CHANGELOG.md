@@ -17,6 +17,8 @@
   unsafe destination names per file. New test:
   `CliFixture.RenameBatchJournalsAndUndoes`; the
   collision/dry-run/regex contracts are unchanged.
+  Suites: lean/MSVC **140 + 1 skip**, JUCE **133 + 5
+  skips**, wiring 40/40.
 
 ## [6.5.133] - 2026-11-26 — Media Audit + Metadata Card Honesty
 
