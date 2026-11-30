@@ -1,5 +1,25 @@
 # Changelog
 
+## [6.5.130] - 2026-11-26 — Dismiss Path + Fresh-Folder Delete
+
+### Fixed
+- **Dashboard delete-duplicates silently no-oped on fresh
+  folders.** The CLI contract is `duplicates` then
+  `delete-duplicates` (it acts on stored groups, scoped to
+  the roots); the card takes only a folder, so a folder
+  that was never duplicate-scanned reported
+  `groups:0, deleted:0` as a successful cleanup. The
+  bridge now runs the duplicates pass for the folder
+  first. Found by a failing-first wiring test.
+- **No UI escape from the undo dismissal gate.** One
+  applied deletion made every later Undo return the
+  deletions-cannot-be-undone refusal with no way forward
+  in the dashboard. `/api/undo` accepts `{dismiss:true}`
+  (`undo --dismiss`) and the History card has a
+  **Dismiss last deletion** button explaining the gate.
+  Wiring pins the whole cycle: apply delete → undo 422 →
+  dismiss 200. Wiring **39/39**; C++ unchanged.
+
 ## [6.5.129] - 2026-11-26 — Bridge Envelope Consistency
 
 ### Fixed

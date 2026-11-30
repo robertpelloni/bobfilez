@@ -203,6 +203,8 @@ function buildSection(sec) {
   if (sec.extra === 'undo') {
     const b2 = document.createElement('button'); b2.className = 'go danger'; b2.textContent = 'Undo last operation'; b2.title = 'Reverts the most recent mutating operation (uses the history journal).';
     b2.onclick = () => { out.textContent = 'Running undo…'; api('/api/undo', {}, out, b2); }; form.appendChild(b2);
+    const b3 = document.createElement('button'); b3.className = 'go danger'; b3.textContent = 'Dismiss last deletion'; b3.title = 'Deletions cannot be undone. If the newest journal entry is a deletion, Undo refuses until you dismiss it here — dismissing acknowledges the deletion and makes older operations undoable again.';
+    b3.onclick = () => { out.textContent = 'Dismissing last deletion…'; api('/api/undo', { dismiss: true }, out, b3); }; form.appendChild(b3);
   }
   if (sec.extra === 'ignore-add') {
     const b2 = document.createElement('button'); b2.className = 'go'; b2.textContent = 'Add rule'; b2.title = 'Adds the pattern above with the reason to the ignore list.';
