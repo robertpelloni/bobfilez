@@ -1416,6 +1416,72 @@ app.post("/api/sync/history", async (req, res) => {
 	}
 });
 
+// ── SSE streaming for long-running operations ──
+// Wraps CLI execution with progress events so the dashboard can
+// show live progress instead of a single spinner.
+app.get("/api/stream/scan", (req, res) => {
+    res.writeHead(200, {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        Connection: "keep-alive",
+    });
+
+    const paths = (req.query.paths || "").split(",").filter(Boolean);
+    const exts = req.query.exts || "";
+
+    if (paths.length === 0) {
+        res.write(`data: ${JSON.stringify({ error: "No paths provided" })}
+
+`);
+        res.end();
+        return;
+    }
+
+    const args = ["scan", "--format=json", "--verbose", ...paths];
+    if (exts) args.push(`--ext=${exts}`);
+
+    res.write(`data: ${JSON.stringify({ status: "starting", paths })}
+
+`);
+
+    const { execFile } = require("child_process");
+    const child = execFile(CLI, args, { maxBuffer: 50 * 1024 * 1024 }, (err, stdout, stderr) => {
+        if (err && !stdout) {
+            res.write(`data: ${JSON.stringify({ error: err.message })}
+
+`);
+        } else {
+            try {
+                const j = JSON.parse(extractJson(stdout) || '{"items":[]}');
+                res.write(`data: ${JSON.stringify({ status: "complete", result: j })}
+
+`);
+            } catch {
+                res.write(`data: ${JSON.stringify({ status: "complete", raw: stdout })}
+
+`);
+            }
+        }
+        res.end();
+    });
+
+    // Stream stderr as progress events
+    if (child.stderr) {
+        child.stderr.on("data", (chunk) => {
+            const lines = chunk.toString().split("\n").filter(Boolean);
+            for (const line of lines) {
+                res.write(`data: ${JSON.stringify({ status: "progress", message: line })}
+
+`);
+            }
+        });
+    }
+
+    req.on("close", () => {
+        if (child && !child.killed) child.kill();
+    });
+});
+
 app.post("/api/quit", async (req, res) => {
 	res.json({
 		schema_version: 2,
