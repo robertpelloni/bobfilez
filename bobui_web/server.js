@@ -1264,6 +1264,74 @@ app.post("/api/oracle", async (req, res) => {
 		cliError(res, e);
 	}
 });
+// ── Daemon management for Clerk/Watch (spawn as background processes) ──
+const daemons = {}; // name -> child process
+
+function daemonStatus(name) {
+    const proc = daemons[name];
+    return {
+        schema_version: 2,
+        name,
+        running: proc ? proc.exitCode === null && !proc.killed : false,
+        pid: proc ? proc.pid : null,
+    };
+}
+
+app.post("/api/clerk/start", async (req, res) => {
+    try {
+        const { inbox = "", archive = "" } = req.body || {};
+        if (!inbox || !archive) {
+            return res.status(400).json({ schema_version: 2, error: "inbox and archive paths required", error_code: "BAD_REQUEST", retryable: false });
+        }
+        if (daemons.clerk && daemons.clerk.exitCode === null) {
+            return res.json({ schema_version: 2, success: true, note: "Clerk already running", ...daemonStatus("clerk") });
+        }
+        daemons.clerk = require("child_process").spawn(CLI, ["clerk", "start", inbox, archive], {
+            stdio: ["ignore", "pipe", "pipe"], detached: false,
+        });
+        daemons.clerk.stdout.on("data", (d) => console.log("[clerk]", d.toString().trim()));
+        daemons.clerk.stderr.on("data", (d) => console.log("[clerk]", d.toString().trim()));
+        res.json({ schema_version: 2, success: true, note: "Clerk started in background", ...daemonStatus("clerk") });
+    } catch (e) { cliError(res, e); }
+});
+
+app.post("/api/clerk/stop", async (_req, res) => {
+    if (daemons.clerk && daemons.clerk.exitCode === null) {
+        daemons.clerk.kill();
+        res.json({ schema_version: 2, success: true, note: "Clerk stopped" });
+    } else {
+        res.json({ schema_version: 2, success: true, note: "Clerk was not running" });
+    }
+});
+
+app.post("/api/watch/start", async (req, res) => {
+    try {
+        const { paths = [], debounce = 500 } = req.body || {};
+        if (!paths.length) {
+            return res.status(400).json({ schema_version: 2, error: "paths required", error_code: "BAD_REQUEST", retryable: false });
+        }
+        if (daemons.watch && daemons.watch.exitCode === null) {
+            return res.json({ schema_version: 2, success: true, note: "Watcher already running", ...daemonStatus("watch") });
+        }
+        const args = ["watch", ...paths, `--debounce=${debounce}`];
+        daemons.watch = require("child_process").spawn(CLI, args, {
+            stdio: ["ignore", "pipe", "pipe"], detached: false,
+        });
+        daemons.watch.stdout.on("data", (d) => console.log("[watch]", d.toString().trim()));
+        daemons.watch.stderr.on("data", (d) => console.log("[watch]", d.toString().trim()));
+        res.json({ schema_version: 2, success: true, note: "Watcher started in background", ...daemonStatus("watch") });
+    } catch (e) { cliError(res, e); }
+});
+
+app.post("/api/watch/stop", async (_req, res) => {
+    if (daemons.watch && daemons.watch.exitCode === null) {
+        daemons.watch.kill();
+        res.json({ schema_version: 2, success: true, note: "Watcher stopped" });
+    } else {
+        res.json({ schema_version: 2, success: true, note: "Watcher was not running" });
+    }
+});
+
 app.get("/api/watch/status", async (_req, res) => {
 	try {
 		// fo_cli watch publishes a heartbeat; watch-status reads it
