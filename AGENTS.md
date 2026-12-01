@@ -60,6 +60,7 @@ cmake -S . -B build -G Ninja && cmake --build build  # Manual/full environment p
 ## Code Patterns
 
 **Registry Pattern** (providers):
+
 ```cpp
 static auto reg = []() {
     Registry<IFileScanner>::instance().add("name", []() {
@@ -267,12 +268,40 @@ Update this section when finishing a session:
 
 ---
 
+### Update: 2026-11-27 (Session 46)
+
+**Author:** Claude
+
+**Scope:** v6.5.138-139 Dashboard Comprehensive Feature Coverage + UI Redesign
+
+**Delivered:**
+
+- ✅ Exposed all missing CLI options in dashboard: min/max size, exclude globs, threads, keep strategy, perceptual hash algorithm, ADS cache, invert search, HTML thumbnails.
+- ✅ Extended server bridges: `/api/hash` useAdsCache, `/api/delete-duplicates` keep strategy, `/api/similar` phashAlgo, `/api/export` thumbnails.
+- ✅ Redesigned dashboard from 5 to 7 value-ordered groups (A·Files, B·Duplicates, C·Organize, D·Verify, E·Media & AI, F·Protect, G·Automate) with quick-start action bar.
+- ✅ Fixed `/api/providers` Promise.all concurrency guard hit ("Server busy" on linters) by switching to sequential CLI queries.
+- ✅ Fixed all lint blockers (unused req/paths params) in server.js.
+- ✅ All 22/22 API endpoints verified passing, 13/13 CLI commands passing, 144/144 CTest + 40/40 wiring tests passing.
+- ✅ Installed pystray+Pillow for system tray (was falling back to tkinter).
+- ✅ Archived unused `package.sh` to `scripts/archive/`.
+
+**Known issues / next steps:**
+
+1. Tray log shows EADDRINUSE when server already running externally — benign (health check catches it at runtime) but could be quieter.
+2. Roadmap's parked Omni-tool aspirations still need cleanup pass.
+3. `linters` provider was the only one affected by the concurrency bug — other provider queries happened to complete before hitting the limit.
+4. Consider adding `--use-ads-cache` checkbox to Duplicates card too (currently only on Hash).
+
+---
+
 ### Update: 2026-04-08 (Session 45)
+
 **Author:** Claude
 
 **Scope:** v6.0.73 C API Organize + Count + SearchEngine Integration
 
 **Delivered:**
+
 - ✅ Added `fo_bobfilez_organize_dry_run_json/summary_text()` to the C API for safe organization previews.
 - ✅ Added `fo_bobfilez_count_json/summary_text()` to the C API for combined file/duplicate counting with wasted-space calculation.
 - ✅ Integrated `SearchEngine` into `Engine` class via `engine.search_engine()` accessor.
@@ -285,6 +314,7 @@ Update this section when finishing a session:
 - ✅ Bumped to v6.0.73.
 
 **Next Steps:**
+
 1. Wire SearchEngine into CLI `search` command for proper `SearchOptions`-driven search.
 2. Add C API for export (JSON/CSV/HTML).
 3. Expand linter rules (BrokenSymlink, LargeLogFiles, DuplicateNames).
@@ -293,11 +323,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 44)
+
 **Author:** GPT
 
 **Scope:** v6.0.29 BTK Native Provider Probe Round 2
 
 **Delivered:**
+
 - ✅ Added `scripts/prepare_btk_buildtree_package.py` and `scripts/prepare_btk_buildtree_package.bat`.
 - ✅ Updated `scripts/build_btk_gui.bat` to prepare a consumer-facing BTK build-tree package surface before probing bobfilez's BTK-backed GUI configure.
 - ✅ Repaired the earlier import-prefix issue in the prepared BTK/CopperSpice export files so imported targets now point at `libs/btk/build-btk` instead of a broken relative prefix.
@@ -306,6 +338,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless validation so the versioned state remains current.
 
 **Next Steps:**
+
 1. Fix BTK's own `btkinputowner.*` MSVC build failure so BTK can produce `CsCore2.1.lib` / related binaries.
 2. Re-probe bobfilez GUI / Omni against that finished BTK build surface.
 3. Only after BTK is building successfully should deeper BTK-native GUI adoption work continue.
@@ -313,11 +346,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 43)
+
 **Author:** GPT
 
 **Scope:** v6.0.28 BTK Native Provider Probe
 
 **Delivered:**
+
 - ✅ Registered `libs/btk` as a real tracked submodule in the superproject.
 - ✅ Ran `scripts/build_btk_inplace.bat` and confirmed BTK configures successfully on this machine before failing during its own compile in `btkinputowner.*`.
 - ✅ Fixed the initial BTK provider-hint ordering bug in `cmake/BTKFrameworkSetup.cmake` so bobfilez prefers the generated `libs/btk/build-btk` package config over the raw source-tree template.
@@ -326,6 +361,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless validation so the versioned state remains current.
 
 **Next Steps:**
+
 1. Fix BTK's own `btkinputowner.*` MSVC build failure or produce a valid BTK install/export prefix.
 2. Re-probe bobfilez GUI / Omni against that finished BTK package surface.
 3. Continue historical BobUI-reference cleanup later, but keep the active build/debug path focused on BTK readiness first.
@@ -333,11 +369,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 42)
+
 **Author:** GPT
 
 **Scope:** v6.0.27 BTK Native Framework Switch
 
 **Delivered:**
+
 - ✅ Replaced the active BobUI/Qt-fork provider wiring with a BTK-oriented integration path.
 - ✅ Added `cmake/BTKFrameworkSetup.cmake` and switched root/native build discovery to `BTK_ROOT` / `FO_BTK_ROOT`.
 - ✅ Renamed the native helper scripts to `scripts/build_btk_gui.bat` and `scripts/build_btk_inplace.bat`.
@@ -347,6 +385,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless validation so the versioned state remains current.
 
 **Next Steps:**
+
 1. Populate and validate a real `libs/btk` checkout with a longer clone/build window.
 2. Re-probe `FO_BUILD_GUI=ON` / `FO_BUILD_OMNI=ON` against an actual BTK build/install prefix.
 3. Continue removing remaining BobUI-specific references from active docs and integration notes where they still describe the current path rather than historical work.
@@ -354,11 +393,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 41)
+
 **Author:** GPT
 
 **Scope:** v6.0.26 QtQuick.Controls Gamification Reduction
 
 **Delivered:**
+
 - ✅ Removed `QtQuick.Controls` usage from `gui/panels/GamificationPanel.qml`.
 - ✅ Replaced labels, the `ProgressBar`, the `GroupBox` achievements section, and the daily-quest button with plain `QtQuick` primitives plus local helper components (`PanelButton`, `SlimProgressBar`, `StatCard`).
 - ✅ Replaced the stock `ToolTip` behavior on achievements with a small local hover-popup rectangle, preserving lightweight hover detail without retaining Controls.
@@ -367,6 +408,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless validation so the versioned state remains current.
 
 **Next Steps:**
+
 1. Continue with other self-contained, dashboard-style routed panels before richer control-dense surfaces.
 2. Keep the controls-import count as the primary quantitative migration metric.
 3. Continue favoring small local helper components over premature shared abstractions.
@@ -374,11 +416,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 40)
+
 **Author:** GPT
 
 **Scope:** v6.0.25 QtQuick.Controls Forensic Reduction
 
 **Delivered:**
+
 - ✅ Removed `QtQuick.Controls` usage from `gui/panels/ForensicPanel.qml`.
 - ✅ Replaced labels, buttons, the `GroupBox` chain-of-custody section, and the stock `ScrollBar` attachment with plain `QtQuick` primitives plus local helper components (`PanelButton`, `StatCard`).
 - ✅ Added local `integrityFillColor()` and `integrityTextColor()` helpers to keep the verification badge styling explicit and readable.
@@ -387,6 +431,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless validation so the versioned state remains current.
 
 **Next Steps:**
+
 1. Continue with other self-contained, dashboard-style routed panels before richer control-dense surfaces.
 2. Keep the controls-import count as the primary quantitative migration metric.
 3. Continue favoring small local helper components over premature shared abstractions.
@@ -394,11 +439,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 39)
+
 **Author:** GPT
 
 **Scope:** v6.0.24 QtQuick.Controls Recovery Reduction
 
 **Delivered:**
+
 - ✅ Removed `QtQuick.Controls` usage from `gui/panels/RecoveryPanel.qml`.
 - ✅ Replaced labels, buttons, and the `GroupBox` integrity-exceptions section with plain `QtQuick` primitives plus local helper components (`PanelButton`, `StatCard`).
 - ✅ Added a small local `corruptionColor()` helper to keep stat styling explicit and readable.
@@ -407,6 +454,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless validation so the versioned state remains current.
 
 **Next Steps:**
+
 1. Continue with other self-contained, dashboard-style routed panels before richer control-dense surfaces.
 2. Keep the controls-import count as the primary quantitative migration metric.
 3. Continue favoring small local helper components over premature shared abstractions.
@@ -414,11 +462,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 38)
+
 **Author:** GPT
 
 **Scope:** v6.0.23 QtQuick.Controls Swarm Reduction
 
 **Delivered:**
+
 - ✅ Removed `QtQuick.Controls` usage from `gui/panels/SwarmPanel.qml`.
 - ✅ Replaced labels, buttons, the `GroupBox` detected-nodes section, and the `ProgressBar` throughput indicator with plain `QtQuick` primitives plus local helper components (`PanelButton`, `SlimProgressBar`).
 - ✅ Added a small local `statusColor(status)` helper to keep status styling readable and explicit.
@@ -427,6 +477,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless validation so the versioned state remains current.
 
 **Next Steps:**
+
 1. Continue with other self-contained, dashboard-style routed panels before richer control-dense surfaces.
 2. Keep the controls-import count as the primary quantitative migration metric.
 3. Continue favoring small local helper components over premature shared abstractions.
@@ -434,11 +485,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 37)
+
 **Author:** GPT
 
 **Scope:** v6.0.22 QtQuick.Controls Digital Rot Reduction
 
 **Delivered:**
+
 - ✅ Removed `QtQuick.Controls` usage from `gui/panels/DigitalRotPanel.qml`.
 - ✅ Replaced labels, buttons, and the `GroupBox` suggestions section with plain `QtQuick` primitives plus local helper components (`PanelButton`, `StatCard`).
 - ✅ Simplified the local helper implementation by exposing a `clicked` signal from `PanelButton` instead of stacking extra mouse handlers in button instances.
@@ -447,6 +500,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless validation so the versioned state remains current.
 
 **Next Steps:**
+
 1. Continue with the next simplest routed panels rather than the menu-heavy or form-heavy ones.
 2. Keep the controls-import count as the primary quantitative migration metric.
 3. Use small local helper components where they improve clarity without forcing premature cross-panel abstractions.
@@ -454,11 +508,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 36)
+
 **Author:** GPT
 
 **Scope:** v6.0.21 QtQuick.Controls Dashboard Reduction
 
 **Delivered:**
+
 - ✅ Removed `QtQuick.Controls` usage from `gui/omni/assets/Dashboard.qml`.
 - ✅ Replaced labels, settings button, `GroupBox`, and `ProgressBar` usage with plain `QtQuick` primitives plus local inline helpers (`SlimProgressBar`, `QuickActionChip`).
 - ✅ Re-measured the global controls footprint and confirmed the import count dropped from 40 QML files to 39.
@@ -467,6 +523,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless validation so the versioned state remains current.
 
 **Next Steps:**
+
 1. Move the controls-reduction campaign into the simplest routed panel files.
 2. Keep the controls-import count as the primary quantitative migration metric.
 3. Continue avoiding the heaviest control-dense panels until lighter panel candidates are exhausted.
@@ -474,11 +531,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 35)
+
 **Author:** GPT
 
 **Scope:** v6.0.20 QtQuick.Controls Main Host Reduction
 
 **Delivered:**
+
 - ✅ Removed `QtQuick.Controls` usage from `gui/omni/assets/main.qml`.
 - ✅ Converted the localized notification-center subsection from `Label` / trivial `Button` usage to `Text` plus a lightweight custom rectangle-button shell.
 - ✅ Re-measured the global controls footprint and confirmed the import count dropped from 41 QML files to 40.
@@ -486,6 +545,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless validation so the versioned state remains current.
 
 **Next Steps:**
+
 1. Continue with localized shell/overlay surfaces before richer panel forms.
 2. Keep the controls-import count as a quantitative migration metric.
 3. Delay the heavy panel-control families until a clearer replacement strategy exists.
@@ -493,11 +553,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 34)
+
 **Author:** GPT
 
 **Scope:** v6.0.19 QtQuick.Controls OmniPeek Reduction
 
 **Delivered:**
+
 - ✅ Removed `QtQuick.Controls` usage from `gui/omni/assets/OmniPeekOverlay.qml`.
 - ✅ Replaced labels, header/button shells, and the `ScrollView` + `TextArea` preview stack with lighter `QtQuick` primitives (`Text`, `Rectangle`, `MouseArea`, `HoverHandler`, `Flickable`, `TextEdit`).
 - ✅ Re-measured the global controls footprint and confirmed the import count dropped from 42 QML files to 41.
@@ -505,6 +567,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless validation so the versioned state remains current.
 
 **Next Steps:**
+
 1. Continue with other self-contained shell/overlay surfaces before richer panel forms.
 2. Keep tracking the global controls-import count after each pass.
 3. Delay heavy control families until enough low-risk reductions are complete.
@@ -512,11 +575,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 33)
+
 **Author:** GPT
 
 **Scope:** v6.0.18 QtQuick.Controls Explorer Reduction
 
 **Delivered:**
+
 - ✅ Removed `QtQuick.Controls` usage from `gui/omni/assets/ExplorerWindow.qml`.
 - ✅ Replaced labels, toolbar buttons, command-bar action button, sidebar/file-list delegates, and stock scroll bar usage with lighter `QtQuick` primitives.
 - ✅ Re-measured the global controls footprint and confirmed the import count dropped from 43 QML files to 42.
@@ -524,6 +589,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless build + full tests so the versioned state remains validated.
 
 **Next Steps:**
+
 1. Continue with shell-adjacent surfaces before richer control-heavy panels.
 2. Keep measuring import-count reduction after each pass.
 3. Avoid touching heavy control sets until the simple surface wins are mostly exhausted.
@@ -531,11 +597,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 32)
+
 **Author:** GPT
 
 **Scope:** v6.0.17 QtQuick.Controls Second Reduction
 
 **Delivered:**
+
 - ✅ Removed `QtQuick.Controls` imports from `DesktopIcons.qml`, `NexusPulse.qml`, and `WindowManager.qml`.
 - ✅ Replaced the remaining trivial `Label` usage in the first two with `Text` and removed the dead Controls import from the third.
 - ✅ Re-measured the global controls footprint and confirmed the import count dropped from 46 QML files to 43.
@@ -543,6 +611,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless build + full tests so the versioned state remains validated.
 
 **Next Steps:**
+
 1. Continue with other shell-adjacent files that mostly use `Label` / trivial `Button` usage.
 2. Keep deferring richer control categories until enough low-risk wins are accumulated.
 3. Preserve quantitative import-count measurement after each pass.
@@ -550,11 +619,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 31)
+
 **Author:** GPT
 
 **Scope:** v6.0.16 QtQuick.Controls Initial Reduction
 
 **Delivered:**
+
 - ✅ Removed `QtQuick.Controls` imports from `gui/omni/assets/Taskbar.qml` and `gui/omni/assets/StartMenu.qml`.
 - ✅ Replaced stock convenience controls (`Label`, trivial `Button`, `ToolTip`) with simpler `Text` / `Rectangle` / `MouseArea` patterns.
 - ✅ Measured the remaining controls footprint and confirmed the `QtQuick.Controls` import count dropped from 48 QML files to 46.
@@ -562,6 +633,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless build + full tests so the versioned state remains validated.
 
 **Next Steps:**
+
 1. Continue with other shell-adjacent files that mostly use `Label` / trivial `Button` controls.
 2. Defer richer control sets (`ComboBox`, `GroupBox`, `ProgressBar`, `CheckBox`, etc.) until the low-risk wins are exhausted.
 3. Keep using BobUI registration wiring as the structural baseline for future UI work.
@@ -569,11 +641,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 30)
+
 **Author:** GPT
 
 **Scope:** v6.0.15 BobUI Registration Alignment
 
 **Delivered:**
+
 - ✅ Corrected GUI integration paths from stale `OmniUI/core` references to the real `OmniUI/omnicore` layout in both GUI CMake files.
 - ✅ Added recursive BobUI omnicore source inclusion plus current include paths (`omnicore/include`, `omnicore/src`, `deps/juce`, `deps/imgui`).
 - ✅ Updated `gui/omni/src/main.cpp` to include `OmniQmlRegistration.h` and call `OmniUI::registerQmlTypes()` before registering bobfilez-local bridge types.
@@ -581,6 +655,7 @@ Update this section when finishing a session:
 - ✅ Re-ran headless validation to keep the versioned state aligned while full GUI buildability remains blocked upstream by missing `Qt6Qml` / `Qt6Quick` / `Qt6QuickControls2` support.
 
 **Next Steps:**
+
 1. Continue targeting stock `QtQuick.Controls` / `QtQuick.Layouts` surfaces next.
 2. Reuse the corrected `omnicore` + registration baseline for all future BobUI probing.
 3. Keep separating structural integration fixes from provider-surface limitations in documentation and planning.
@@ -588,11 +663,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 29)
+
 **Author:** GPT
 
 **Scope:** v6.0.14 GraphicalEffects Full Removal
 
 **Delivered:**
+
 - ✅ Removed the last real `QtGraphicalEffects` / `Qt5Compat.GraphicalEffects` usages from:
   - `AcrylicBackground.qml`
   - `Dashboard.qml`
@@ -606,6 +683,7 @@ Update this section when finishing a session:
 - ✅ Confirmed there are no remaining GraphicalEffects imports or effect-item usages anywhere under `gui/`.
 
 **Next Steps:**
+
 1. Target stock `QtQuick.Controls` / `QtQuick.Layouts` usage or wire real BobUI type registration next.
 2. Keep reducing dependency surface while preserving shell continuity.
 3. Avoid trying to remove `QtQuick` itself until BobUI architecture changes.
@@ -613,17 +691,20 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 28)
+
 **Author:** GPT
 
 **Scope:** v6.0.13 GraphicalEffects Import Cleanup
 
 **Delivered:**
+
 - ✅ Audited all QML imports of `QtGraphicalEffects` / `Qt5Compat.GraphicalEffects` and separated real effect users from dead imports.
 - ✅ Removed stale effect imports from 27 QML files that did not actually instantiate effect items.
 - ✅ Confirmed the remaining real effect users are now limited to a small, focused set of shell/chrome surfaces.
 - ✅ Added `docs/ai/implementation/GRAPHICALEFFECTS_IMPORT_CLEANUP.md` documenting the audit, cleanup scope, and next-step target list.
 
 **Next Steps:**
+
 1. Replace or simplify the remaining six real effect users.
 2. Keep pruning dead declarative-module surface before attempting broad rewrites.
 3. Continue preserving behavior while shrinking dependency noise.
@@ -631,17 +712,20 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 27)
+
 **Author:** GPT
 
 **Scope:** v6.0.12 QtCharts Removal
 
 **Delivered:**
+
 - ✅ Removed `import QtCharts 2.5` from `gui/panels/EnhancedFileOpsPanel.qml`.
 - ✅ Confirmed the panel's real-time throughput graph was already canvas-rendered and did not actually rely on any QtCharts types.
 - ✅ Added `docs/ai/implementation/QTCHARTS_REMOVAL.md` documenting why this was safe and how it fits the phased BobUI migration plan.
 - ✅ Confirmed there are no remaining `QtCharts` references under `gui/`.
 
 **Next Steps:**
+
 1. Target `QtGraphicalEffects` / `Qt5Compat.GraphicalEffects` next.
 2. Keep dependency cuts incremental and behavior-preserving.
 3. Continue avoiding broad QML rewrites until the smaller module-surface cleanup is further along.
@@ -649,11 +733,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 26)
+
 **Author:** GPT
 
 **Scope:** v6.0.11 Markdown WebEngine Removal
 
 **Delivered:**
+
 - ✅ Added `gui/omni/src/NativeMarkdownView.h/.cpp` as a native markdown preview surface backed by `QQuickPaintedItem`, `QTextDocument`, and the core `MarkdownRenderer`.
 - ✅ Updated `gui/panels/MarkdownViewerPanel.qml` to remove `QtWebEngine` / `WebEngineView` and use `Omni.Native 1.0` `MarkdownView` instead.
 - ✅ Updated `gui/omni/CMakeLists.txt` to remove `WebEngineQuick` from required Qt components and link libraries.
@@ -662,6 +748,7 @@ Update this section when finishing a session:
 - ✅ Re-ran the BobUI consumer probe and confirmed the remaining blocker is still `Qt6Qml`, not `WebEngineQuick`.
 
 **Next Steps:**
+
 1. Use the same strategy on `QtCharts` next.
 2. After that, audit and replace `QtGraphicalEffects` / `Qt5Compat.GraphicalEffects`.
 3. Keep the migration incremental and avoid broad QML deletion until more BobUI-native surfaces are real.
@@ -669,11 +756,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 25)
+
 **Author:** GPT
 
 **Scope:** v6.0.10 BobUI Native Migration Cost Audit
 
 **Delivered:**
+
 - ✅ Added `docs/ai/implementation/BOBUI_NATIVE_MIGRATION_AUDIT.md` with a detailed breakdown of what it would cost to remove QML / Quick / WebEngine from bobfilez.
 - ✅ Quantified the current native UI surface as 49 QML files, 9,844 QML lines, and 39 shell/panel routes.
 - ✅ Confirmed that current BobUI widgets/layouts are Quick-based (`QQuickItem` / `QQuickPaintedItem`), so a BobUI-first migration does not currently remove the `QtQuick` dependency.
@@ -681,6 +770,7 @@ Update this section when finishing a session:
 - ✅ Produced a phased recommendation: remove `WebEngineQuick` first, then reduce other stock Qt module usage, then incrementally adopt BobUI widgets while keeping QML as a composition layer for now.
 
 **Next Steps:**
+
 1. Start with the smallest high-value cut: replace `MarkdownViewerPanel.qml` / `QtWebEngine`.
 2. Audit `QtCharts` and `GraphicalEffects` replacements next.
 3. Only pursue wholesale QML reduction after BobUI-native widget adoption is real and wired.
@@ -688,17 +778,20 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 24)
+
 **Author:** GPT
 
 **Scope:** v6.0.9 In-Place BobUI Build Probe
 
 **Delivered:**
+
 - ✅ Added `scripts/build_bobui_inplace.bat` to configure/build BobUI itself under `libs/bobui/build-bobui`.
 - ✅ Confirmed BobUI can configure in place and export `lib/cmake/Qt6/Qt6Config.cmake` when the MSVC minimum-version gate is explicitly overridden.
 - ✅ Re-ran bobfilez against the BobUI build tree and confirmed the next blocker is missing `Qt6Qml` (and therefore no current path to `Qt6Quick`, `Qt6QuickControls2`, or `Qt6WebEngineQuick`).
 - ✅ Updated `docs/ai/implementation/BOBUI_PROVIDER_SETUP.md` with the exact provider/build findings.
 
 **Next Steps:**
+
 1. Decide whether to expand BobUI's module surface or refactor bobfilez away from its current QML/Quick/WebEngine dependency set.
 2. Keep using `scripts/build_bobui_inplace.bat` and `scripts/build_bobui_gui.bat` as the standard BobUI validation scripts.
 3. Do not assume the remaining issue is just package discovery; the missing component set is now the primary blocker.
@@ -706,17 +799,20 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 23)
+
 **Author:** GPT
 
 **Scope:** v6.0.8 BOBGUI Evaluation vs BobUI
 
 **Delivered:**
+
 - ✅ Added `libs/bobgui` as a new submodule pointing to `https://github.com/robertpelloni/bobgui`.
 - ✅ Inspected `bobgui` and `bobui` side-by-side for architecture, build system, language model, and practical fit.
 - ✅ Added `docs/ai/implementation/BOBGUI_VS_BOBUI.md` capturing the comparison and recommendation.
 - ✅ Confirmed that for bobfilez specifically, **BobUI is the better library** because it aligns with the existing Qt/QML/Omni direction and avoids a frontend rewrite.
 
 **Next Steps:**
+
 1. Keep `bobgui` as a reference/alternative toolkit only.
 2. Continue pursuing BobUI as the native shell/UI foundation.
 3. Build/install BobUI so bobfilez can finally resolve `Qt6Config.cmake` from a BobUI-built prefix.
@@ -724,11 +820,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 22)
+
 **Author:** GPT
 
 **Scope:** v6.0.7 BobUI Update, GUI Probe, and Java-Port Removal
 
 **Delivered:**
+
 - ✅ Updated `libs/bobui` from `01634f269f` to `581de545a4` on `origin/main`.
 - ✅ Removed the obsolete `filez-java/` tree plus Java-only packaging artifacts (`scripts/package_java_msi.bat`, `wix/filez_java.wxs`).
 - ✅ Added `scripts/build_bobui_gui.bat` as a repeatable BobUI-backed GUI/Omni configure/build probe.
@@ -736,6 +834,7 @@ Update this section when finishing a session:
 - ✅ Updated `README.md`, `DEPLOY.md`, `CHANGELOG.md`, `HANDOFF.md`, and `docs/ai/implementation/BOBUI_PROVIDER_SETUP.md` to reflect the new BobUI-first path and alternate-port cleanup.
 
 **Next Steps:**
+
 1. Build/install BobUI itself so its Qt6 package configs exist.
 2. Point `BOBUI_ROOT` at that built/exported prefix and rerun `scripts/build_bobui_gui.bat`.
 3. If needed, add a source-tree fallback integration later, but the cleanest path is still BobUI-as-built-provider.
@@ -743,11 +842,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 21)
+
 **Author:** GPT
 
 **Scope:** v6.0.6 BobUI Provider Wiring & Go-Port Status Audit
 
 **Delivered:**
+
 - ✅ Added `cmake/BobUIQtSetup.cmake` so GUI / Omni builds prefer `libs/bobui` / `BOBUI_ROOT` as the Qt6 package provider.
 - ✅ Updated the root `CMakeLists.txt` option wording from generic Qt to BobUI-oriented GUI / Omni naming.
 - ✅ Updated `gui/CMakeLists.txt`, `gui/omni/CMakeLists.txt`, and `README.md` to clarify that BobUI is the preferred Qt fork for native UI builds.
@@ -756,6 +857,7 @@ Update this section when finishing a session:
 - ✅ Re-ran the headless path to ensure BobUI discovery changes did not break non-GUI builds.
 
 **Next Steps:**
+
 1. Build/install BobUI itself so its exported Qt6 package configs are available to bobfilez.
 2. Re-run a full `FO_BUILD_GUI=ON` / `FO_BUILD_OMNI=ON` configure using `BOBUI_ROOT`.
 3. If a Go port still exists, recover it from a separate repo/branch intentionally instead of assuming it remains in this tree.
@@ -763,11 +865,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-04 (Session 20)
+
 **Author:** GPT
 
 **Scope:** v6.0.5 Headless Build Stabilization & Verification
 
 **Delivered:**
+
 - ✅ Added `scripts/build_headless.bat` to provide a repeatable Windows/MSVC/Ninja fallback build with `FO_BUILD_GUI=OFF` and `FO_BUILD_OMNI=OFF`.
 - ✅ Updated `vcpkg.json` to move `ffmpeg` and `chromaprint` behind the optional `media-analysis` feature instead of forcing them into the default dependency graph.
 - ✅ Fixed latent compile errors across the expanded core/CLI implementation surface and removed the final MSVC warning in `cli/fo_cli.cpp`.
@@ -776,6 +880,7 @@ Update this section when finishing a session:
 - ✅ Ran `build-msvc/tests/fo_tests.exe` successfully: **63 / 63 tests passed**.
 
 **Next Steps:**
+
 1. Re-run a full GUI/Omni build once Qt6 is available on the machine.
 2. Decide whether the optional `media-analysis` feature should remain opt-in permanently or be reintroduced into a richer default/dev profile later.
 3. Continue backend hardening for the still-scaffolded Omni subsystems now that headless verification is reliable again.
@@ -783,11 +888,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-02 (Session 12)
+
 **Author:** Antigravity
 
 **Scope:** Advanced Media Analysis & OmniUI Documentation
 
 **Delivered:**
+
 - ✅ **Video Perceptual Hashing**: Added `fo::core::IVideoHasher` interface and `FFmpegVideoHasher` implementation. Extracts frames and computes dHash.
 - ✅ **Audio Fingerprinting**: Added `fo::core::IAudioFingerprinter` interface and `ChromaprintAudioFingerprinter` using FFmpeg + Chromaprint.
 - ✅ **CLI Commands**: Added `vhash` and `afingerprint` commands to `fo_cli` for testing media analysis.
@@ -796,6 +903,7 @@ Update this section when finishing a session:
 - ✅ **Documentation**: Updated `ROADMAP.md` and `TODO.md` to mark Advanced Media Analysis as complete.
 
 **Next Steps:**
+
 1. Hook up the new `vhash` and `afingerprint` engines into the `RuleEngine` or `duplicates` command to allow discovering duplicated videos/audio.
 2. Complete functional implementation of the OmniUI Address Bar and Details View columns.
 3. Vector-Semantic Search integration.
@@ -803,11 +911,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-01 (Session 11)
+
 **Author:** Antigravity
 
 **Scope:** v2.4.2 (Antigravity - BobUI Integration)
 
 **Delivered:**
+
 - ✅ Integrated custom Qt fork **BobUI** at `libs/bobui` as the main UI library.
 - ✅ Renamed web interface to `bobui_web`.
 - ✅ Documentation overhaul: VISION, ROADMAP, AGENTS updated for new UI direction.
@@ -817,11 +927,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-04-01 (Session 11)
+
 **Author:** Antigravity
 
 **Scope:** BobUI (Qt Fork) Integration & Infrastructure Overhaul
 
 **Delivered:**
+
 - ✅ **BobUI (Qt Fork)**: Integrated the custom Qt fork `bobui` at `libs/bobui` as the primary UI library.
 - ✅ **Infrastructure**: Renamed existing Node.js GUI to `bobui_web` to support dual-UI capability (Native vs. Web).
 - ✅ **Version Bump**: Updated to `2.4.2` with corresponding `CHANGELOG.md` entries.
@@ -829,6 +941,7 @@ Update this section when finishing a session:
 - ✅ **Submodules**: Synchronized 130+ submodules and updated the `SUBMODULES.md` dashboard.
 
 **Next Steps:**
+
 1. Integrate `libs/bobui` into the CMake build system.
 2. Refactor `fo_gui` to leverage the BobUI custom framework features.
 3. Implement Video Perceptual Hashing and Audio Fingerprinting.
@@ -837,11 +950,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-03-10 (Session 10)
+
 **Author:** Antigravity
 
 **Scope:** BobUI v2.4.0 & v2.4.1 (Web GUI for bobfilez)
 
 **Delivered:**
+
 - ✅ v2.4.0: `bobui/server.js` Express backend wrapping `fo_cli.exe` with REST API endpoints (`/api/duplicates`, `/api/scan`, etc.).
 - ✅ v2.4.0: Initial BobUI HTML/JS frontend with dark glassmorphism design (dupeGuru style).
 - ✅ v2.4.1: Premium UI upgrade - Dashboard home with animated hero and quick stats.
@@ -851,11 +966,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-03-09 (Session 9)
+
 **Author:** Antigravity
 
 **Scope:** v2.3.5→v2.3.9 (Parallel Hashing, Timing, Verbose, Ignore Management, Count, Prune)
 
 **Delivered:**
+
 - ✅ v2.3.5: `--threads=<N>` parallel hashing for `hash` command with per-thread `IHasher` instances
 - ✅ v2.3.6: `--time` elapsed display, universal `apply_filters` across all 8 scan-based commands
 - ✅ v2.3.7: `--verbose` progress output, parallel strong hash for `duplicates --mode=safe`
@@ -865,11 +982,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-03-09 (Session 8)
+
 **Author:** Antigravity
 
 **Scope:** Verification Modes, No-Recursive Flag, Threads Scaffolding
 
 **Status:**
+
 - ✅ **`--mode=<fast|safe|paranoid>`**: Three-tier duplicate verification with strong hash and byte-by-byte comparison.
 - ✅ **`--no-recursive`**: CLI-level depth filter using canonical path comparison. Works with all scanner backends.
 - ✅ **`--threads=<N>`**: Argument parsed and validated, scaffolded for future parallel hashing.
@@ -877,6 +996,7 @@ Update this section when finishing a session:
 - ✅ **Version Bump**: Updated to `2.3.4` and documented in `CHANGELOG.md`.
 
 **Next Steps:**
+
 1. Wire `--threads` into parallel hashing implementation.
 2. MSI/AppImage packaging.
 3. Cloud provider pagination stress tests.
@@ -884,11 +1004,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-03-09 (Session 7)
+
 **Author:** Antigravity
 
 **Scope:** CLI Enhancements — Stats, Size Filters, Exclude Patterns
 
 **Status:**
+
 - ✅ **`stats` command**: File count, total size, extension breakdown (top 20), size bucket distribution, oldest/newest file tracking. Supports `--format=json`.
 - ✅ **`--min-size`/`--max-size`**: Post-scan file size filters with K/M/G suffix parsing.
 - ✅ **`--exclude=<glob>`**: Repeatable glob pattern exclusion filter for filenames.
@@ -897,6 +1019,7 @@ Update this section when finishing a session:
 - ✅ **Version Bump**: Updated to `2.3.2` and documented in `CHANGELOG.md`.
 
 **Next Steps:**
+
 1. Implement `--mode=<fast|safe|paranoid>` verification modes for duplicate detection.
 2. Cloud provider pagination stress tests.
 3. MSI/AppImage packaging.
@@ -904,11 +1027,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-03-09 (Session 6)
+
 **Author:** Antigravity
 
 **Scope:** Cloud Provider Integration Testing & AWS SDK Fixes
 
 **Status:**
+
 - ✅ **AzureBlobScanner**: Resolved `Azure::DateTime` → `std::chrono::file_clock` conversion via `PosixTimeConverter::DateTimeToPosixTime`.
 - ✅ **Cloud Registration**: Replaced anonymous static registrars with explicit `register_scanner_*()` functions to fix MSVC linker stripping.
 - ✅ **AWS SDK Lifecycle**: Added `Aws::InitAPI`/`Aws::ShutdownAPI` RAII in `fo_cli` main. Fixed `FO_HAVE_S3` CMake visibility (`PRIVATE` → `PUBLIC`).
@@ -917,6 +1042,7 @@ Update this section when finishing a session:
 - ✅ **Version Bump**: Updated to `2.3.1` and documented in `CHANGELOG.md`.
 
 **Next Steps:**
+
 1. Add pagination stress tests for large (1000+) object sets.
 2. MSI/AppImage packaging.
 3. Consider Azure Blob Storage authentication via `DefaultAzureCredential`.
@@ -924,11 +1050,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-03-07 (Session 5)
+
 **Author:** Antigravity (Claude)
 
 **Scope:** Cloud Storage Providers (AWS S3, Google Drive)
 
 **Status:**
+
 - ✅ **S3Scanner**: Implemented AWS S3 file scanner using `aws-sdk-cpp`. Lists objects from S3 buckets with metadata extraction.
 - ✅ **GDriveScanner**: Implemented Google Drive scanner using `cpr` HTTP client and the Drive REST API v3.
 - ✅ **CLI Integration**: Added `--s3-bucket=` and `--gdrive-token=` flags. Environment variable injection for provider factories.
@@ -938,6 +1066,7 @@ Update this section when finishing a session:
 - ✅ **Tests**: All 63 tests passing.
 
 **Next Steps:**
+
 1. Add pagination for large S3 buckets and Drive file lists.
 2. Consider Azure Blob Storage provider.
 3. Add integration tests for cloud scanners (mocked endpoints).
@@ -945,11 +1074,13 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-03-07 (Session 4)
+
 **Author:** Sisyphus (Gemini)
 
 **Scope:** Linux Packaging and Fuzz Testing
 
 **Status:**
+
 - ✅ **Linux AppImage**: Created `scripts/package_appimage.sh` for portable deployment on Linux distributions using `appimagetool` and `linuxdeploy`.
 - ✅ **macOS DMG**: Created `scripts/package_macos.sh` incorporating CMake compilation, App Bundle construction, and Ad-Hoc Code Signing.
 - ✅ **Fuzz Testing**: Authored `scripts/build_fuzzer.sh` for Linux and validated existing rules engines using LibFuzzer locally via `build_fuzzer.bat` under WSL.
@@ -960,6 +1091,7 @@ Update this section when finishing a session:
   - Wrote a batch runner to automate this pipeline (`scripts/package_java_msi.bat`).
 
 **Next Steps:**
+
 1. **Verification**: Confirm the generated AppImage and DMG behave correctly on diverse Linux and macOS environments.
 2. **Maintenance**: Evaluate the necessity for code signing certificates.
 3. **Execution**: Verify that a host with the WiX Toolset can successfully compile the template to `.msi`.
@@ -967,27 +1099,32 @@ Update this section when finishing a session:
 ---
 
 ### Update: 2026-02-07 (Session 3)
+
 **Author:** Sisyphus (Gemini)
 
 **Scope:** Submodule Fix and Version Bump
 
 **Status:**
+
 - ✅ **Submodule Fix**: Rolled back `ai-file-sorter` to `f29262a` to resolve cloning issues on proxied/mirrored environments (like Jules's).
 - ✅ **Dashboard**: Regenerated `docs/SUBMODULES.md` with the updated submodule state.
 - ✅ **Version Bump**: Updated to `2.2.4` and documented in `CHANGELOG.md`.
 
 **Next Steps:**
+
 1. **Verification**: Confirm with Jules if the clone now works.
 2. **Maintenance**: Continue with packaging and distribution tasks.
 
 ---
 
 ### Update: 2026-02-07 (Session 2)
+
 **Author:** Sisyphus (Gemini)
 
 **Scope:** Java Port Feature Completion
 
 **Status:**
+
 - ✅ **Java Features**: Implemented near-full parity with C++ CLI.
   - `undo`, `history`: Operation tracking and rollback.
   - `metadata`: Using `metadata-extractor` (EXIF/IPTC/XMP).
@@ -999,6 +1136,7 @@ Update this section when finishing a session:
 - ✅ **Infrastructure**: Added `libs/BLAKE3` submodule and native build script.
 
 **Next Steps:**
+
 1. **Native Build**: Run `filez-java/native/compile_native_win.bat` (requires MSVC).
 2. **Packaging**: Build MSI and Java fat JARs.
 3. **AI Classification**: Implement `classify` command in Java (deferred, requires ONNX).
@@ -1009,11 +1147,13 @@ The Java port is now feature-complete for all core file organization tasks (dedu
 ---
 
 ### Update: 2026-01-12
+
 **Author:** Sisyphus (Claude)
 
 **Scope:** Java 21 port - complete migration of filez to Java with JNI support
 
 **Status:**
+
 - ✅ Created `filez-java/` - full Java 21 port with multi-module Gradle structure
 - ✅ Core types as Java records: `FileInfo`, `Hashes`, `DuplicateGroup`, `ScanResult`, etc.
 - ✅ Interfaces: `FileScanner`, `Hasher`, `MetadataProvider`, `OCRProvider`, `Classifier`
@@ -1027,6 +1167,7 @@ The Java port is now feature-complete for all core file organization tasks (dedu
 - ✅ Committed and pushed: `1bfa2831`
 
 **Project Structure:**
+
 ```
 filez-java/
 ├── core/           # Types, interfaces, implementations, database
@@ -1037,6 +1178,7 @@ filez-java/
 ```
 
 **Next:**
+
 1. Build native library (`filez_native.dll`/`.so`) with BLAKE3/XXHash64 JNI implementations
 2. Add Gradle wrapper (`gradlew`) for proper build automation
 3. Create fat JAR for single-file distribution
@@ -1049,11 +1191,13 @@ Java port is functional and tested. CLI works: `filez scan`, `filez duplicates`,
 ---
 
 ### Update: 2026-01-09
+
 **Author:** Sisyphus (Claude)
 
 **Scope:** Documentation overhaul, VISION.md creation, codebase audit
 
 **Status:**
+
 - ✅ Created comprehensive `docs/VISION.md` (413 lines) documenting project goals, architecture, feature taxonomy, CLI reference, and success metrics
 - ✅ Added structured AGENTS.md files for `cli/`, `core/`, `tests/` subdirectories
 - ✅ Updated root AGENTS.md with improved structure and current status
@@ -1062,10 +1206,12 @@ Java port is functional and tested. CLI works: `filez scan`, `filez duplicates`,
 - ✅ All 59 tests remain passing, 76 source files across core/cli/tests
 
 **Code Health:**
+
 - Minor: 6 files have include ordering (internal before std) - cosmetic only
 - TODOs: `metadata_exiv2.cpp` (date parsing), `ocr_tesseract.cpp` (bounding boxes) - enhancement areas
 
 **Next:**
+
 1. MSI installer (WiX templates ready in `wix/`)
 2. AppImage/DMG for Linux/macOS
 3. Run benchmark suite on real datasets

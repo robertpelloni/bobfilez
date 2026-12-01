@@ -17,7 +17,7 @@ This roadmap synthesizes the full analysis, library evaluation, and your require
 ## Current Status (see `VERSION.md` — this section is not version-pinned)
 
 > Version truth: `VERSION.md`. The dashboard is consolidated on one page
-> (`bobui_web/public/unified.html`, groups A–E by value) with a system-tray
+> (`bobui_web/public/unified.html`, groups A–G by value) with a system-tray
 > host (`bobui_web/tray.py`, Quit via `/api/quit`). Both verified MSVC lanes
 > now report the source version: `build-lean` for the provider-complete local
 > lane and `build-msvc` for the full vcpkg/cloud lane supplemented by the
