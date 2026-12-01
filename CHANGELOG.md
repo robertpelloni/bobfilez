@@ -1,5 +1,19 @@
 # Changelog
 
+## [6.5.146] - 2026-12-01 — Project Cleanup + Oracle RAG + Daemon Mode
+
+### Added
+- **Oracle Phase 1 RAG**: file-system-aware Q&A with search-based retrieval, scoring, citations, and file summaries. Oracle is now functional instead of returning 'not connected'.
+- **Daemon mode for Clerk/Watch**: background process management with start/stop endpoints and dashboard buttons.
+
+### Changed
+- **Root directory cleaned**: 50+ junk files archived (test scratch, old logs, orphaned sources, old project files, packages).
+- **Build directories pruned**: 13 stale build dirs archived (~8GB freed). Kept: build-msvc (active), build-lean-deps (provider prefix).
+- **Omni GUI direction documented**: web dashboard is the primary UI (MEMORY.md decision).
+
+### Fixed
+- Oracle uses stack-based DFS (recursive_directory_iterator is banned in shipped sources).
+
 ## [6.5.145] - 2026-11-27 — Complete Feature Suite
 
 ### Added

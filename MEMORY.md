@@ -1,5 +1,13 @@
 # Memory: Observations & Design Preferences
 
+## Decision (2026-12-01, v6.5.146) — Omni GUI Direction
+**Decision: Web dashboard is the primary UI. Native GUI is secondary/experimental.**
+- The `bobui_web` unified dashboard (32 cards, 7 groups, 44 endpoints) is the most complete, tested (40/40 wiring), and maintained UI surface.
+- Native lanes (Qt, BobUI, JUCE, BTK, BobGUI) remain as build scripts but are not the priority.
+- OmniShell QML (`gui/omni/`) is parked aspiration per the roadmap scope cut.
+- **Rationale**: The web dashboard already covers 100% of CLI functionality with better UX (presets, drag-and-drop, visual grids, undo timeline, SSE). Building native GUIs would duplicate effort for less coverage.
+- **Revisit when**: Qt6/BobUI runtime is available and there is a concrete user need for offline native UI.
+
 ## Observations (2026-11-27, v6.5.141)
 - **Dashboard CLI flag parity is complete**: all 65 CLI flags are now covered — either exposed as form fields/checkboxes in the unified dashboard, covered by a provider directory card, or intentionally CLI-only (azure config, watch daemon params). The gap audit found 3 truly missing flags (follow-symlinks, quality, hash-limit-mb) which were added to both server bridges and UI.
 - **Provider queries must be sequential**: `Promise.all` over CLI `--list-*` calls hit the concurrency guard ("Server busy") for the slowest provider. Sequential iteration eliminates the race entirely. This was the only instance of the bug but the pattern is fragile — any future multi-CLI fan-out must go through the serialiser.
