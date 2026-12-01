@@ -2997,7 +2997,7 @@ int main(int argc, char** argv) {
                     std::error_code sec;
                     p.rec.file_size = std::filesystem::file_size(file_path, sec);
                     if (sec) p.rec.file_size = 0;
-                    if (journal_hasher && p.rec.file_size <= static_cast<std::uintmax_t>(journal_hash_limit_mb) * 1024 * 1024) {
+                    if (journal_hasher && static_cast<std::uintmax_t>(p.rec.file_size) <= static_cast<std::uintmax_t>(journal_hash_limit_mb) * 1024 * 1024) {
                         try { p.rec.file_hash = journal_hasher->fast64(file_path); } catch (...) {}
                     }
                     p.rec.timestamp = std::chrono::system_clock::now();
@@ -3062,7 +3062,7 @@ int main(int argc, char** argv) {
                         }
                         fo::core::fault_checkpoint("organize.after-rename");
                         applied.push_back({p.src.string(), p.dst.string()});
-                        if (journal_hasher && p.rec.file_size <= static_cast<std::uintmax_t>(journal_hash_limit_mb) * 1024 * 1024) {
+                        if (journal_hasher && static_cast<std::uintmax_t>(p.rec.file_size) <= static_cast<std::uintmax_t>(journal_hash_limit_mb) * 1024 * 1024) {
                             try { p.rec.file_hash = journal_hasher->fast64(p.dst); } catch (...) {}
                         }
                         {
@@ -3451,7 +3451,8 @@ int main(int argc, char** argv) {
                 std::cout << "Sync History for " << pargs[2] << ":\n";
                 for (const auto& v : history) {
                     auto t = std::chrono::system_clock::to_time_t(v.timestamp);
-                    std::cout << "  " << v.version_id << " | " << std::ctime(&t) << " | " << v.checksum << " | " << v.author << "\n";
+                    char tbuf[26]; ctime_s(tbuf, sizeof(tbuf), &t); tbuf[24] = 0;
+                    std::cout << "  " << v.version_id << " | " << tbuf << " | " << v.checksum << " | " << v.author << "\n";
                 }
             } else if (pargs[1] == "status") {
                 auto status = sync.check_sync_status();
