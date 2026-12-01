@@ -93,7 +93,7 @@ DataInterpretation DataInterpretation::from_bytes(const uint8_t* data, size_t le
                 r.as_filetime = ts.str();
             }
 #else
-            std::tm* tm_buf = std::localtime(&t);
+            std::tm tm_store{}; std::tm* tm_buf = &tm_store; localtime_s(&tm_store, &t);
             if (tm_buf) {
                 std::ostringstream ts;
                 ts << std::put_time(tm_buf, "%Y-%m-%d %H:%M:%S");
@@ -114,7 +114,7 @@ DataInterpretation DataInterpretation::from_bytes(const uint8_t* data, size_t le
             r.as_unix_timestamp = ts.str();
         }
 #else
-        std::tm* tm_buf = std::localtime(&t);
+        std::tm tm_store{}; std::tm* tm_buf = &tm_store; localtime_s(&tm_store, &t);
         if (tm_buf) {
             std::ostringstream ts;
             ts << std::put_time(tm_buf, "%Y-%m-%d %H:%M:%S");

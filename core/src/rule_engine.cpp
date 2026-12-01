@@ -183,7 +183,7 @@ std::string RuleEngine::expand_template(const std::string& tmpl, const FileInfo&
         ftime - std::chrono::file_clock::now() + std::chrono::system_clock::now()
     );
     std::time_t tt = std::chrono::system_clock::to_time_t(sctp);
-    std::tm* gmt = std::gmtime(&tt);
+    std::tm gmt_store{}; std::tm* gmt = &gmt_store; gmtime_s(&gmt_store, &tt);
 
     if (gmt) {
         std::stringstream year_ss; year_ss << (gmt->tm_year + 1900);

@@ -2556,7 +2556,7 @@ int main(int argc, char** argv) {
                     localtime_s(&tm_buf, &t);
                     ts << std::put_time(&tm_buf, "%Y-%m-%dT%H:%M:%S");
 #else
-                    ts << std::put_time(std::localtime(&t), "%Y-%m-%dT%H:%M:%S");
+                    { std::tm tm_s{}; localtime_s(&tm_s, &t); ts << std::put_time(&tm_s, "%Y-%m-%dT%H:%M:%S"); }
 #endif
                     std::cout << "  {\"id\": " << op.id
                               << ", \"type\": \"" << type_str << "\""
@@ -2587,7 +2587,7 @@ int main(int argc, char** argv) {
                     localtime_s(&tm_buf2, &t);
                     std::cout << std::put_time(&tm_buf2, "%Y-%m-%d %H:%M:%S") << " "
 #else
-                    std::cout << std::put_time(std::localtime(&t), "%Y-%m-%d %H:%M:%S") << " "
+                    { std::tm tm_s{}; localtime_s(&tm_s, &t); std::cout << std::put_time(&tm_s, "%Y-%m-%d %H:%M:%S") << " "
 #endif
                               << std::setw(8) << type_str << " "
                               << (op.undone ? "[UNDONE] " : "")
