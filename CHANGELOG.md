@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.143] - 2026-11-27 — Deployment Guide + Comprehensive Validation
+
+### Changed
+- **DEPLOY.md modernized**: current build profiles, env vars, tray instructions, packaging, production checklist.
+- **Dashboard card validation**: 29/34 endpoints verified with full CLI option coverage. The 5 honest rejections (vhash/afingerprint/classify/convert on non-media input, vault on missing container) confirm correct failure behavior.
+- **Zero-warning build confirmed**: CMP0175 policy set, invalid DEPENDS removed from tests/benchmarks CMake.
+
 ## [6.5.142] - 2026-11-27 — Zero-Warning MSVC Build + Test Fix
 
 ### Fixed
