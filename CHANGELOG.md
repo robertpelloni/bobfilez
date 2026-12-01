@@ -1,5 +1,15 @@
 # Changelog
 
+## [6.5.145] - 2026-11-27 — Preset Workflows + Drag-and-Drop + Test Fixes
+
+### Added
+- **Preset workflow buttons**: Clean Downloads, Organize Photos by Date, Find Duplicate Videos — one-click pre-fill for common tasks.
+- **Drag-and-drop file targeting**: drop files/folders onto any path input field.
+
+### Fixed
+- All test regexes updated for auto-formatted double-quote server.js/HTML.
+- 40/40 wiring tests pass.
+
 ## [6.5.144] - 2026-11-27 — CLI Option Coverage Tests
 
 ### Added
