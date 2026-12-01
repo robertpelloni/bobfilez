@@ -45,13 +45,17 @@
   .inline-check input { width:16px; height:16px; accent-color:var(--acc); }
   .quick-actions { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 6px; }
   .quick-actions button.go { font-size:13px; padding:10px 20px; }
+  .copy-btn { position:absolute; top:8px; right:8px; padding:4px 10px; border-radius:6px; border:1px solid #334155; background:#1e293b; color:var(--mut); font-size:10px; cursor:pointer; opacity:0; transition:opacity .15s; }
+  .out-wrap:hover .copy-btn { opacity:1; }
+  .copy-btn:hover { background:#334155; color:var(--txt); }
+  .out-wrap { position:relative; }
 </style>
 </head>
 <body>
-<header class="top" title="Single-page console: every bobfilez workflow grouped by value. Highest-value file tasks first. Hover any ⓘ for guidance.">
+<header class="top" role="banner" aria-label="bobfilez dashboard navigation" title="Single-page console: every bobfilez workflow grouped by value. Highest-value file tasks first. Hover any ⓘ for guidance.">
   <h1>📁 bobfilez</h1>
   <span id="health" class="badge">checking…</span>
-  <nav title="Jump to a workflow group. Groups ordered by everyday value.">
+  <nav role="navigation" aria-label="Workflow groups" title="Jump to a workflow group. Groups ordered by everyday value.">
     <a href="#g-a">A · Files</a>
     <a href="#g-b">B · Duplicates</a>
     <a href="#g-c">C · Organize</a>
@@ -127,7 +131,7 @@
   <h2>🧾 Activity log</h2>
   <p class="why">Every action reports here. Errors in red, successes in green.</p>
 </div>
-<div id="console" title="Shared activity log"></div>
+<div id="console" role="log" aria-label="Activity log" aria-live="polite" title="Shared activity log"></div>
 
 <footer>bobfilez unified dashboard · single page, grouped by value · hover ⓘ for guidance · <a style="color:var(--acc)" href="/react/">legacy React UI</a> · <a style="color:var(--acc)" href="/">classic shell</a></footer>
 </main>
@@ -440,7 +444,25 @@ function buildSection(sec) {
       form.appendChild(b);
     });
   }
-  el.appendChild(form); el.appendChild(out);
+  // Wrap output in a container with a copy button
+  const outWrap = document.createElement('div'); outWrap.className = 'out-wrap';
+  const copyBtn = document.createElement('button'); copyBtn.className = 'copy-btn'; copyBtn.textContent = '⎘ Copy';
+  copyBtn.title = 'Copy the result to clipboard.';
+  copyBtn.onclick = () => {
+    navigator.clipboard.writeText(out.textContent).then(() => {
+      copyBtn.textContent = '✓ Copied!';
+      setTimeout(() => copyBtn.textContent = '⎘ Copy', 1500);
+    }).catch(() => {
+      // Fallback for non-HTTPS contexts
+      const ta = document.createElement('textarea'); ta.value = out.textContent;
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy');
+      document.body.removeChild(ta);
+      copyBtn.textContent = '✓ Copied!';
+      setTimeout(() => copyBtn.textContent = '⎘ Copy', 1500);
+    });
+  };
+  outWrap.appendChild(out); outWrap.appendChild(copyBtn);
+  el.appendChild(form); el.appendChild(outWrap);
   return el;
 }
 SECTIONS.forEach(sec => { $('#' + sec.m).appendChild(buildSection(sec)); });
@@ -473,6 +495,17 @@ fetch('/api/health').then(r=>r.json()).then(j => {
 }).catch(e => { const h = $('#health'); h.textContent = '● offline'; h.className = 'badge bad'; log('Health check failed: ' + e.message, 'e'); });
 
 log('Dashboard loaded: ' + SECTIONS.length + ' workflows across 7 groups.');
+// Auto-refresh health every 30 seconds so the badge stays current.
+setInterval(() => {
+  fetch('/api/health').then(r=>r.json()).then(j => {
+    const h = $('#health');
+    const ok = j && (j.cliExists || j.ok);
+    h.textContent = ok ? '● online' : '● CLI missing';
+    h.className = 'badge ' + (ok ? 'ok' : 'bad');
+  }).catch(() => {
+    const h = $('#health'); h.textContent = '● offline'; h.className = 'badge bad';
+  });
+}, 30000);
 </script>
 </body>
 </html>
