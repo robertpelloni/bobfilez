@@ -70,7 +70,9 @@ TEST_F(CApiFixture, ScanJsonSurvivesUnicodeFilename) {
     { std::ofstream(dir / "a.txt") << "x"; }
     // "テスト.txt" as explicit UTF-8 bytes (source-encoding proof).
     const char* cjk_bytes = "\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88.txt";
-    auto cjk_path = dir / std::filesystem::u8path(
+    // u8path is deprecated in C++20 (MSVC C2338). Construct path from
+    // u8string directly — fs::path accepts char8_t strings in C++20.
+    auto cjk_path = dir / std::filesystem::path(
         std::u8string(reinterpret_cast<const char8_t*>(cjk_bytes)));
     { std::ofstream(cjk_path) << "y"; }
 
