@@ -1,5 +1,34 @@
 # Changelog
 
+## [6.5.142] - 2026-11-27 — Zero-Warning MSVC Build + Test Fix
+
+### Fixed
+- Replaced deprecated `std::filesystem::u8path` with C++20 `fs::path` constructor (MSVC C2338).
+- Replaced deprecated `std::ctime` with `ctime_s` (MSVC C4996).
+- Fixed signed/unsigned comparison warnings (C4018) with explicit casts.
+- Build now compiles with **0 warnings, 0 errors**.
+- Test count: 144 → **145** (all passing).
+
+## [6.5.141] - 2026-11-27 — Complete CLI Flag Parity
+
+### Added
+- `follow-symlinks` toggle on Scan and Duplicates cards (UI + server).
+- `quality` field on Convert card (UI + server).
+- `hash-limit-mb` field on Hash card (UI + server).
+- `maxSize` and `recursive` fields on Duplicates card (UI + server).
+- All 65 CLI flags now covered: exposed in dashboard, covered by checkboxes, or intentionally CLI-only.
+
+## [6.5.140] - 2026-11-27 — TESSDATA_PREFIX Auto-Configuration
+
+### Fixed
+- Server.js now auto-sets `TESSDATA_PREFIX` from `build-lean-deps` at startup. OCR no longer fails when the server is launched from `dev_all.bat` or manually (was silently broken outside the tray).
+
+## [6.5.139] - 2026-11-27 — Sequential Provider Queries + Lint Cleanup
+
+### Fixed
+- `/api/providers` now queries CLI sequentially instead of `Promise.all` which hit the concurrency guard ("Server busy" for linters).
+- All unused `req`/`paths` params renamed or removed for lint cleanliness.
+
 ## [6.5.138] - 2026-11-27 — Dashboard Comprehensive Feature Coverage + UI Redesign
 
 ### Added
