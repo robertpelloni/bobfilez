@@ -315,6 +315,37 @@
       .dupe-card .meta {
         color: var(--mut);
       }
+      .undo-timeline {
+        margin: 10px 0;
+        padding: 0;
+        list-style: none;
+      }
+      .undo-timeline li {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-left: 3px solid #334155;
+        margin-bottom: 4px;
+        background: #0a0f1f;
+        border-radius: 0 8px 8px 0;
+        font-size: 12px;
+      }
+      .undo-timeline li.move { border-left-color: #38bdf8; }
+      .undo-timeline li.delete { border-left-color: #f87171; }
+      .undo-timeline li.rename { border-left-color: #fbbf24; }
+      .undo-timeline .op-type {
+        font-weight: 700;
+        min-width: 60px;
+      }
+      .undo-timeline .op-detail {
+        color: var(--mut);
+        flex: 1;
+      }
+      .undo-timeline .op-time {
+        color: #64748b;
+        font-size: 10px;
+      }
       .out-wrap {
         position: relative;
       }
@@ -659,6 +690,24 @@
             });
             gridHtml += "</div>";
             outWrap.insertAdjacentHTML("afterend", gridHtml);
+          }
+          // Render history as a visual undo timeline
+          if (j && j.items && Array.isArray(j.items) && j.items.length > 0) {
+            let tlHtml = '<ul class="undo-timeline">';
+            j.items.slice(-20).forEach((item) => {
+              const type = item.type || item.operation || "move";
+              const cls = type.toLowerCase().includes("delete")
+                ? "delete"
+                : type.toLowerCase().includes("rename")
+                  ? "rename"
+                  : "move";
+              const detail = item.source || item.path || item.description || "";
+              const time = item.timestamp ? new Date(item.timestamp * 1000).toLocaleString() : "";
+              tlHtml +=
+                '<li class="' + cls + '"><span class="op-type">' + type + '</span><span class="op-detail">' + detail + '</span><span class="op-time">' + time + "</span></li>";
+            });
+            tlHtml += "</ul>";
+            outWrap.insertAdjacentHTML("afterend", tlHtml);
           }
           outEl.textContent = (txt || "(empty response)").slice(0, 20000);
           log(
