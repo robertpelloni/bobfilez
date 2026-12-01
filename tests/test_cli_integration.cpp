@@ -2798,3 +2798,86 @@ TEST_F(CliFixture, VaultRoundTripRestoresBytes) {
 #endif
 
 } // namespace
+
+// ── CLI option coverage: previously untested flags ──
+
+TEST_F(CliFixture, ScanExtFilterLimitsResults) {
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "x"; }
+    { std::ofstream(inbox / "b.log") << "y"; }
+    auto db = (dir / "t.db").string();
+    auto r = run_cli("scan --format=json --ext=.txt --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+    EXPECT_NE(r.out.find("a.txt"), std::string::npos) << r.out;
+    EXPECT_EQ(r.out.find("b.log"), std::string::npos) << r.out;
+}
+
+TEST_F(CliFixture, ScanMinMaxSizeFilters) {
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "small.txt") << "ab"; }
+    { std::ofstream(inbox / "big.txt") << std::string(1000, 'x'); }
+    auto db = (dir / "t.db").string();
+    auto r = run_cli("scan --format=json --min-size=100 --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+    EXPECT_NE(r.out.find("big.txt"), std::string::npos) << r.out;
+    EXPECT_EQ(r.out.find("small.txt"), std::string::npos) << r.out;
+}
+
+TEST_F(CliFixture, ScanExcludeGlobSkipsMatches) {
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "keep.txt") << "x"; }
+    { std::ofstream(inbox / "skip.tmp") << "y"; }
+    auto db = (dir / "t.db").string();
+    auto r = run_cli("scan --format=json --exclude=*.tmp --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+    EXPECT_NE(r.out.find("keep.txt"), std::string::npos) << r.out;
+    EXPECT_EQ(r.out.find("skip.tmp"), std::string::npos) << r.out;
+}
+
+TEST_F(CliFixture, ScanNoRecursiveLimitsDepth) {
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox / "sub");
+    { std::ofstream(inbox / "top.txt") << "x"; }
+    { std::ofstream(inbox / "sub" / "deep.txt") << "y"; }
+    auto db = (dir / "t.db").string();
+    auto r = run_cli("scan --format=json --no-recursive --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+    EXPECT_NE(r.out.find("top.txt"), std::string::npos) << r.out;
+    EXPECT_EQ(r.out.find("deep.txt"), std::string::npos) << r.out;
+}
+
+TEST_F(CliFixture, ScanCountReturnsNumber) {
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "x"; }
+    { std::ofstream(inbox / "b.txt") << "y"; }
+    auto db = (dir / "t.db").string();
+    auto r = run_cli("scan --count --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+    EXPECT_NE(r.out.find("2"), std::string::npos) << r.out;
+}
+
+TEST_F(CliFixture, SearchCaseSensitiveMatchesExactly) {
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "Hello.txt") << "x"; }
+    { std::ofstream(inbox / "hello.txt") << "y"; }
+    auto db = (dir / "t.db").string();
+    auto r = run_cli("search Hello --format=json --case-sensitive --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+    EXPECT_NE(r.out.find("Hello.txt"), std::string::npos) << r.out;
+}
+
+TEST_F(CliFixture, SearchInvertReturnsNonMatches) {
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "match.txt") << "x"; }
+    { std::ofstream(inbox / "other.log") << "y"; }
+    auto db = (dir / "t.db").string();
+    auto r = run_cli("search match --format=json --invert --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+    EXPECT_NE(r.out.find("other.log"), std::string::npos) << r.out;
+}
