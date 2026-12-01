@@ -59,6 +59,33 @@ TEST_F(CApiFixture, VaultRoundTripThroughCApi) {
 }
 #endif
 
+TEST_F(CApiFixture, ScanJsonSurvivesUnicodeFilename) {
+    // The scan/lint/search C API entry points never constructed
+    // an Engine, so the UTF-8 path locale the CLI relies on
+    // was never installed: one filename outside the ANSI code
+    // page (CJK, emoji) made path.string() throw "No mapping
+    // for the Unicode character exists" and failed the WHOLE
+    // scan. A pure-C consumer scanning a folder with such a
+    // file must get both files, not a null result.
+    { std::ofstream(dir / "a.txt") << "x"; }
+    // "テスト.txt" as explicit UTF-8 bytes (source-encoding proof).
+    const char* cjk_bytes = "\xE3\x83\x86\xE3\x82\xB9\xE3\x83\x88.txt";
+    // u8path is deprecated in C++20 (MSVC C2338). Construct path from
+    // u8string directly — fs::path accepts char8_t strings in C++20.
+    auto cjk_path = dir / std::filesystem::path(
+        std::u8string(reinterpret_cast<const char8_t*>(cjk_bytes)));
+    { std::ofstream(cjk_path) << "y"; }
+
+    char* json = fo_bobfilez_scan_json(dir.string().c_str());
+    ASSERT_NE(json, nullptr) << fo_bobfilez_last_error();
+    const std::string s = json;
+    fo_bobfilez_free_string(json);
+    EXPECT_NE(s.find("a.txt"), std::string::npos) << s;
+    EXPECT_NE(s.find(".txt"), std::string::npos) << s;
+    // The CJK name round-trips as UTF-8 bytes in the JSON.
+    EXPECT_NE(s.find("\xE3\x83\x86"), std::string::npos) << s;
+}
+
 TEST_F(CApiFixture, ScanJsonThroughCApi) {
     { std::ofstream(dir / "a.txt") << "x"; }
     char* json = fo_bobfilez_scan_json(dir.string().c_str());

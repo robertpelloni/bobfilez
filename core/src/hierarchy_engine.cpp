@@ -26,7 +26,7 @@ public:
             auto mtime = std::filesystem::last_write_time(f);
             auto sys_tp = std::chrono::clock_cast<std::chrono::system_clock>(mtime);
             auto tt = std::chrono::system_clock::to_time_t(sys_tp);
-            std::tm* gmt = std::gmtime(&tt);
+            std::tm gmt_store{}; std::tm* gmt = &gmt_store; gmtime_s(&gmt_store, &tt);
             int year = 1900 + gmt->tm_year;
 
             std::string ext = f.extension().string();

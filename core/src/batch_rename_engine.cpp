@@ -17,7 +17,7 @@ namespace fo::core {
 //─────────────────────────── Helper Functions ────────────────────────────────
 
 // Simple wildcard to regex converter (e.g. "*.jpg" -> ".*\.jpg")
-static std::string wildcard_to_regex(const std::string& wildcard) {
+[[maybe_unused]] static std::string wildcard_to_regex(const std::string& wildcard) {
     std::string reg;
     for (char c : wildcard) {
         if (c == '*') reg += ".*";
@@ -32,7 +32,7 @@ static std::string wildcard_to_regex(const std::string& wildcard) {
 }
 
 // Check if string contains only ASCII
-static bool is_ascii(const std::string& s) {
+[[maybe_unused]] static bool is_ascii(const std::string& s) {
     return std::all_of(s.begin(), s.end(), [](unsigned char c) { return c < 128; });
 }
 
@@ -210,8 +210,8 @@ std::string CaseRule::apply(const std::string& s, int, const std::filesystem::pa
         result = to_upper_ascii(result);
     } else if (mode == Mode::Toggle) {
         for (char& c : result) {
-            if (std::islower(c)) c = std::toupper(c);
-            else if (std::isupper(c)) c = std::tolower(c);
+            if (std::islower(c)) c = static_cast<char>(std::toupper(c));
+            else if (std::isupper(c)) c = static_cast<char>(std::tolower(c));
         }
     } else if (mode == Mode::TitleCase) {
         bool capitalize_next = true;
@@ -219,14 +219,14 @@ std::string CaseRule::apply(const std::string& s, int, const std::filesystem::pa
             if (std::isspace(c) || c == '_' || c == '-') {
                 capitalize_next = true;
             } else if (std::isalpha(c)) {
-                if (capitalize_next) { c = std::toupper(c); capitalize_next = false; }
-                else { c = std::tolower(c); }
+                if (capitalize_next) { c = static_cast<char>(std::toupper(c)); capitalize_next = false; }
+                else { c = static_cast<char>(std::tolower(c)); }
             }
         }
     } else if (mode == Mode::SentenceCase) {
         result = to_lower_ascii(result);
         for (char& c : result) {
-            if (std::isalpha(c)) { c = std::toupper(c); break; }
+            if (std::isalpha(c)) { c = static_cast<char>(std::toupper(c)); break; }
         }
     } else if (mode == Mode::SnakeCase || mode == Mode::KebabCase) {
         char sep = (mode == Mode::SnakeCase) ? '_' : '-';
@@ -240,10 +240,10 @@ std::string CaseRule::apply(const std::string& s, int, const std::filesystem::pa
                 if (!last_was_sep && !out.empty() && i > 0 && std::islower(result[i-1])) {
                     out += sep;
                 }
-                out += std::tolower(c);
+                out += static_cast<char>(std::tolower(c));
                 last_was_sep = false;
             } else {
-                out += std::tolower(c);
+                out += static_cast<char>(std::tolower(c));
                 last_was_sep = false;
             }
         }
@@ -307,7 +307,7 @@ std::string DateTimeRule::apply(const std::string& s, int, const std::filesystem
     localtime_s(&tm_buf, &t);
     oss << std::put_time(&tm_buf, format.c_str());
 #else
-    oss << std::put_time(std::localtime(&t), format.c_str());
+    { std::tm tm_s{}; localtime_s(&tm_s, &t); oss << std::put_time(&tm_s, format.c_str()); }
 #endif
     std::string dstr = oss.str();
     
@@ -335,7 +335,7 @@ std::string MetadataRule::apply(const std::string& s, int, const std::filesystem
     return result;
 }
 
-std::string ExtensionRule::apply(const std::string& s, int, const std::filesystem::path& p, const std::map<std::string, std::string>&) const {
+std::string ExtensionRule::apply(const std::string& s, int, const std::filesystem::path&, const std::map<std::string, std::string>&) const {
     // Note: This rule typically operates at the engine level (on the full name), 
     // but here we just pass the original extension logic back to the caller.
     return s; // Handled specially in the engine
@@ -484,7 +484,7 @@ std::vector<RenamePreview> BatchRenameEngine::preview(
         if (include_extension) stem += ext; // Operate on whole name
         
         auto meta = extract_metadata(p);
-        std::string new_stem = apply_rules(stem, rules, start_index + i, p, meta);
+        std::string new_stem = apply_rules(stem, rules, start_index + static_cast<int>(i), p, meta);
         
         // Handle extension
         std::string new_ext = include_extension ? "" : ext;

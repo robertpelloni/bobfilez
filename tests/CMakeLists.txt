@@ -1,3 +1,7 @@
+# CMP0175: add_custom_command(TARGET) rejects DEPENDS keyword (we removed it)
+# and other invalid arguments. Set NEW to silence the author warning.
+cmake_policy(SET CMP0175 NEW)
+
 # Tracked C++ test tree (restored 2026-11-17). The root CMake only adds
 # this directory when tests/CMakeLists.txt exists, which is why ctest
 # previously found no tests in fresh checkouts.
@@ -23,6 +27,16 @@ add_executable(fo_tests
 target_link_libraries(fo_tests PRIVATE fo_core GTest::gtest_main)
 if(TARGET fo_c_api)
     target_link_libraries(fo_tests PRIVATE fo_c_api)
+
+    # Pure-C consumer smoke test: proves the public header is
+    # C-compilable and the ABI works from a C TU (scan, lint,
+    # history, ignore, search, undo, organize dry-run, count).
+    # Lost in a June-2026 merge-conflict resolution that
+    # deleted this file and its wiring; restored 2026-11-27.
+    add_executable(fo_c_api_smoke c_api_smoke.c)
+    target_link_libraries(fo_c_api_smoke PRIVATE fo_c_api)
+    set_target_properties(fo_c_api_smoke PROPERTIES LINKER_LANGUAGE CXX)
+    add_test(NAME fo_c_api_smoke COMMAND fo_c_api_smoke)
 endif()
 
 # fo_core links many shared provider libraries; gtest discovery executes
@@ -52,8 +66,7 @@ add_custom_command(TARGET fo_tests POST_BUILD
             "-DFO_TEST_EXE=$<TARGET_FILE:fo_tests>"
             "-DFO_TEST_DEST=$<TARGET_FILE_DIR:fo_tests>"
             "-DFO_TEST_SEARCH_DIRS=${_fo_test_search_dirs}"
-            -P ${CMAKE_CURRENT_SOURCE_DIR}/copy_runtime_deps.cmake
-    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/copy_runtime_deps.cmake)
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/copy_runtime_deps.cmake)
 
 include(GoogleTest)
 # A hung test must fail, not stall the suite forever: two

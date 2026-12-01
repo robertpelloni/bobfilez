@@ -6,6 +6,23 @@
 > professional applications in one. The "Grand Architecture" / OmniShell
 > vision in `ARCHITECTURE.md` is aspirational and parked — see below.
 
+## Quick Start
+
+```powershell
+# Build CLI + tests (verified path)
+scriptsuild_headless.bat
+
+# Run tests
+.uild-msvc	estso_tests.exe
+
+# Start the dashboard (single-page, all workflows)
+cd bobui_web && node server.js
+# Open http://localhost:3131/unified.html
+
+# Or use the system tray (pystray + tkinter fallback)
+python bobui_web	ray.py
+```
+
 ## What actually works (verified Nov 17, 2026)
 
 The C++20 core, driven by the CLI and the web dashboard:

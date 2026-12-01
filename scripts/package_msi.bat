@@ -1,5 +1,6 @@
 @echo off
 setlocal
+cd /d "%~dp0.."
 
 REM Version truth is VERSION.md (single source; never hardcode here).
 set /p VERSION=<VERSION.md

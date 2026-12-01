@@ -37,3 +37,12 @@ Bobfilez is a high-performance C++/Qt file organization engine. To move from "Lo
 - **Provider-aware UI**: render `--modules` output as capability chips on each Media & AI card (OCR/classify grey out with the exact missing provider named), instead of failing after submit.
 - **Cross-surface parity contract**: generate the dashboard card list, BobGUI panels, and Qt tabs from one machine-readable workflow manifest (endpoint, CLI grammar, dry-run default) so a CLI command can never again ship without a UI card — or ship a card with the wrong grammar (the clerk/oracle bug class).
 - **Go/Rust sidecar port**: prototype the scan+hash hot path as a single-file sidecar binary the Express bridge can prefer when present, keeping C++ `fo_core` canonical; measure with `benchmarks/` before committing to any port.
+
+## 7. Dashboard Consolidation & Quality (2026-11-27)
+- **Drag-and-drop file targeting**: add HTML5 drop zones to every path field so users can drag files/folders from Explorer directly into scan/organize/duplicate cards instead of typing absolute paths.
+- **Result visualisation**: render duplicate groups as inline thumbnail grids instead of JSON blobs; use the existing thumbnail export pipeline to show side-by-side comparisons for similar images.
+- **Undo timeline**: replace the flat history list with a visual timeline showing batch boundaries (color-coded: move=blue, delete=red, rename=amber) with per-batch undo buttons.
+- **Real-time progress streaming**: upgrade long-running operations (scan, duplicates, hash) from request/response to SSE (Server-Sent Events) so the activity log shows live progress rows instead of a single spinner.
+- **Dashboard-to-CLI copy buttons**: every result panel gets a "Copy CLI command" button that reconstructs the equivalent `fo_cli` command line, bridging the GUI-to-CLI learning gap.
+- **Preset workflows**: add one-click preset buttons for common tasks ("Clean Downloads", "Organize Photos by Date", "Find Duplicate Videos") that pre-fill the appropriate cards and chain operations.
+- **Cross-surface capability matrix**: generate a single `capabilities.json` from the C++ registry at build time, consumed by the dashboard, React UI, and native demos — eliminating the per-frontend gap audits forever.
