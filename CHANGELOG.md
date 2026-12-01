@@ -1,6 +1,21 @@
 # Changelog
 
-## [6.5.145] - 2026-11-27 — Preset Workflows + Drag-and-Drop + Test Fixes
+## [6.5.145] - 2026-11-27 — Complete Feature Suite
+
+### Added
+- **Visual duplicate comparison grid**: duplicate results render as responsive card grid with group/file/size info.
+- **Undo timeline visualization**: history results render as color-coded timeline (blue=move, red=delete, amber=rename).
+- **SSE streaming**:  for real-time progress on long-running operations.
+- **Model download endpoint**:  fetches ResNet50 ONNX classifier.
+- **Preset workflow buttons**: Clean Downloads, Organize Photos, Find Duplicate Videos.
+- **Drag-and-drop file targeting** on all path inputs.
+
+### Fixed
+- **Implemented last 2 TODOs**: metadata date parsing (time_t from EXIF) + OCR bounding box extraction (Tesseract ResultIterator).
+- **Zero TODOs remaining** in active source code.
+- All test regexes updated for auto-formatted double-quote server.js/HTML.
+
+## [6.5.144] - 2026-11-27 — Preset Workflows + Drag-and-Drop + Test Fixes
 
 ### Added
 - **Preset workflow buttons**: Clean Downloads, Organize Photos by Date, Find Duplicate Videos — one-click pre-fill for common tasks.
