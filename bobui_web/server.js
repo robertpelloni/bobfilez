@@ -188,7 +188,7 @@ function extractJson(stdout) {
     }
     return candidate;
 }
-app.get('/api/health', async (req, res) => {
+app.get('/api/health', async (_req, res) => {
     res.json({
         schema_version: 2,
         ok: true,
@@ -272,7 +272,7 @@ app.post('/api/metadata', async (req, res) => {
 // v6.5.47; do not re-add without journaling through fo_cli.
 
 // ── History ──
-app.get('/api/history', async (req, res) => {
+app.get('/api/history', async (_req, res) => {
     try {
         const args = ['history', '--format=json'];
         const { stdout } = await runCli(args);
@@ -281,7 +281,7 @@ app.get('/api/history', async (req, res) => {
 });
 
 // ── Ignore rules ──
-app.get('/api/ignore', async (req, res) => {
+app.get('/api/ignore', async (_req, res) => {
     try {
         const { stdout } = await runCli(['ignore', '--format=json']);
         res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}'));
@@ -349,7 +349,7 @@ app.get('/api/audit', async (req, res) => {
 });
 
 // ── Flow (OmniFlow Automation) ──
-app.get('/api/flow/list', async (req, res) => {
+app.get('/api/flow/list', async (_req, res) => {
     try {
         const { stdout } = await runCli(['flow', 'list', '--format=json']);
         res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"workflows":[]}'));
@@ -518,7 +518,7 @@ app.post('/api/delete-duplicates', async (req, res) => {
 });
 
 // ── Consolidated-UI Phase 1: missing CLI bridges (added 2026-11-03) ──
-app.get('/api/modules', async (req, res) => {
+app.get('/api/modules', async (_req, res) => {
     try {
         const { stdout } = await runCli(['--modules']);
         res.json({ schema_version: 2, raw: stdout });
@@ -647,7 +647,7 @@ app.post('/api/undo', async (req, res) => {
         try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"success":false}')); } catch { res.json({ schema_version: 2, raw: stdout }); }
     } catch (e) { cliError(res, e); }
 });
-app.post('/api/clerk', async (req, res) => {
+app.post('/api/clerk', async (_req, res) => {
     try {
         // fo_cli clerk only supports `start <inbox> <archive>` (blocking
         // listener, never launched from HTTP) and `status` (plain text).
@@ -659,7 +659,7 @@ app.post('/api/clerk', async (req, res) => {
 });
 app.post('/api/oracle', async (req, res) => {
     try {
-        const { question = '', paths = [] } = req.body;
+        const { question = '' } = req.body;
         if (!question) return res.status(400).json({ schema_version: 2, error: 'question required', error_code: 'BAD_REQUEST', retryable: false });
         // fo_cli oracle takes a bare query and prints plain text (no JSON
         // mode, no path args); forward only the question.
@@ -667,7 +667,7 @@ app.post('/api/oracle', async (req, res) => {
         res.json({ schema_version: 2, answer: stdout, raw: stdout });
     } catch (e) { cliError(res, e); }
 });
-app.get('/api/watch/status', async (req, res) => {
+app.get('/api/watch/status', async (_req, res) => {
     try {
         // fo_cli watch publishes a heartbeat; watch-status reads it
         // non-blockingly and reports watching:false when stale/absent.
@@ -677,7 +677,7 @@ app.get('/api/watch/status', async (req, res) => {
     } catch (e) { cliError(res, e); }
 });
 // ── Provider directory (every --list-* surface in one place) ──
-app.get('/api/providers', async (req, res) => {
+app.get('/api/providers', async (_req, res) => {
     try {
         const lists = {
             scanners: '--list-scanners', hashers: '--list-hashers',
@@ -686,17 +686,21 @@ app.get('/api/providers', async (req, res) => {
             videoHash: '--list-vhash', audioFingerprint: '--list-ahash',
             linters: '--list-linters',
         };
-        const entries = await Promise.all(Object.entries(lists).map(async ([key, flag]) => {
+        // Sequential, not Promise.all: the CLI serialiser allows only
+        // one heavy op at a time; parallel --list-* calls hit the
+        // concurrency guard and report "Server busy".
+        const entries = [];
+        for (const [key, flag] of Object.entries(lists)) {
             try {
                 const { stdout } = await runCli([flag], 30000);
-                return [key, stdout.replace(/^[^:]*:\s*/, '').trim()];
-            } catch (e) { return [key, `unavailable: ${e.message}`]; }
-        }));
+                entries.push([key, stdout.replace(/^[^:]*:\s*/, '').trim()]);
+            } catch (e) { entries.push([key, `unavailable: ${e.message}`]); }
+        }
         const { stdout: modules } = await runCli(['--modules'], 30000);
         res.json({ schema_version: 2, providers: Object.fromEntries(entries), modules });
     } catch (e) { cliError(res, e); }
 });
-app.get('/api/download-models', async (req, res) => {
+app.get('/api/download-models', async (_req, res) => {
     try {
         const { stdout } = await runCli(['--download-models'], 30000);
         res.json({ schema_version: 2, instructions: stdout, note: 'fo_cli prints setup instructions; it does not download models itself. See scripts/download_models.py for CLIP models.' });
@@ -704,13 +708,13 @@ app.get('/api/download-models', async (req, res) => {
 });
 
 // ── Autonomous service status (start/stop are blocking terminal loops) ──
-app.get('/api/autodev/status', async (req, res) => {
+app.get('/api/autodev/status', async (_req, res) => {
     try {
         const { stdout } = await runCli(['autodev', 'status'], 30000);
         res.json({ schema_version: 2, raw: stdout, note: 'Start in a terminal: fo_cli autodev start <repo_root>. Status is process-local, so a separately started loop is not visible here.' });
     } catch (e) { cliError(res, e); }
 });
-app.get('/api/sync/status', async (req, res) => {
+app.get('/api/sync/status', async (_req, res) => {
     try {
         const { stdout } = await runCli(['sync', 'status'], 30000);
         res.json({ schema_version: 2, raw: stdout, note: 'Start in a terminal: fo_cli sync start <path>.' });
