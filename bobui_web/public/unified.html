@@ -293,6 +293,28 @@
         background: #334155;
         color: var(--txt);
       }
+      .dupe-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+        gap: 10px;
+        margin: 10px 0;
+      }
+      .dupe-card {
+        background: #0a0f1f;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+        font-size: 11px;
+      }
+      .dupe-card .name {
+        font-weight: 700;
+        color: var(--acc);
+        word-break: break-all;
+        margin-bottom: 4px;
+      }
+      .dupe-card .meta {
+        color: var(--mut);
+      }
       .out-wrap {
         position: relative;
       }
@@ -616,6 +638,27 @@
               "e",
             );
             return;
+          }
+          if (j && j.groups && Array.isArray(j.groups) && j.groups.length > 0) {
+            let gridHtml = '<div class="dupe-grid">';
+            j.groups.forEach((g, gi) => {
+              (g.files || g.items || []).forEach((f, fi) => {
+                const p = typeof f === "string" ? f : f.path || f;
+                const sz = f.size ? (f.size / 1024).toFixed(1) + " KB" : "";
+                gridHtml +=
+                  '<div class="dupe-card"><div class="name">Group ' +
+                  (gi + 1) +
+                  " · File " +
+                  (fi + 1) +
+                  '</div><div class="meta">' +
+                  p.split(/[\/]/).pop() +
+                  '</div><div class="meta">' +
+                  sz +
+                  "</div></div>";
+              });
+            });
+            gridHtml += "</div>";
+            outWrap.insertAdjacentHTML("afterend", gridHtml);
           }
           outEl.textContent = (txt || "(empty response)").slice(0, 20000);
           log(
