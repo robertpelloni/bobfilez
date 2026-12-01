@@ -1,5 +1,12 @@
 # Memory: Observations & Design Preferences
 
+## Observations (2026-11-27, v6.5.141)
+- **Dashboard CLI flag parity is complete**: all 65 CLI flags are now covered — either exposed as form fields/checkboxes in the unified dashboard, covered by a provider directory card, or intentionally CLI-only (azure config, watch daemon params). The gap audit found 3 truly missing flags (follow-symlinks, quality, hash-limit-mb) which were added to both server bridges and UI.
+- **Provider queries must be sequential**: `Promise.all` over CLI `--list-*` calls hit the concurrency guard ("Server busy") for the slowest provider. Sequential iteration eliminates the race entirely. This was the only instance of the bug but the pattern is fragile — any future multi-CLI fan-out must go through the serialiser.
+- **TESSDATA_PREFIX must be in server.js, not just tray.py**: OCR silently fails when the server is launched from dev_all or manually. The server now detects and sets it from `build-lean-deps` at startup.
+- **The 7-group dashboard layout (A·Files through G·Automate)** replaced the older 5-group layout to give duplicates, organize, and protect their own visible groups. The quick-start action bar at top provides one-click jumps to the four most common workflows.
+- **pystray install requires `python3 -m pip`**: the `pip` on PATH is Python 3.15 while `python3` is 3.13 — the tray runs under python3 and needs pystray in its own site-packages.
+
 ## Observations (2026-11-24, v6.5.69) — the roast-fix train (v6.5.53–v6.5.69)
 - **Exit codes are a contract**: every CLI command now either succeeds honestly or exits nonzero with a named error. The recurring defect class was "stderr complaint + exit 0" (classify/OCR without their models, convert failures, blank hashes, ignored `--keep` values). Dashboard `runCli` used to forgive exactly this by resolving on any stdout; it now rejects on any nonzero exit, so bridges surface HTTP 500 with the CLI's own text.
 - **Empty string means failure** in the hasher family (`fast64`, `dhash` return `""`), and empty result sets mean failure in AI providers — callers must check `unavailable_reason()` (classifier/OCR) or count empty hashes instead of printing blanks. `bogus --hasher` values segfaulted before `Engine::hasher()` learned to throw like the scanner accessor.
