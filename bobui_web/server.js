@@ -244,9 +244,10 @@ app.post('/api/stats', async (req, res) => {
 // ── Hash ──
 app.post('/api/hash', async (req, res) => {
     try {
-        const { paths = [], threads = 1 } = req.body;
+        const { paths = [], threads = 1, useAdsCache = false } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
         const args = ['hash', '--format=json', `--threads=${threads}`, ...paths];
+        if (useAdsCache) args.push('--use-ads-cache');
         const { stdout } = await runCli(args);
         res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}'));
     } catch (e) { cliError(res, e); }
@@ -396,9 +397,10 @@ app.post('/api/search', async (req, res) => {
 // ── Export ──
 app.post('/api/export', async (req, res) => {
     try {
-        const { paths = [], format = 'json' } = req.body;
+        const { paths = [], format = 'json', thumbnails = false } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
         const args = ['export', `--format=${format}`, ...paths];
+        if (thumbnails && format === 'html') args.push('--thumbnails');
         const { stdout } = await runCli(args);
         if (format === 'json') {
             res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2}'));
@@ -500,7 +502,7 @@ app.post('/api/vault/list', async (req, res) => {
 
 app.post('/api/delete-duplicates', async (req, res) => {
   try {
-    const { path: dirPath, dryRun = true } = req.body;
+    const { path: dirPath, dryRun = true, keep = 'oldest' } = req.body;
     if (!dirPath) return res.status(400).json({ schema_version: 2, error: 'path required', error_code: 'BAD_REQUEST', retryable: false });
     // fo_cli delete-duplicates acts on duplicate groups stored
     // by the last `duplicates` run (scoped to the given roots).
@@ -508,7 +510,7 @@ app.post('/api/delete-duplicates', async (req, res) => {
     // it first - otherwise a fresh folder silently reports
     // deleted:0 and looks like a successful no-op cleanup.
     await runCli(['duplicates', '--format=json', dirPath]);
-    const args = ['delete-duplicates', '--format=json', dirPath];
+    const args = ['delete-duplicates', '--format=json', `--keep=${keep}`, dirPath];
     if (dryRun) args.push('--dry-run');
     const { stdout } = await runCli(args);
     res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2}'));
@@ -532,7 +534,7 @@ app.post('/api/ocr', async (req, res) => {
 });
 app.post('/api/similar', async (req, res) => {
     try {
-        const { paths = [], threshold = 10 } = req.body;
+        const { paths = [], threshold = 10, phashAlgo = 'dhash' } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
         // The card promises pairwise comparison inside the given
         // folders, but fo_cli similar answers ONE query image
@@ -567,7 +569,7 @@ app.post('/api/similar', async (req, res) => {
         const pairKeys = new Set();
         const pairs = [];
         for (const file of inSet) {
-            const { stdout } = await runCli(['similar', '--format=json', `--threshold=${parseInt(threshold, 10) || 10}`, file]);
+            const { stdout } = await runCli(['similar', '--format=json', `--threshold=${parseInt(threshold, 10) || 10}`, `--phash=${phashAlgo}`, file]);
             const part = JSON.parse(extractJson(stdout) || '{"matches":[]}');
             for (const m of part.matches || []) {
                 if (!m.path || m.path === file || !inSet.has(m.path)) continue;

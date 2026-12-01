@@ -3,82 +3,133 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>bobfilez — Unified Dashboard (single page, all workflows)</title>
+<title>bobfilez — Unified Dashboard</title>
 <style>
-  :root { --bg:#0b1220; --panel:#111c33; --line:#22314f; --txt:#e8eefc; --mut:#93a4c4; --acc:#38bdf8; --ok:#34d399; --err:#f87171; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: Inter, Segoe UI, Arial, sans-serif; background:var(--bg); color:var(--txt); }
-  header.top { position:sticky; top:0; z-index:50; background:rgba(11,18,32,.96); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
-  header.top h1 { font-size:17px; margin:0; }
-  header.top nav a { color:var(--acc); text-decoration:none; font-size:13px; margin-right:10px; font-weight:600; }
-  .badge { font-size:12px; padding:4px 10px; border-radius:20px; background:#1e293b; color:var(--mut); font-weight:600; }
+  :root { --bg:#0b1220; --panel:#111c33; --line:#22314f; --txt:#e8eefc; --mut:#93a4c4; --acc:#38bdf8; --ok:#34d399; --err:#f87171; --warn:#fbbf24; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,'Segoe UI',Arial,sans-serif; background:var(--bg); color:var(--txt); }
+  header.top { position:sticky; top:0; z-index:50; background:rgba(11,18,32,.97); border-bottom:1px solid var(--line); padding:10px 18px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  header.top h1 { font-size:17px; margin:0; white-space:nowrap; }
+  header.top nav { display:flex; gap:6px; flex-wrap:wrap; }
+  header.top nav a { color:var(--acc); text-decoration:none; font-size:12px; padding:4px 10px; border-radius:6px; background:#1e293b; font-weight:600; transition:background .15s; }
+  header.top nav a:hover { background:#334155; }
+  .badge { font-size:11px; padding:3px 9px; border-radius:20px; background:#1e293b; color:var(--mut); font-weight:600; }
   .badge.ok { color:var(--ok); } .badge.bad { color:var(--err); }
-  main { max-width:1080px; margin:0 auto; padding:22px 18px 80px; }
-  .group { margin:34px 0 10px; padding:14px 16px; background:linear-gradient(180deg,#12203c,#0e1830); border:1px solid var(--line); border-radius:14px; }
-  .group h2 { margin:0 0 4px; font-size:19px; }
+  main { max-width:1120px; margin:0 auto; padding:22px 18px 80px; }
+  .group { margin:30px 0 8px; padding:14px 18px; background:linear-gradient(180deg,#12203c,#0e1830); border:1px solid var(--line); border-radius:14px; }
+  .group h2 { margin:0 0 4px; font-size:18px; display:flex; align-items:center; gap:8px; }
   .group p.why { margin:0; color:var(--mut); font-size:13px; }
-  section.card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin:14px 0; }
-  section.card h3 { margin:0 0 2px; font-size:16px; }
-  section.card h3 .tip { cursor:help; color:var(--acc); font-size:14px; }
-  section.card p.desc { margin:6px 0 12px; color:var(--mut); font-size:13px; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px; }
-  label.f { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--mut); min-width:180px; flex:1; }
-  input[type=text], select { padding:9px 12px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#fff; font-size:13px; width:100%; }
-  button.go { padding:9px 22px; border-radius:8px; border:none; background:#2563eb; color:#fff; font-weight:700; cursor:pointer; font-size:13px; }
+  section.card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin:12px 0; transition:border-color .15s; }
+  section.card:hover { border-color:#334155; }
+  section.card h3 { margin:0 0 2px; font-size:15px; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  section.card h3 .tip { cursor:help; color:var(--acc); font-size:13px; }
+  section.card p.desc { margin:6px 0 10px; color:var(--mut); font-size:12.5px; line-height:1.5; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; margin-bottom:8px; }
+  label.f { display:flex; flex-direction:column; gap:3px; font-size:11px; color:var(--mut); min-width:150px; flex:1; }
+  label.f.compact { min-width:100px; flex:0 1 auto; }
+  input[type=text], select { padding:8px 11px; border-radius:7px; border:1px solid #334155; background:#0f172a; color:#fff; font-size:12.5px; width:100%; }
+  input[type=text]:focus, select:focus { outline:none; border-color:var(--acc); }
+  button.go { padding:8px 18px; border-radius:7px; border:none; background:#2563eb; color:#fff; font-weight:700; cursor:pointer; font-size:12px; white-space:nowrap; transition:background .15s; }
+  button.go:hover { background:#1d4ed8; }
   button.go:disabled { opacity:.55; cursor:wait; }
-  button.danger { background:#b91c1c; }
-  button.ghost { background:#1e293b; }
-  pre.out { background:#0a0f1f; border:1px solid var(--line); border-radius:8px; padding:12px; max-height:300px; overflow:auto; font-size:12px; white-space:pre-wrap; word-break:break-word; }
-  #console { background:#05080f; border:1px solid var(--line); border-radius:12px; padding:12px; font-family:Consolas,monospace; font-size:12px; max-height:220px; overflow:auto; }
+  button.danger { background:#b91c1c; } button.danger:hover { background:#991b1b; }
+  button.ghost { background:#1e293b; } button.ghost:hover { background:#334155; }
+  button.warn { background:#d97706; } button.warn:hover { background:#b45309; }
+  pre.out { background:#0a0f1f; border:1px solid var(--line); border-radius:8px; padding:10px; max-height:280px; overflow:auto; font-size:11.5px; white-space:pre-wrap; word-break:break-word; margin-top:8px; }
+  #console { background:#05080f; border:1px solid var(--line); border-radius:12px; padding:12px; font-family:Consolas,monospace; font-size:11.5px; max-height:200px; overflow:auto; }
   #console .t { color:#64748b; } #console .e { color:var(--err); } #console .o { color:var(--ok); }
-  footer { text-align:center; color:var(--mut); font-size:12px; padding:30px 0; }
+  footer { text-align:center; color:var(--mut); font-size:11px; padding:30px 0; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media(max-width:800px) { .grid2 { grid-template-columns:1fr; } }
+  .inline-check { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--mut); cursor:pointer; white-space:nowrap; padding-bottom:6px; }
+  .inline-check input { width:16px; height:16px; accent-color:var(--acc); }
+  .quick-actions { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0 6px; }
+  .quick-actions button.go { font-size:13px; padding:10px 20px; }
 </style>
 </head>
 <body>
 <header class="top" title="Single-page console: every bobfilez workflow grouped by value. Highest-value file tasks first. Hover any ⓘ for guidance.">
-  <h1>📁 bobfilez Unified Dashboard</h1>
-  <span id="health" class="badge" title="Backend health: checks /api/health (Express → fo_cli). If offline, start the server with bobui_web/start-server.bat">checking…</span>
-  <nav title="Jump to a workflow group. Groups are ordered by everyday value: essentials first, automation last.">
-    <a href="#g-a" title="Scan, duplicates, statistics, search, organize — the tasks most users run daily">A · Essentials</a>
-    <a href="#g-b" title="Hash, metadata, lint, history, ignore rules, export — verify and manage">B · Verify &amp; Manage</a>
-    <a href="#g-c" title="OCR, similar images, video/audio fingerprints, AI classify, convert — media intelligence">C · Media &amp; AI</a>
-    <a href="#g-d" title="Rename, batch rename, safe duplicate deletion, prune, scrub, vault — change files safely">D · Organize &amp; Protect</a>
-    <a href="#g-e" title="OmniFlow, Clerk, Oracle, watcher, modules — automation and advanced">E · Automate</a>
+  <h1>📁 bobfilez</h1>
+  <span id="health" class="badge">checking…</span>
+  <nav title="Jump to a workflow group. Groups ordered by everyday value.">
+    <a href="#g-a">A · Files</a>
+    <a href="#g-b">B · Duplicates</a>
+    <a href="#g-c">C · Organize</a>
+    <a href="#g-d">D · Verify</a>
+    <a href="#g-e">E · Media &amp; AI</a>
+    <a href="#g-f">F · Protect</a>
+    <a href="#g-g">G · Automate</a>
+    <a href="#g-log">Log</a>
   </nav>
-  <button class="go ghost" onclick="quitServer()" title="Stops the Express dashboard server process (calls POST /api/quit). Equivalent to quitting from the system-tray icon.">⏻ Quit server</button>
+  <button class="go ghost" onclick="quitServer()" title="Stops the Express dashboard server (POST /api/quit). Equivalent to quitting from the system-tray icon.">⏻ Quit</button>
 </header>
 <main>
-  <div class="group" id="g-a" title="Group A — highest value: the five workflows that answer “what do I have, what is duplicated, and how do I tidy it?”">
-    <h2>A · Everyday essentials <span title="Start here. These five cards cover ~80% of real usage." style="color:var(--acc);cursor:help">ⓘ</span></h2>
-    <p class="why">Highest-value first: find files, reclaim duplicate space, understand the collection, search it, preview a tidy-up.</p>
-  </div>
-  <div id="sec-a"></div>
-  <div class="group" id="g-b" title="Group B — trust and control: verify integrity, inspect metadata, keep history, export results.">
-    <h2>B · Verify &amp; manage <span title="Second priority: prove files are intact, audit what changed, and move results elsewhere." style="color:var(--acc);cursor:help">ⓘ</span></h2>
-    <p class="why">Prove integrity, inspect what you have, keep an undoable history, and export.</p>
-  </div>
-  <div id="sec-b"></div>
-  <div class="group" id="g-c" title="Group C — media intelligence: text in images, look-alike pictures, video/audio identity, AI labels, format conversion.">
-    <h2>C · Media &amp; AI <span title="Needs optional models/codecs for some cards. Errors here usually mean an optional dependency is missing — see /api/modules." style="color:var(--acc);cursor:help">ⓘ</span></h2>
-    <p class="why">Read text from images, find look-alikes, fingerprint video/audio, AI-label pictures, convert formats.</p>
-  </div>
-  <div id="sec-c"></div>
-  <div class="group" id="g-d" title="Group D — change files safely: every destructive action previews first (dry-run) and stays undoable where the backend supports it.">
-    <h2>D · Organize &amp; protect <span title="All rename/delete cards default to dry-run preview. Uncheck preview only to apply for real." style="color:var(--acc);cursor:help">ⓘ</span></h2>
-    <p class="why">Rename, delete duplicates safely, prune stale records, verify integrity, lock secrets in a vault.</p>
-  </div>
-  <div id="sec-d"></div>
-  <div class="group" id="g-e" title="Group E — automation and advanced: workflows, autonomous filing, natural-language questions, live watching.">
-    <h2>E · Automate &amp; advanced <span title="Power-user layer: repeatable workflows and always-on helpers. Heavier and slower than groups A–D." style="color:var(--acc);cursor:help">ⓘ</span></h2>
-    <p class="why">Repeatable OmniFlow workflows, autonomous filing, ask-the-filesystem, live folder watching.</p>
-  </div>
-  <div id="sec-e"></div>
-  <div class="group" title="Shared activity log: every card reports here with a timestamp, newest last.">
-    <h2>🧾 Activity log</h2>
-    <p class="why">Every action on this page reports here with a timestamp. Errors appear in red.</p>
-  </div>
-  <div id="console" title="Shared activity log"></div>
-  <footer>bobfilez unified dashboard · one page, grouped by value · hover any ⓘ for guidance · <a style="color:var(--acc)" href="/react/" title="Legacy multi-tab React UI (kept for reference)">legacy tabbed React UI</a> · <a style="color:var(--acc)" href="/" title="Classic desktop-shell demo page">classic shell demo</a></footer>
+
+<!-- Quick-start bar -->
+<div class="quick-actions" title="Most common actions — click to jump to the matching card below.">
+  <button class="go" onclick="document.querySelector('#g-a').scrollIntoView({behavior:'smooth'})" title="Jump to Scan to inventory files">🔍 Scan files</button>
+  <button class="go" onclick="document.querySelector('#g-b').scrollIntoView({behavior:'smooth'})" title="Jump to Duplicates to find wasted space">👯 Find duplicates</button>
+  <button class="go" onclick="document.querySelector('#g-c').scrollIntoView({behavior:'smooth'})" title="Jump to Organize to sort files into folders">🗂 Organize</button>
+  <button class="go warn" onclick="document.querySelector('#g-d').scrollIntoView({behavior:'smooth'})" title="Jump to History & Undo to reverse changes">↩ Undo last</button>
+</div>
+
+<!-- ── Group A · File operations ── -->
+<div class="group" id="g-a" title="Group A — the workflows that answer 'what do I have?'">
+  <h2>A · File operations <span title="Start here: scan, search, and understand your files." style="color:var(--acc);cursor:help">ⓘ</span></h2>
+  <p class="why">Inventory, search, and understand what you have. These are the highest-value everyday tasks.</p>
+</div>
+<div id="sec-a"></div>
+
+<!-- ── Group B · Duplicate detection ── -->
+<div class="group" id="g-b" title="Group B — reclaim wasted space from duplicate and near-duplicate files.">
+  <h2>B · Duplicate detection <span title="Find and safely remove redundant copies. Always previews first." style="color:var(--acc);cursor:help">ⓘ</span></h2>
+  <p class="why">Find byte-identical and near-identical files. Safe deletion always previews first.</p>
+</div>
+<div id="sec-b"></div>
+
+<!-- ── Group C · Organize & rename ── -->
+<div class="group" id="g-c" title="Group C — sort, rename, and restructure files. All rename/move operations preview first.">
+  <h2>C · Organize &amp; rename <span title="Sort files into folders, rename in bulk, prune stale records. All preview-first." style="color:var(--acc);cursor:help">ⓘ</span></h2>
+  <p class="why">Sort into rule-based folders, rename individually or in bulk, prune stale database entries.</p>
+</div>
+<div id="sec-c"></div>
+
+<!-- ── Group D · Verify & audit ── -->
+<div class="group" id="g-d" title="Group D — prove integrity, audit changes, and manage the operation journal.">
+  <h2>D · Verify &amp; audit <span title="Hash, metadata, lint, scrub, history, undo, and the forensic ledger." style="color:var(--acc);cursor:help">ⓘ</span></h2>
+  <p class="why">Prove files are intact, inspect metadata, review the undo journal, and verify the audit chain.</p>
+</div>
+<div id="sec-d"></div>
+
+<!-- ── Group E · Media & AI ── -->
+<div class="group" id="g-e" title="Group E — text extraction, perceptual matching, media fingerprints, AI labels, format conversion.">
+  <h2>E · Media &amp; AI <span title="Some cards need optional models/codecs. Check Group G → Providers if a card fails." style="color:var(--acc);cursor:help">ⓘ</span></h2>
+  <p class="why">Read text from images, find look-alikes, fingerprint media, AI-label, convert formats.</p>
+</div>
+<div id="sec-e"></div>
+
+<!-- ── Group F · Protect & secure ── -->
+<div class="group" id="g-f" title="Group F — encrypt secrets in a vault, verify integrity, manage ignore rules.">
+  <h2>F · Protect &amp; secure <span title="Vault encryption, integrity scrubbing, and ignore rule management." style="color:var(--acc);cursor:help">ⓘ</span></h2>
+  <p class="why">Lock files in an encrypted vault, scrub against baselines, manage ignore rules.</p>
+</div>
+<div id="sec-f"></div>
+
+<!-- ── Group G · Automate & system ── -->
+<div class="group" id="g-g" title="Group G — workflows, AI helpers, live watching, provider directory, system status.">
+  <h2>G · Automate &amp; system <span title="Power-user layer: repeatable workflows, autonomous helpers, and system introspection." style="color:var(--acc);cursor:help">ⓘ</span></h2>
+  <p class="why">OmniFlow workflows, AI clerk/oracle, folder watching, provider directory, model setup, system status.</p>
+</div>
+<div id="sec-g"></div>
+
+<!-- ── Activity log ── -->
+<div class="group" id="g-log" title="Shared activity log: every card reports here with a timestamp.">
+  <h2>🧾 Activity log</h2>
+  <p class="why">Every action reports here. Errors in red, successes in green.</p>
+</div>
+<div id="console" title="Shared activity log"></div>
+
+<footer>bobfilez unified dashboard · single page, grouped by value · hover ⓘ for guidance · <a style="color:var(--acc)" href="/react/">legacy React UI</a> · <a style="color:var(--acc)" href="/">classic shell</a></footer>
 </main>
 <script>
 const $ = (s, r) => (r||document).querySelector(s);
@@ -97,10 +148,8 @@ async function api(path, body, outEl, btn) {
     const txt = typeof j === 'string' ? j : JSON.stringify(j, null, 2);
     if (!r.ok) {
       const msg = (j && j.error) ? j.error : ('HTTP ' + r.status);
-      // Partial success: show the per-file results that did land
-      // (bridge keeps them in `partial`) under the error line.
       outEl.textContent = 'ERROR (' + r.status + '): ' + msg +
-        (j && j.partial ? '\n\nPartial results (the run failed partway):\n' + JSON.stringify(j.partial, null, 2).slice(0, 8000) : '');
+        (j && j.partial ? '\n\nPartial results (run failed partway):\n' + JSON.stringify(j.partial, null, 2).slice(0, 8000) : '');
       log('<span class="e">FAIL</span> ' + path + ' HTTP ' + r.status + ': ' + msg, 'e');
       return;
     }
@@ -111,68 +160,208 @@ async function api(path, body, outEl, btn) {
 }
 function quitServer() {
   if (!confirm('Quit the bobfilez dashboard server?')) return;
-  fetch('/api/quit', { method:'POST' }).then(()=>log('Server quit requested. You can restart it from the tray icon or start-server.bat.'));
+  fetch('/api/quit', { method:'POST' }).then(()=>log('Server quit requested. Restart from tray icon or start-server.bat.'));
 }
-// id, mount, title, tip(tooltip), desc, endpoint(GET when body===null), fields, submit label
+
+// ── Card definitions ──
+// m: mount point | t: title | tip: card tooltip | d: description | e: endpoint | get: true for GET
+// b: default body | f: field descriptors | s: submit label | extra: special button group
 const SECTIONS = [
- // ── A · Essentials ──
- { m:'sec-a', t:'🔍 Scan files', tip:'Lists every file under the given folders. Start every cleanup here.', d:'Full recursive inventory of paths. Optional extension/size filters keep large trees fast.', e:'/api/scan', b:{paths:['']}, f:[{k:'paths',l:'Folders to scan (comma-separated)',tip:'Absolute directories, comma-separated. Scanned recursively unless No-recursive is checked.',ph:'C:/Users/Public, D:/Photos'},{k:'exts',l:'Extensions filter (optional)',tip:'e.g. .jpg,.png — limits the scan to these file types.',ph:'.jpg,.png'},{k:'recursive',l:'Recursive',tip:'Uncheck to scan only the top level of each folder.',type:'check',def:true}], s:'Scan' },
- { m:'sec-a', t:'👯 Duplicates', tip:'Groups byte-identical (or near-identical) files so you can reclaim space.', d:'Fast default mode, paranoid mode re-reads bytes. Deletion happens only in Group D.', e:'/api/duplicates', b:{paths:['']}, f:[{k:'paths',l:'Folders to compare',tip:'Duplicates are detected across all listed folders.',ph:'C:/Users/Public'},{k:'mode',l:'Verification mode',tip:'fast = hash compare; safe/paranoid add byte-level re-verification.',type:'select',opts:['fast','safe','paranoid']}], s:'Find duplicates' },
- { m:'sec-a', t:'📊 Statistics', tip:'Totals, size distribution and extension mix — the “what do I actually have?” card.', d:'One-shot rollup: file/dir counts, total bytes, extension breakdown.', e:'/api/stats', b:{paths:['']}, f:[{k:'paths',l:'Folders to summarize',tip:'Statistics are computed over these folders.',ph:'C:/Users/Public'}], s:'Compute stats' },
- { m:'sec-a', t:'🔎 Search', tip:'Finds files by name, by content, or by regex — the fastest way to locate anything.', d:'Name search by default; tick Content to grep inside files, Regex for patterns.', e:'/api/search', b:{query:'',paths:[]}, f:[{k:'query',l:'Search text',tip:'Filename fragment, phrase, or regex depending on the toggles.',ph:'vacation 2024'},{k:'paths',l:'Folders (optional, comma-separated)',tip:'Leave blank to search the indexed/default scope.',ph:'D:/Photos'},{k:'content',l:'Search file contents',tip:'Slower: opens and greps inside files.',type:'check'},{k:'regex',l:'Regex',tip:'Treat the query as a regular expression.',type:'check'},{k:'wildcard',l:'Wildcard (* ?)',tip:'Treat the query as a wildcard pattern such as *.jpg.',type:'check'},{k:'caseSensitive',l:'Case-sensitive',tip:'Match letter case exactly.',type:'check'},{k:'wholeWord',l:'Whole word',tip:'Match whole words only.',type:'check'},{k:'maxResults',l:'Max results (optional)',tip:'Cap the result list, e.g. 100. Blank = no cap.',ph:'100'}], s:'Search' },
- { m:'sec-a', t:'🗂 Organize', tip:'Sorts files into a rule template. Previews first; uncheck Preview to apply.', d:'Rule example: {ext}/{year}/{filename} ({extension} also works). Preview is safe to explore; applied moves are journaled and undoable. — safe to explore.', e:'/api/organize', b:{paths:[''],rule:'',dryRun:true}, f:[{k:'paths',l:'Folders to organize',tip:'Source folders whose files will be sorted by the rule.',ph:'D:/Downloads'},{k:'rule',l:'Rule template',tip:'Destination pattern, e.g. {ext}/{filename}; placeholders: {filename} (full name) {name} (drops extension!) {ext} {parent} {year} {month} {day}.',ph:'{ext}/{filename}'},{k:'dryRun',l:'Preview only (recommended)',tip:'Uncheck to actually move files. Applied moves are journaled, so Undo can reverse them.',type:'check',def:true}], s:'Organize' },
- // ── B · Verify & manage ──
- { m:'sec-b', t:'🔢 Hash files', tip:'Computes content hashes — the ground truth for identity and dedupe.', d:'Threaded hashing; use for verification or pre-dedupe checks.', e:'/api/hash', b:{paths:['']}, f:[{k:'paths',l:'Folders or files',tip:'Any mix of files and directories.',ph:'D:/Photos'}], s:'Hash' },
- { m:'sec-b', t:'🏷 Metadata', tip:'EXIF tags from JPEG/TIFF photos: dates, GPS, camera. Backed by the TinyEXIF provider.', d:'EXIF only: files without EXIF tags (most PNG/video/audio, screenshots) return no entries - an empty result means no EXIF, not an error.', e:'/api/metadata', b:{paths:['']}, f:[{k:'paths',l:'Folders or files',tip:'JPEG/TIFF photos with EXIF give results; other media usually has none.',ph:'D:/Photos'}], s:'Read metadata' },
- { m:'sec-b', t:'🧹 Lint filesystem', tip:'Flags empty files, broken links and junk names before they spread.', d:'Read-only report; nothing is deleted by lint.', e:'/api/lint', b:{paths:['']}, f:[{k:'paths',l:'Folders to lint',tip:'Scanned for empty files, broken symlinks, suspicious names.',ph:'D:/Downloads'}], s:'Lint' },
- { m:'sec-b', t:'🕘 History & undo', tip:'Every mutating CLI run is journaled. Review here, undo the latest step.', d:'Load shows the journal; Undo reverts the most recent operation.', e:'/api/history', get:true, b:null, f:[], s:'Load history', extra:'undo' },
- { m:'sec-b', t:'🚫 Ignore rules', tip:'Glob patterns the engine must skip (e.g. node_modules, *.tmp).', d:'Add a pattern with a reason, or remove it. List refreshes automatically.', e:'/api/ignore', get:true, b:null, f:[{k:'pattern',l:'New pattern',tip:'Glob such as *.tmp or node_modules.',ph:'*.tmp'},{k:'reason',l:'Reason (optional)',tip:'Why this pattern is ignored — shown to teammates.',ph:'build noise'}], s:'Refresh list', extra:'ignore-add' },
- { m:'sec-b', t:'📤 Export', tip:'Dumps the current view to JSON, CSV or HTML for reports.', d:'Exports scan-shaped results of the given folders.', e:'/api/export', b:{paths:[''],format:'json'}, f:[{k:'paths',l:'Folders to export',tip:'Same scope you would scan.',ph:'D:/Photos'},{k:'format',l:'Format',tip:'json for tooling, csv for spreadsheets, html for sharing.',type:'select',opts:['json','csv','html']}], s:'Export' },
- { m:'sec-b', t:'🔢 Quick count', tip:'Fast “how many files?” without full detail rows.', d:'Cheapest call on this page — use it to sanity-check a path first.', e:'/api/count', b:{paths:['']}, f:[{k:'paths',l:'Folders to count',tip:'Returns a single integer.',ph:'D:/Photos'}], s:'Count' },
- // ── C · Media & AI ──
- { m:'sec-c', t:'🔤 OCR (text in images)', tip:'Extracts printed text from pictures and scans.', d:'Requires the OCR module; check Group E → Modules if it fails.', needs:'OCR', e:'/api/ocr', b:{paths:['']}, f:[{k:'paths',l:'Images or folders',tip:'PNG/JPG/TIFF screenshots, scans, photos of documents.',ph:'D:/Scans'}], s:'Extract text' },
- { m:'sec-c', t:'🖼 Similar images', tip:'Perceptual matching: finds look-alikes, not just byte copies.', d:'Threshold controls strictness (lower = stricter).', needs:'Perceptual Hash', e:'/api/similar', b:{paths:[''],threshold:10}, f:[{k:'paths',l:'Folders to compare',tip:'Images compared pairwise by perceptual hash.',ph:'D:/Photos'},{k:'threshold',l:'Threshold',tip:'Max hamming distance. 5–10 is a good starting range.',ph:'10'}], s:'Find look-alikes' },
- { m:'sec-c', t:'🎬 Video fingerprint', tip:'Perceptual hash for video — matches re-encodes and clips.', d:'Heavier than image hashing; run on small sets first. Requires the optional FFmpeg media-analysis build.', needs:'Video Hash', e:'/api/vhash', b:{paths:['']}, f:[{k:'paths',l:'Video files (comma-separated)',tip:'Individual video files; the CLI hashes files, not folders.',ph:'D:/Videos/clip.mp4'}], s:'Fingerprint video' },
- { m:'sec-c', t:'🎵 Audio fingerprint', tip:'Identifies audio by content, not by filename or tag.', d:'Useful for de-duping music libraries with messy tags. Requires the optional FFmpeg + Chromaprint media-analysis build.', needs:'Audio Fingerprint', e:'/api/afingerprint', b:{paths:['']}, f:[{k:'paths',l:'Audio files (comma-separated)',tip:'Individual MP3/FLAC/WAV files; the CLI fingerprints files, not folders. Use at least ~10 seconds of audio.',ph:'D:/Music/song.flac'}], s:'Fingerprint audio' },
- { m:'sec-c', t:'🤖 AI classify', tip:'Labels images with an on-device classifier (needs models).', d:'First run may download models — see scripts/download_models.py.', needs:'Classifiers', e:'/api/classify', b:{paths:['']}, f:[{k:'paths',l:'Images or folders',tip:'Pictures to label.',ph:'D:/Photos'}], s:'Classify' },
- { m:'sec-c', t:'🔄 Convert', tip:'Re-encodes files via FFmpeg/ImageMagick/Pandoc when installed.', d:'Specify target extension; failures name the missing external tool.', e:'/api/convert', b:{files:[''],to:''}, f:[{k:'files',l:'Files (comma-separated)',tip:'Source files to convert.',ph:'D:/a.wav'},{k:'to',l:'Target format',tip:'Extension without dot, e.g. mp3, png, pdf.',ph:'mp3'}], s:'Convert' },
- // ── D · Organize & protect ──
- { m:'sec-d', t:'✏️ Rename (preview)', tip:'Renames using a {pattern}. Always previews first.', d:'Pattern tokens like {year}_{name}.{ext}. Uncheck Preview to apply.', e:'/api/rename', b:{paths:[''],pattern:'',dryRun:true}, f:[{k:'paths',l:'Folders to rename in',tip:'Files directly affected by the pattern.',ph:'D:/Photos'},{k:'pattern',l:'Rename pattern',tip:'e.g. {year}_{name}.{ext}.',ph:'{year}_{name}.{ext}'},{k:'dryRun',l:'Preview only (recommended)',tip:'Uncheck to actually rename.',type:'check',def:true}], s:'Preview rename' },
- { m:'sec-d', t:'✏️✏️ Batch rename', tip:'Find-and-replace renames across many files at once (optionally regex).', d:'Same preview-first safety as single rename.', e:'/api/rename-batch', b:{paths:[''],find:'',replace:'',regex:false,dryRun:true}, f:[{k:'paths',l:'Folders',tip:'Scope of the batch.',ph:'D:/Photos'},{k:'find',l:'Find text',tip:'Text (or regex pattern) to replace in filenames.',ph:'IMG_'},{k:'replace',l:'Replace with',tip:'Replacement text; may be empty to delete the find text.',ph:'Photo_'},{k:'regex',l:'Regex find',tip:'Treat Find as a regular expression.',type:'check'},{k:'dryRun',l:'Preview only (recommended)',tip:'Uncheck to apply.',type:'check',def:true}], s:'Preview batch' },
- { m:'sec-d', t:'🗑 Safe duplicate delete', tip:'Deletes only redundant copies, keeps one. Preview shows the keep plan.', d:'Dry-run by default; uncheck to delete for real.', e:'/api/delete-duplicates', b:{path:'',dryRun:true}, f:[{k:'path',l:'Folder to de-duplicate',tip:'One folder per run.',ph:'D:/Photos'},{k:'dryRun',l:'Dry-run (recommended)',tip:'Uncheck to actually delete.',type:'check',def:true}], s:'Preview deletion' },
- { m:'sec-d', t:'🧹 Prune stale records', tip:'Drops database rows for files deleted outside bobfilez.', d:'Keeps stats/history accurate after external cleanups.', e:'/api/prune', b:{paths:['']}, f:[{k:'paths',l:'Folders to prune',tip:'DB entries pointing outside these files are removed.',ph:'D:/Photos'}], s:'Prune' },
- { m:'sec-d', t:'🛡 Integrity scrub', tip:'Re-verifies files against stored baselines; reports corruption.', d:'Run after backups or disk scares.', e:'/api/scrub', b:{paths:['']}, f:[{k:'paths',l:'Folders to verify',tip:'Compared against stored baselines.',ph:'D:/Important'}], s:'Scrub' },
- { m:'sec-d', t:'🔐 Vault', tip:'Encrypted locker: init once, then lock/unlock/list files inside.', d:'Four operations share these three fields; pick an action button. Backed by fo_cli vault-* (AES-256-GCM); builds without OpenSSL fail honestly with the CLI error.', e:'/api/vault/list', b:{vaultPath:'',password:''}, f:[{k:'vaultPath',l:'Vault path',tip:'File path of the vault container.',ph:'D:/vault.fo'},{k:'password',l:'Password',tip:'Never stored; sent per-request only.',ph:''},{k:'file',l:'File (lock) / vaultId+dest (unlock)',tip:'For Lock: file to encrypt into the vault (the original is deleted after locking). For Unlock: “vaultId|dest”.',ph:'D:/secret.docx'}], s:'List vault', extra:'vault' },
- // ── E · Automate & advanced ──
- { m:'sec-e', t:'⚙ OmniFlow workflows', tip:'Saved trigger→action chains you can re-run on new files.', d:'List shows saved workflows; Run executes one against a payload.', e:'/api/flow/list', get:true, b:null, f:[{k:'workflow_id',l:'Workflow id (to run)',tip:'Copy from the listed workflows.',ph:'sort-photos'},{k:'payload_path',l:'Payload path',tip:'JSON payload file for the run.',ph:'D:/payload.json'}], s:'List workflows', extra:'flow-run' },
- { m:'sec-e', t:'🤖 OmniClerk status', tip:'Shows what the autonomous secretary has already filed. Live filing is a blocking listener, so the dashboard never starts it.', d:'Read-only status (fo_cli clerk status). For live filing run fo_cli clerk start in a terminal.', e:'/api/clerk', b:{}, f:[], s:'Check status' },
- { m:'sec-e', t:'🔮 OmniOracle Q&A', tip:'Ask the filesystem a question in plain language. Scaffold: no local model/index is connected yet, so it reports that honestly instead of inventing answers.', d:'Placeholder until the embedder + local LLM land; today it echoes your question and says it is not connected. Use Search (group A) for real lookups.', e:'/api/oracle', b:{question:'',paths:[]}, f:[{k:'question',l:'Question',tip:'e.g. Where are the 2023 tax PDFs?',ph:'Where are last year’s invoices?'},{k:'paths',l:'Scope folders (optional)',tip:'Limit the search scope.',ph:'D:/Docs'}], s:'Ask' },
- { m:'sec-e', t:'👁 Folder watcher', tip:'Live Shadow Sorter status: is a watcher running right now, and what has it seen?', d:'Reads the watcher heartbeat (fo_cli watch-status). Start a watcher in a terminal with: fo_cli watch <folder>. Stale heartbeats (>15s) report as not running.', e:'/api/watch/status', get:true, b:null, f:[], s:'Check status' },
- { m:'sec-e', t:'🧩 Modules & providers', tip:'Which scanners/hashers/OCR/classifiers are actually compiled in.', d:'First stop when a Group C card fails — missing module = missing feature.', e:'/api/modules', get:true, b:null, f:[], s:'List modules' },
-{ m:'sec-e', t:'🗂 Provider directory', tip:'Every registered provider family in one view: scanners, hashers, metadata, OCR, classifiers, perceptual/video/audio hashing, and linters.', d:'Complete provider inventory from the CLI --list-* commands. Use Model setup instructions when a classifier model must be installed.', e:'/api/providers', get:true, b:null, f:[], s:'List all providers', extra:'models' },
-{ m:'sec-e', t:'🤖 Autonomous services', tip:'Status for the autonomous development loop and sync daemon. Starting them is a blocking terminal workflow, so this page never launches them silently.', d:'AutoDev status is process-local to a terminal-started loop. Sync history needs the tracked path. Start commands are shown in the result guidance.', e:'/api/autodev/status', get:true, b:null, f:[{k:'path',l:'Sync history path (optional)',tip:'Path whose autonomous-sync version history should be loaded by the second button.',ph:'D:/Projects/repo'}], s:'Check AutoDev status', extra:'services' },
-{ m:'sec-e', t:'🧾 Forensic audit ledger', tip:'Tamper-evident, hash-chained record of audited move/delete/rename operations in the core database.', d:'Loads the most recent ledger entries and verifies the hash chain: editing or reordering recorded entries is detected. (Deleting the newest entries outright is not detectable by chain design — keep backups of the database.) Entries are written when CLI move, delete-duplicate, or rename operations actually apply (not on dry-runs).', e:'/api/audit', get:true, b:null, f:[], s:'Load audit ledger' },
+ // ── A · File operations ──
+ { m:'sec-a', t:'🔍 Scan files', tip:'Lists every file under the given folders. Start every cleanup here. Supports extension, size, and glob-exclude filters.', d:'Full recursive inventory with optional filters. Extension filter limits types, size filter skips tiny/huge files, exclude filter skips junk.', e:'/api/scan', b:{paths:[''],recursive:true}, f:[
+   {k:'paths',l:'Folders (comma-separated)',tip:'Absolute directories, comma-separated. Scanned recursively unless No-recursive is checked.',ph:'C:/Users/Public, D:/Photos'},
+   {k:'exts',l:'Extensions (optional)',tip:'e.g. .jpg,.png — limits the scan to these types.',ph:'.jpg,.png',compact:true},
+   {k:'minSize',l:'Min size',tip:'Skip files smaller than this. Supports K/M/G suffixes, e.g. 100K.',ph:'100K',compact:true},
+   {k:'maxSize',l:'Max size',tip:'Skip files larger than this. Supports K/M/G, e.g. 2G.',ph:'2G',compact:true},
+   {k:'exclude',l:'Exclude globs (comma-separated)',tip:'Skip paths matching these glob patterns, e.g. node_modules,*.tmp.',ph:'node_modules,*.tmp'},
+   {k:'recursive',l:'Recursive',tip:'Uncheck to scan only the top level.',type:'check',def:true}
+ ], s:'Scan' },
+
+ { m:'sec-a', t:'🔎 Search', tip:'Finds files by name, content, or pattern. The fastest way to locate anything.', d:'Name search by default. Tick Content to grep inside files, Regex/Wildcard for patterns, Invert to find non-matches.', e:'/api/search', b:{query:'',paths:[]}, f:[
+   {k:'query',l:'Search text',tip:'Filename fragment, phrase, or pattern depending on toggles.',ph:'vacation 2024'},
+   {k:'paths',l:'Folders (optional)',tip:'Limit scope. Blank searches the default scope.',ph:'D:/Photos'},
+   {k:'content',l:'Content',tip:'Open and grep inside files. Slower but thorough.',type:'check'},
+   {k:'regex',l:'Regex',tip:'Treat the query as a regular expression.',type:'check'},
+   {k:'wildcard',l:'Wildcard',tip:'Treat as wildcard pattern like *.jpg.',type:'check'},
+   {k:'caseSensitive',l:'Case-sensitive',tip:'Match letter case exactly.',type:'check'},
+   {k:'wholeWord',l:'Whole word',tip:'Match whole words only.',type:'check'},
+   {k:'invert',l:'Invert',tip:'Return files that do NOT match.',type:'check'},
+   {k:'maxResults',l:'Max results',tip:'Cap result count. Blank = unlimited.',ph:'100',compact:true}
+ ], s:'Search' },
+
+ { m:'sec-a', t:'📊 Statistics', tip:'Totals, size distribution, and extension mix — the "what do I actually have?" card.', d:'One-shot rollup: file/dir counts, total bytes, extension breakdown, size distribution.', e:'/api/stats', b:{paths:['']}, f:[
+   {k:'paths',l:'Folders to summarize',tip:'Statistics computed over these folders.',ph:'C:/Users/Public'}
+ ], s:'Compute stats' },
+
+ { m:'sec-a', t:'🔢 Quick count', tip:'Fast "how many files?" without full detail rows. Cheapest call on this page.', d:'Returns a single count — use it to sanity-check a path before running heavier operations.', e:'/api/count', b:{paths:['']}, f:[
+   {k:'paths',l:'Folders to count',tip:'Returns a single integer.',ph:'D:/Photos'}
+ ], s:'Count' },
+
+ // ── B · Duplicates ──
+ { m:'sec-b', t:'👯 Find duplicates', tip:'Groups byte-identical (or near-identical) files. Fast mode hashes, safe/paranoid re-read bytes.', d:'Detects duplicates across all listed folders. Supports threads for large sets. Deletion is in Group C.', e:'/api/duplicates', b:{paths:[''],mode:'fast',threads:1}, f:[
+   {k:'paths',l:'Folders to compare',tip:'Duplicates detected across all listed folders.',ph:'C:/Users/Public'},
+   {k:'mode',l:'Verification mode',tip:'fast = hash only; safe = + byte re-verify; paranoid = + full read.',type:'select',opts:['fast','safe','paranoid'],compact:true},
+   {k:'threads',l:'Threads',tip:'Parallel hashing threads. 4-8 is a good range for SSDs.',ph:'4',compact:true},
+   {k:'exts',l:'Extensions (optional)',tip:'Limit to these types.',ph:'.jpg,.png',compact:true},
+   {k:'minSize',l:'Min size',tip:'Skip tiny files. Supports K/M/G.',ph:'1K',compact:true},
+   {k:'exclude',l:'Exclude globs',tip:'Skip matching paths.',ph:'node_modules',compact:true}
+ ], s:'Find duplicates' },
+
+ { m:'sec-b', t:'🗑 Safe duplicate delete', tip:'Deletes only redundant copies, keeps one per group. Preview shows the keep plan.', d:'First runs duplicate detection on the folder, then previews deletion. The Keep strategy decides which copy survives.', e:'/api/delete-duplicates', b:{path:'',dryRun:true,keep:'oldest'}, f:[
+   {k:'path',l:'Folder to de-duplicate',tip:'One folder per run.',ph:'D:/Photos'},
+   {k:'keep',l:'Keep strategy',tip:'Which copy to keep: oldest, newest, shortest (name), longest (name).',type:'select',opts:['oldest','newest','shortest','longest'],compact:true},
+   {k:'dryRun',l:'Dry-run (recommended)',tip:'Uncheck to actually delete. Deletions cannot be undone — use Undo → Dismiss.',type:'check',def:true}
+ ], s:'Preview deletion' },
+
+ { m:'sec-b', t:'🖼 Similar images', tip:'Perceptual matching: finds look-alikes, not just byte copies. Threshold controls strictness.', d:'Hashes every image, then compares pairs. Lower threshold = stricter matching.', needs:'Perceptual Hash', e:'/api/similar', b:{paths:[''],threshold:10,phashAlgo:'dhash'}, f:[
+   {k:'paths',l:'Folders to compare',tip:'Images compared pairwise by perceptual hash.',ph:'D:/Photos'},
+   {k:'threshold',l:'Threshold',tip:'Max hamming distance. 5–10 is a good start.',ph:'10',compact:true},
+   {k:'phashAlgo',l:'Hash algorithm',tip:'dhash = difference hash (fast); phash = DCT hash (robust); ahash = average hash (simple).',type:'select',opts:['dhash','phash','ahash'],compact:true}
+ ], s:'Find look-alikes' },
+
+ // ── C · Organize & rename ──
+ { m:'sec-c', t:'🗂 Organize', tip:'Sorts files into a rule-based folder structure. Previews first; uncheck Preview to apply.', d:'Rule: {ext}/{year}/{filename} etc. Placeholders: {filename} (full name) {name} (drops extension!) {ext} {parent} {year} {month} {day}. Applied moves are journaled and undoable via Group D → History.', e:'/api/organize', b:{paths:[''],rule:'',dryRun:true}, f:[
+   {k:'paths',l:'Folders to organize',tip:'Source folders whose files will be sorted.',ph:'D:/Downloads'},
+   {k:'rule',l:'Rule template',tip:'Destination pattern. Placeholders: {filename} {name} (drops ext) {ext} {parent} {year} {month} {day}.',ph:'{ext}/{filename}'},
+   {k:'dryRun',l:'Preview only',tip:'Uncheck to actually move files. Moves are journaled — Undo can reverse them.',type:'check',def:true}
+ ], s:'Organize' },
+
+ { m:'sec-c', t:'✏️ Rename', tip:'Renames files using a {pattern}. Always previews first.', d:'Pattern tokens like {year}_{name}.{ext}. Uncheck Preview to apply.', e:'/api/rename', b:{paths:[''],pattern:'',dryRun:true}, f:[
+   {k:'paths',l:'Folders to rename in',tip:'Files affected by the pattern.',ph:'D:/Photos'},
+   {k:'pattern',l:'Rename pattern',tip:'e.g. {year}_{name}.{ext}.',ph:'{year}_{name}.{ext}'},
+   {k:'dryRun',l:'Preview only',tip:'Uncheck to actually rename.',type:'check',def:true}
+ ], s:'Preview rename' },
+
+ { m:'sec-c', t:'✏️✏️ Batch rename', tip:'Find-and-replace across many filenames at once. Optionally regex.', d:'Same preview-first safety as single rename.', e:'/api/rename-batch', b:{paths:[''],find:'',replace:'',regex:false,dryRun:true}, f:[
+   {k:'paths',l:'Folders',tip:'Scope of the batch.',ph:'D:/Photos'},
+   {k:'find',l:'Find text',tip:'Text or regex to match in filenames.',ph:'IMG_'},
+   {k:'replace',l:'Replace with',tip:'Replacement text. Empty = delete the matched text.',ph:'Photo_'},
+   {k:'regex',l:'Regex',tip:'Treat Find as a regular expression.',type:'check'},
+   {k:'dryRun',l:'Preview only',tip:'Uncheck to apply.',type:'check',def:true}
+ ], s:'Preview batch' },
+
+ { m:'sec-c', t:'🧹 Prune stale records', tip:'Drops database rows for files deleted outside bobfilez.', d:'Keeps stats and history accurate after external cleanups.', e:'/api/prune', b:{paths:['']}, f:[
+   {k:'paths',l:'Folders to prune',tip:'DB entries pointing outside these files are removed.',ph:'D:/Photos'}
+ ], s:'Prune' },
+
+ // ── D · Verify & audit ──
+ { m:'sec-d', t:'🔢 Hash files', tip:'Computes content hashes — the ground truth for identity and dedupe.', d:'Threaded hashing with optional NTFS ADS cache for repeat runs on Windows.', e:'/api/hash', b:{paths:[''],threads:1}, f:[
+   {k:'paths',l:'Folders or files',tip:'Any mix of files and directories.',ph:'D:/Photos'},
+   {k:'threads',l:'Threads',tip:'Parallel hashing threads.',ph:'4',compact:true},
+   {k:'useAdsCache',l:'ADS cache',tip:'Cache hashes in NTFS Alternate Data Streams (Windows only, speeds up re-hashes).',type:'check'}
+ ], s:'Hash' },
+
+ { m:'sec-d', t:'🏷 Metadata', tip:'EXIF tags from JPEG/TIFF photos: dates, GPS, camera. Files without EXIF return no entries.', d:'EXIF only: PNG/video/audio usually have no EXIF. Empty result = no EXIF, not an error.', e:'/api/metadata', b:{paths:['']}, f:[
+   {k:'paths',l:'Folders or files',tip:'JPEG/TIFF photos with EXIF give results.',ph:'D:/Photos'}
+ ], s:'Read metadata' },
+
+ { m:'sec-d', t:'🧹 Lint filesystem', tip:'Flags empty files, broken links, and junk names before they spread.', d:'Read-only report. Nothing is deleted by lint.', e:'/api/lint', b:{paths:['']}, f:[
+   {k:'paths',l:'Folders to lint',tip:'Scanned for empty files, broken symlinks, suspicious names.',ph:'D:/Downloads'}
+ ], s:'Lint' },
+
+ { m:'sec-d', t:'🛡 Integrity scrub', tip:'Re-verifies files against stored baselines. Reports corruption.', d:'Run after backups or disk scares to confirm nothing has changed.', e:'/api/scrub', b:{paths:['']}, f:[
+   {k:'paths',l:'Folders to verify',tip:'Compared against stored baselines.',ph:'D:/Important'}
+ ], s:'Scrub' },
+
+ { m:'sec-d', t:'🕘 History & undo', tip:'Every mutating operation is journaled. Review here; undo the latest step.', d:'Load shows the journal. Undo reverts the most recent operation. Dismiss acknowledges a deletion (which cannot be undone).', e:'/api/history', get:true, b:null, f:[], s:'Load history', extra:'undo' },
+
+ { m:'sec-d', t:'🧾 Forensic audit ledger', tip:'Tamper-evident, hash-chained record of audited operations. Editing recorded entries is detected.', d:'Entries written when CLI move/delete/rename operations actually apply (not dry-runs). Chain verification catches edits and reordering. Deleting the newest entries outright is not detectable by chain design — keep backups of the database.', e:'/api/audit', get:true, b:null, f:[], s:'Load audit ledger' },
+
+ { m:'sec-d', t:'📤 Export', tip:'Dumps results to JSON, CSV, or HTML. HTML export can include image thumbnails.', d:'Exports scan-shaped results of the given folders.', e:'/api/export', b:{paths:[''],format:'json'}, f:[
+   {k:'paths',l:'Folders to export',tip:'Same scope you would scan.',ph:'D:/Photos'},
+   {k:'format',l:'Format',tip:'json for tooling, csv for spreadsheets, html for sharing.',type:'select',opts:['json','csv','html'],compact:true},
+   {k:'thumbnails',l:'Thumbnails (HTML)',tip:'Include image thumbnails in HTML exports. Adds file size but makes reports visual.',type:'check'}
+ ], s:'Export' },
+
+ // ── E · Media & AI ──
+ { m:'sec-e', t:'🔤 OCR (text in images)', tip:'Extracts printed text from pictures and scans.', d:'Requires the OCR module. Check Group G → Providers if it fails.', needs:'OCR', e:'/api/ocr', b:{paths:['']}, f:[
+   {k:'paths',l:'Images or folders',tip:'PNG/JPG/TIFF screenshots, scans, photos of documents.',ph:'D:/Scans'}
+ ], s:'Extract text' },
+
+ { m:'sec-e', t:'🎬 Video fingerprint', tip:'Perceptual hash for video — matches re-encodes and clips.', d:'Heavier than image hashing. Requires the optional FFmpeg media-analysis build.', needs:'Video Hash', e:'/api/vhash', b:{paths:['']}, f:[
+   {k:'paths',l:'Video files',tip:'Individual files, not folders.',ph:'D:/Videos/clip.mp4'}
+ ], s:'Fingerprint video' },
+
+ { m:'sec-e', t:'🎵 Audio fingerprint', tip:'Identifies audio by content, not filename or tag.', d:'Useful for de-duping music libraries with messy tags. Needs FFmpeg + Chromaprint.', needs:'Audio Fingerprint', e:'/api/afingerprint', b:{paths:['']}, f:[
+   {k:'paths',l:'Audio files',tip:'MP3/FLAC/WAV files. At least ~10 seconds of audio.',ph:'D:/Music/song.flac'}
+ ], s:'Fingerprint audio' },
+
+ { m:'sec-e', t:'🤖 AI classify', tip:'Labels images with an on-device classifier.', d:'Needs model files — see Group G → Model setup.', needs:'Classifiers', e:'/api/classify', b:{paths:['']}, f:[
+   {k:'paths',l:'Images or folders',tip:'Pictures to label.',ph:'D:/Photos'}
+ ], s:'Classify' },
+
+ { m:'sec-e', t:'🔄 Convert', tip:'Re-encodes files via FFmpeg/ImageMagick/Pandoc when installed.', d:'Specify target extension. Failures name the missing external tool.', e:'/api/convert', b:{files:[''],to:''}, f:[
+   {k:'files',l:'Files (comma-separated)',tip:'Source files to convert.',ph:'D:/a.wav'},
+   {k:'to',l:'Target format',tip:'Extension without dot: mp3, png, pdf…',ph:'mp3',compact:true}
+ ], s:'Convert' },
+
+ // ── F · Protect & secure ──
+ { m:'sec-f', t:'🔐 Vault', tip:'Encrypted locker: init once, then lock/unlock/list. AES-256-GCM via OpenSSL.', d:'Four operations share the fields. Lock encrypts and removes the original. Unlock restores it. Builds without OpenSSL fail honestly.', e:'/api/vault/list', b:{vaultPath:'',password:''}, f:[
+   {k:'vaultPath',l:'Vault path',tip:'File path of the vault container.',ph:'D:/vault.fo'},
+   {k:'password',l:'Password',tip:'Never stored; sent per-request only.',ph:''},
+   {k:'file',l:'File (lock) / vaultId|dest (unlock)',tip:'Lock: file to encrypt. Unlock: "vaultId|destinationPath".',ph:'D:/secret.docx'}
+ ], s:'List vault', extra:'vault' },
+
+ { m:'sec-f', t:'🚫 Ignore rules', tip:'Glob patterns the engine must skip (e.g. node_modules, *.tmp).', d:'Add a pattern with a reason, or remove it. List refreshes automatically.', e:'/api/ignore', get:true, b:null, f:[
+   {k:'pattern',l:'Pattern',tip:'Glob such as *.tmp or node_modules.',ph:'*.tmp'},
+   {k:'reason',l:'Reason (optional)',tip:'Why this pattern is ignored.',ph:'build noise'}
+ ], s:'Refresh list', extra:'ignore-add' },
+
+ // ── G · Automate & system ──
+ { m:'sec-g', t:'⚙ OmniFlow workflows', tip:'Saved trigger→action chains you can re-run on new files.', d:'List shows saved workflows. Run executes one against a payload.', e:'/api/flow/list', get:true, b:null, f:[
+   {k:'workflow_id',l:'Workflow id (to run)',tip:'Copy from the listed workflows.',ph:'sort-photos'},
+   {k:'payload_path',l:'Payload path',tip:'JSON payload file for the run.',ph:'D:/payload.json'}
+ ], s:'List workflows', extra:'flow-run' },
+
+ { m:'sec-g', t:'🤖 OmniClerk status', tip:'Autonomous secretary status. Live filing is a blocking listener — start it in a terminal.', d:'Read-only status. For live filing: fo_cli clerk start &lt;inbox&gt; &lt;archive&gt;.', e:'/api/clerk', b:{}, f:[], s:'Check status' },
+
+ { m:'sec-g', t:'🔮 OmniOracle Q&A', tip:'Ask the filesystem a question in plain language.', d:'Scaffold: no local model connected yet. Reports honestly instead of inventing answers. Use Search (Group A) for real lookups.', e:'/api/oracle', b:{question:'',paths:[]}, f:[
+   {k:'question',l:'Question',tip:'e.g. Where are the 2023 tax PDFs?',ph:'Where are last year\u2019s invoices?'},
+   {k:'paths',l:'Scope folders (optional)',tip:'Limit the search scope.',ph:'D:/Docs'}
+ ], s:'Ask' },
+
+ { m:'sec-g', t:'👁 Folder watcher', tip:'Shadow Sorter status: is a watcher running, and what has it seen?', d:'Reads the watcher heartbeat. Start one in a terminal: fo_cli watch &lt;folder&gt;. Stale heartbeats (>15s) report as not running.', e:'/api/watch/status', get:true, b:null, f:[], s:'Check status' },
+
+ { m:'sec-g', t:'🧩 Modules & providers', tip:'Which scanners, hashers, OCR, and classifiers are compiled in.', d:'First stop when a Group E card fails — missing module = missing feature.', e:'/api/modules', get:true, b:null, f:[], s:'List modules' },
+
+ { m:'sec-g', t:'🗂 Provider directory', tip:'Every registered provider family: scanners, hashers, metadata, OCR, classifiers, perceptual/video/audio hashing, linters.', d:'Complete provider inventory. Use Model setup when a classifier needs model files.', e:'/api/providers', get:true, b:null, f:[], s:'List all providers', extra:'models' },
+
+ { m:'sec-g', t:'🤖 Autonomous services', tip:'Status for AutoDev loop and Sync daemon. Starting them is a terminal workflow.', d:'AutoDev status is process-local. Sync history needs a tracked path.', e:'/api/autodev/status', get:true, b:null, f:[
+   {k:'path',l:'Sync history path (optional)',tip:'Path whose sync history to load.',ph:'D:/Projects/repo'}
+ ], s:'AutoDev status', extra:'services' },
 ];
+
+// ── Rendering ──
 function fieldInput(sec, fld, vals) {
   const v = vals[fld.k];
   const wrap = document.createElement('label');
-  wrap.className = 'f'; wrap.title = fld.tip || '';
-  wrap.innerHTML = '<span>' + fld.l + ' <span style="color:var(--acc)" title="' + (fld.tip||'') + '">ⓘ</span></span>';
+  wrap.className = 'f' + (fld.compact ? ' compact' : '');
+  wrap.title = fld.tip || '';
+  wrap.innerHTML = '<span>' + fld.l + ' <span style="color:var(--acc)" title="' + (fld.tip||'').replace(/"/g,'&quot;') + '">ⓘ</span></span>';
   let inp;
-  if (fld.type === 'check') { inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = v !== undefined ? !!v : !!fld.def; inp.style.width = '18px'; }
-  else if (fld.type === 'select') { inp = document.createElement('select'); (fld.opts||[]).forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = o; if (v === o) op.selected = true; inp.appendChild(op); }); }
-  else { inp = document.createElement('input'); inp.type = 'text'; inp.value = v === undefined ? (fld.def||'') : v; inp.placeholder = fld.ph || ''; inp.title = fld.tip || ''; }
+  if (fld.type === 'check') {
+    inp = document.createElement('input'); inp.type = 'checkbox';
+    inp.checked = v !== undefined ? !!v : !!fld.def; inp.style.width = '16px';
+  } else if (fld.type === 'select') {
+    inp = document.createElement('select');
+    (fld.opts||[]).forEach(o => { const op = document.createElement('option'); op.value = o; op.textContent = o; if (v === o) op.selected = true; inp.appendChild(op); });
+  } else {
+    inp = document.createElement('input'); inp.type = 'text';
+    inp.value = v === undefined ? (fld.def||'') : v;
+    inp.placeholder = fld.ph || ''; inp.title = fld.tip || '';
+  }
   inp.dataset.key = fld.k; wrap.appendChild(inp); return wrap;
 }
 function collectVals(secEl, sec) {
-  const out = {}; const extra = {};
+  const out = {};
   secEl.querySelectorAll('[data-key]').forEach(el => {
-    const k = el.dataset.key;
-    out[k] = el.type === 'checkbox' ? el.checked : el.value;
+    out[el.dataset.key] = el.type === 'checkbox' ? el.checked : el.value;
   });
-  // normalize list-ish fields
-  ['paths','files'].forEach(k => { if (typeof out[k] === 'string') out[k] = out[k].split(',').map(s=>s.trim()).filter(Boolean); });
+  ['paths','files','exclude'].forEach(k => {
+    if (typeof out[k] === 'string') out[k] = out[k].split(',').map(s=>s.trim()).filter(Boolean);
+  });
   if (out.threshold !== undefined && out.threshold !== '') out.threshold = parseInt(out.threshold, 10) || 10;
+  if (out.threads !== undefined && out.threads !== '') out.threads = parseInt(out.threads, 10) || 1;
   return out;
 }
 function buildSection(sec) {
@@ -185,49 +374,58 @@ function buildSection(sec) {
   const vals = Object.assign({}, sec.b || {});
   (sec.f || []).forEach(f => form.appendChild(fieldInput(sec, f, vals)));
   const btn = document.createElement('button'); btn.className = 'go'; btn.textContent = sec.s; btn.title = sec.tip;
-  const out = document.createElement('pre'); out.className = 'out'; out.title = 'Result of the last run of “' + sec.t + '”.'; out.textContent = 'Not run yet — fill the fields above and press ' + sec.s + '.';
+  const out = document.createElement('pre'); out.className = 'out'; out.title = 'Result of the last run of "' + sec.t + '".'; out.textContent = 'Not run yet — fill the fields above and press ' + sec.s + '.';
   btn.onclick = () => {
     out.textContent = 'Running…';
     if (sec.get) {
-      // Primary button only loads/lists. Destructive extras (Undo) fire
-      // solely from their own dedicated button below — never on load.
       api(sec.e, undefined, out, btn);
     } else {
       const body = collectVals(el, sec);
-      if (sec.extra === 'vault') { /* list uses vaultPath+password only */ api(sec.e, { vaultPath: body.vaultPath, password: body.password }, out, btn); }
+      if (sec.extra === 'vault') api(sec.e, { vaultPath: body.vaultPath, password: body.password }, out, btn);
       else api(sec.e, body, out, btn);
     }
   };
   form.appendChild(btn);
-  // extra action buttons
+  // Extra action buttons
   if (sec.extra === 'undo') {
-    const b2 = document.createElement('button'); b2.className = 'go danger'; b2.textContent = 'Undo last operation'; b2.title = 'Reverts the most recent mutating operation (uses the history journal).';
+    const b2 = document.createElement('button'); b2.className = 'go danger'; b2.textContent = '↩ Undo last operation';
+    b2.title = 'Reverts the most recent mutating operation (uses the history journal).';
     b2.onclick = () => { out.textContent = 'Running undo…'; api('/api/undo', {}, out, b2); }; form.appendChild(b2);
-    const b3 = document.createElement('button'); b3.className = 'go danger'; b3.textContent = 'Dismiss last deletion'; b3.title = 'Deletions cannot be undone. If the newest journal entry is a deletion, Undo refuses until you dismiss it here — dismissing acknowledges the deletion and makes older operations undoable again.';
+    const b3 = document.createElement('button'); b3.className = 'go warn'; b3.textContent = '✕ Dismiss last deletion';
+    b3.title = 'Deletions cannot be undone. If the newest journal entry is a deletion, Undo refuses until you dismiss it here — dismissing acknowledges the deletion and makes older operations undoable again.';
     b3.onclick = () => { out.textContent = 'Dismissing last deletion…'; api('/api/undo', { dismiss: true }, out, b3); }; form.appendChild(b3);
   }
   if (sec.extra === 'ignore-add') {
-    const b2 = document.createElement('button'); b2.className = 'go'; b2.textContent = 'Add rule'; b2.title = 'Adds the pattern above with the reason to the ignore list.';
+    const b2 = document.createElement('button'); b2.className = 'go'; b2.textContent = '+ Add rule';
+    b2.title = 'Adds the pattern above to the ignore list.';
     b2.onclick = () => { const v = collectVals(el, sec); api('/api/ignore/add', { pattern: v.pattern, reason: v.reason }, out, b2); }; form.appendChild(b2);
-    const b3 = document.createElement('button'); b3.className = 'go danger'; b3.textContent = 'Remove rule'; b3.title = 'Removes the pattern above from the ignore list (the reason field is not needed).';
+    const b3 = document.createElement('button'); b3.className = 'go danger'; b3.textContent = '− Remove rule';
+    b3.title = 'Removes the pattern above from the ignore list.';
     b3.onclick = () => { const v = collectVals(el, sec); out.textContent = 'Removing rule…'; api('/api/ignore/remove', { pattern: v.pattern }, out, b3); }; form.appendChild(b3);
   }
   if (sec.extra === 'flow-run') {
-    const b2 = document.createElement('button'); b2.className = 'go'; b2.textContent = 'Run workflow'; b2.title = 'Runs the workflow id above against the payload path.';
+    const b2 = document.createElement('button'); b2.className = 'go'; b2.textContent = '▶ Run workflow';
+    b2.title = 'Runs the workflow id above against the payload path.';
     b2.onclick = () => { const v = collectVals(el, sec); api('/api/flow/run', { workflow_id: v.workflow_id, payload_path: v.payload_path }, out, b2); }; form.appendChild(b2);
   }
   if (sec.extra === 'models') {
-    const b2 = document.createElement('button'); b2.className = 'go ghost'; b2.textContent = 'Model setup instructions'; b2.title = 'Shows the model files and placement expected by the classifier. The CLI prints instructions; scripts/download_models.py fetches CLIP models.';
-    b2.onclick = () => { out.textContent = 'Loading model setup instructions…'; api('/api/download-models', undefined, out, b2); }; form.appendChild(b2);
+    const b2 = document.createElement('button'); b2.className = 'go ghost'; b2.textContent = '📖 Model setup';
+    b2.title = 'Shows model files and placement. scripts/download_models.py fetches CLIP models.';
+    b2.onclick = () => { out.textContent = 'Loading model setup…'; api('/api/download-models', undefined, out, b2); }; form.appendChild(b2);
   }
   if (sec.extra === 'services') {
-    const b2 = document.createElement('button'); b2.className = 'go ghost'; b2.textContent = 'Check sync status'; b2.title = 'Checks whether the autonomous sync service reports this workspace as in sync.';
-    b2.onclick = () => { out.textContent = 'Checking sync status…'; api('/api/sync/status', undefined, out, b2); }; form.appendChild(b2);
-    const b3 = document.createElement('button'); b3.className = 'go ghost'; b3.textContent = 'Load sync history'; b3.title = 'Loads autonomous-sync version history for the path above.';
+    const b2 = document.createElement('button'); b2.className = 'go ghost'; b2.textContent = '🔄 Sync status';
+    b2.title = 'Checks whether the sync service reports this workspace as in sync.';
+    b2.onclick = () => { out.textContent = 'Checking sync…'; api('/api/sync/status', undefined, out, b2); }; form.appendChild(b2);
+    const b3 = document.createElement('button'); b3.className = 'go ghost'; b3.textContent = '📜 Sync history';
+    b3.title = 'Loads autonomous-sync version history for the path above.';
     b3.onclick = () => { const v = collectVals(el, sec); out.textContent = 'Loading sync history…'; api('/api/sync/history', { path: v.path }, out, b3); }; form.appendChild(b3);
   }
   if (sec.extra === 'vault') {
-    [['Init vault','/api/vault/init','Initializes a new encrypted vault at the path above.'],['Lock file','/api/vault/lock','Encrypts the file into the vault and REMOVES the original plaintext file. Unlock restores it. Lock a copy if you still need the original.'],['Unlock file','/api/vault/unlock','Decrypts vaultId to dest — put “vaultId|dest” in the third field.']].forEach(([label, ep, t]) => {
+    [['🔐 Init','/api/vault/init','Creates a new encrypted vault at the path above.'],
+     ['🔒 Lock file','/api/vault/lock','Encrypts the file into the vault and REMOVES the original plaintext file. Unlock restores it. Lock a copy if you still need the original.'],
+     ['🔓 Unlock file','/api/vault/unlock','Decrypts vaultId to dest. Put "vaultId|destPath" in the third field.']
+    ].forEach(([label, ep, t]) => {
       const b = document.createElement('button'); b.className = 'go ghost'; b.textContent = label; b.title = t;
       b.onclick = () => { const v = collectVals(el, sec); const body = { vaultPath: v.vaultPath, password: v.password };
         if (ep.endsWith('/lock')) body.file = v.file;
@@ -240,8 +438,8 @@ function buildSection(sec) {
   return el;
 }
 SECTIONS.forEach(sec => { $('#' + sec.m).appendChild(buildSection(sec)); });
-// Provider-aware cards: ask /api/providers which providers are compiled in
-// and badge (never silently fail) any card whose provider list is empty.
+
+// ── Provider-aware badging ──
 fetch('/api/providers').then(r => r.json()).then(j => {
   const providers = (j && j.providers) || {};
   const keys = { 'OCR': 'ocr', 'Classifiers': 'classifiers', 'Perceptual Hash': 'perceptualHash', 'Video Hash': 'videoHash', 'Audio Fingerprint': 'audioFingerprint' };
@@ -251,21 +449,24 @@ fetch('/api/providers').then(r => r.json()).then(j => {
     if (!available) {
       const b = document.createElement('span');
       b.className = 'badge bad'; b.textContent = '⚠ no ' + name + ' provider in this build';
-      b.title = 'This card needs a ' + name + ' provider, but the provider directory reports none. Build with the provider enabled (see Group E → Provider directory) — submitting will fail honestly until then.';
+      b.title = 'This card needs a ' + name + ' provider, but the provider directory reports none. Build with the provider enabled.';
       el.querySelector('h3').appendChild(document.createTextNode(' ')); el.querySelector('h3').appendChild(b);
-      log('Providers: no ' + name + ' provider — related card badged.', 'e');
+      log('Providers: no ' + name + ' — card badged.', 'e');
     }
   });
 }).catch(() => {});
+
+// ── Health check ──
 fetch('/api/health').then(r=>r.json()).then(j => {
   const h = $('#health');
   const ok = j && (j.cliExists || j.ok);
-  h.textContent = ok ? '● backend online (' + (j.cli || 'fo_cli') + ')' : '● backend reachable, CLI missing';
+  h.textContent = ok ? '● online' : '● CLI missing';
   h.className = 'badge ' + (ok ? 'ok' : 'bad');
-  h.title = 'Health payload: ' + JSON.stringify(j).slice(0, 200);
-  log('Health check: ' + JSON.stringify(j).slice(0, 300));
-}).catch(e => { const h = $('#health'); h.textContent = '● backend offline — start server first'; h.className = 'badge bad'; log('Health check failed: ' + e.message, 'e'); });
-log('Unified dashboard loaded: ' + SECTIONS.length + ' workflows, 5 value-ordered groups.');
+  h.title = 'Backend: ' + (j.cli || 'fo_cli') + '\nLanes: ' + (j.frontendLanes||[]).join(', ');
+  log('Health: ' + JSON.stringify(j).slice(0, 300));
+}).catch(e => { const h = $('#health'); h.textContent = '● offline'; h.className = 'badge bad'; log('Health check failed: ' + e.message, 'e'); });
+
+log('Dashboard loaded: ' + SECTIONS.length + ' workflows across 7 groups.');
 </script>
 </body>
 </html>
