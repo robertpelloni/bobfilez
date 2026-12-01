@@ -3,6 +3,14 @@ const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
+// OCR needs TESSDATA_PREFIX pointing at the staged tessdata.
+// Set it here so any launch method (tray, dev_all, manual) gets it,
+// not just tray-spawned servers.
+const tessdataDir = path.resolve(__dirname, '..', 'build-lean-deps', 'x64-windows', 'share', 'tessdata');
+if (fs.existsSync(tessdataDir) && !process.env.TESSDATA_PREFIX) {
+    process.env.TESSDATA_PREFIX = tessdataDir;
+}
+
 const app = express();
 app.use(express.json());
 
