@@ -1226,7 +1226,7 @@ int main(int argc, char** argv) {
                             ctime_s(tbuf, sizeof(tbuf), &t);
                             std::cout << "  Taken: " << tbuf;
 #else
-                            std::cout << "  Taken: " << std::ctime(&t);
+                            char tbuf_posix[26]; ctime_r(&t, tbuf_posix); tbuf_posix[24] = 0; std::cout << "  Taken: " << tbuf_posix;
 #endif
                         }
                         if (meta.has_gps) {
