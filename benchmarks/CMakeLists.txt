@@ -43,8 +43,7 @@ if(WIN32)
                         "-DFO_TEST_EXE=$<TARGET_FILE:${_bench_target}>"
                         "-DFO_TEST_DEST=$<TARGET_FILE_DIR:${_bench_target}>"
                         "-DFO_TEST_SEARCH_DIRS=${_fo_bench_search_dirs}"
-                        -P ${CMAKE_SOURCE_DIR}/tests/copy_runtime_deps.cmake
-                DEPENDS ${CMAKE_SOURCE_DIR}/tests/copy_runtime_deps.cmake)
+                        -P ${CMAKE_SOURCE_DIR}/tests/copy_runtime_deps.cmake)
         endif()
     endforeach()
 endif()

@@ -1,4 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
+# CMP0175: add_custom_command(TARGET) rejects DEPENDS and other invalid args
+cmake_policy(SET CMP0175 NEW)
 
 project(bobfilezEngine LANGUAGES C CXX)
 

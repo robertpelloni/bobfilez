@@ -1,3 +1,7 @@
+# CMP0175: add_custom_command(TARGET) rejects DEPENDS keyword (we removed it)
+# and other invalid arguments. Set NEW to silence the author warning.
+cmake_policy(SET CMP0175 NEW)
+
 # Tracked C++ test tree (restored 2026-11-17). The root CMake only adds
 # this directory when tests/CMakeLists.txt exists, which is why ctest
 # previously found no tests in fresh checkouts.
@@ -62,8 +66,7 @@ add_custom_command(TARGET fo_tests POST_BUILD
             "-DFO_TEST_EXE=$<TARGET_FILE:fo_tests>"
             "-DFO_TEST_DEST=$<TARGET_FILE_DIR:fo_tests>"
             "-DFO_TEST_SEARCH_DIRS=${_fo_test_search_dirs}"
-            -P ${CMAKE_CURRENT_SOURCE_DIR}/copy_runtime_deps.cmake
-    DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/copy_runtime_deps.cmake)
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/copy_runtime_deps.cmake)
 
 include(GoogleTest)
 # A hung test must fail, not stall the suite forever: two
