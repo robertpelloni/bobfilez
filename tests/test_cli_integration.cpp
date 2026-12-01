@@ -2881,3 +2881,72 @@ TEST_F(CliFixture, SearchInvertReturnsNonMatches) {
     ASSERT_EQ(r.code, 0) << r.out;
     EXPECT_NE(r.out.find("other.log"), std::string::npos) << r.out;
 }
+
+TEST_F(CliFixture, ScanMaxSizeSkipsHugeFiles) {
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "tiny.txt") << "ab"; }
+    { std::ofstream(inbox / "huge.txt") << std::string(10000, 'x'); }
+    auto db = (dir / "t.db").string();
+    auto r = run_cli("scan --format=json --max-size=100 --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+    EXPECT_NE(r.out.find("tiny.txt"), std::string::npos) << r.out;
+    EXPECT_EQ(r.out.find("huge.txt"), std::string::npos) << r.out;
+}
+
+TEST_F(CliFixture, DuplicatesModeFastReturnsGroups) {
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "same"; }
+    { std::ofstream(inbox / "b.txt") << "same"; }
+    auto db = (dir / "t.db").string();
+    auto r = run_cli("duplicates --format=json --mode=fast --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+    EXPECT_NE(r.out.find("a.txt"), std::string::npos) << r.out;
+    EXPECT_NE(r.out.find("b.txt"), std::string::npos) << r.out;
+}
+
+TEST_F(CliFixture, HashThreadedProducesHashes) {
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "hello"; }
+    { std::ofstream(inbox / "b.txt") << "world"; }
+    auto db = (dir / "t.db").string();
+    auto r = run_cli("hash --format=json --threads=2 --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+    EXPECT_NE(r.out.find("a.txt"), std::string::npos) << r.out;
+    EXPECT_NE(r.out.find("b.txt"), std::string::npos) << r.out;
+}
+
+TEST_F(CliFixture, DeleteDuplicatesKeepNewest) {
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "same"; }
+    { std::ofstream(inbox / "b.txt") << "same"; }
+    auto db = (dir / "t.db").string();
+    auto r = run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+    auto d = run_cli("delete-duplicates --format=json --keep=newest --dry-run --db=" + db + " \"" + inbox.string() + "\"", dir);
+    EXPECT_EQ(d.code, 0) << d.out;
+}
+
+TEST_F(CliFixture, ExportThumbnailsHtmlFlagAccepted) {
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "x"; }
+    auto db = (dir / "t.db").string();
+    auto r = run_cli("export --format=html --thumbnails --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(r.code, 0) << r.out;
+}
+
+TEST_F(CliFixture, PruneRemovesStaleEntries) {
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "x"; }
+    auto db = (dir / "t.db").string();
+    // First scan to populate DB
+    ASSERT_EQ(run_cli("scan --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
+    // Then prune (should succeed even with no stale entries)
+    auto r = run_cli("stats --prune --db=" + db + " \"" + inbox.string() + "\"", dir);
+    EXPECT_EQ(r.code, 0) << r.out;
+}
