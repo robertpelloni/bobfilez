@@ -1,5 +1,11 @@
 # Changelog
 
+## [6.5.144] - 2026-11-27 — CLI Option Coverage Tests
+
+### Added
+- 7 new integration tests covering previously untested CLI options: `--ext`, `--min-size`, `--exclude`, `--no-recursive`, `scan --count`, `--case-sensitive`, `--invert`.
+- Test count: 145 → **152** (all passing).
+
 ## [6.5.143] - 2026-11-27 — Deployment Guide + Comprehensive Validation
 
 ### Changed
