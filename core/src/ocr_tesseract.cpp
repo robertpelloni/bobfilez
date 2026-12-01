@@ -50,9 +50,44 @@ std::optional<fo::core::OCRResult> TesseractOCRProvider::recognize(const std::fi
 
 std::vector<fo::core::OCRBoundingBox> TesseractOCRProvider::recognize_detailed(const std::filesystem::path& image_path, const std::string& lang) {
 #ifdef FO_HAVE_TESSERACT
-    // TODO: Implement detailed bounding box extraction
-    (void)image_path; (void)lang;
-    return {};
+    // Detailed bounding box extraction using Tesseract's ResultIterator.
+    // Each recognized word gets its bounding box in image coordinates.
+    std::vector<fo::core::OCRBoundingBox> results;
+    tesseract::TessBaseAPI api;
+    if (api.Init(nullptr, lang.empty() ? "eng" : lang.c_str()) != 0) {
+        return results;
+    }
+    // Load image via Leptonica (Tesseract's native image library)
+    PIX* pix = pixRead(image_path.string().c_str());
+    if (!pix) {
+        api.End();
+        return results;
+    }
+    api.SetImage(pix);
+    api.Recognize(nullptr);
+    tesseract::ResultIterator* ri = api.GetIterator();
+    tesseract::PageIteratorLevel level = tesseract::RIL_WORD;
+    if (ri) {
+        do {
+            const char* word = ri->GetUTF8Text(level);
+            if (word) {
+                int x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+                float conf = ri->Confidence(level);
+                ri->BoundingBox(level, &x1, &y1, &x2, &y2);
+                fo::core::OCRBoundingBox box;
+                box.text = word;
+                box.x = x1; box.y = y1;
+                box.width = x2 - x1; box.height = y2 - y1;
+                box.confidence = conf;
+                results.push_back(box);
+                delete[] word;
+            }
+        } while (ri->Next(level));
+        delete ri;
+    }
+    pixDestroy(&pix);
+    api.End();
+    return results;
 #else
     (void)image_path; (void)lang;
     return {};
