@@ -174,7 +174,8 @@ const SECTIONS = [
    {k:'minSize',l:'Min size',tip:'Skip files smaller than this. Supports K/M/G suffixes, e.g. 100K.',ph:'100K',compact:true},
    {k:'maxSize',l:'Max size',tip:'Skip files larger than this. Supports K/M/G, e.g. 2G.',ph:'2G',compact:true},
    {k:'exclude',l:'Exclude globs (comma-separated)',tip:'Skip paths matching these glob patterns, e.g. node_modules,*.tmp.',ph:'node_modules,*.tmp'},
-   {k:'recursive',l:'Recursive',tip:'Uncheck to scan only the top level.',type:'check',def:true}
+   {k:'recursive',l:'Recursive',tip:'Uncheck to scan only the top level.',type:'check',def:true},
+   {k:'followSymlinks',l:'Follow symlinks',tip:'Follow symbolic links during scan.',type:'check'}
  ], s:'Scan' },
 
  { m:'sec-a', t:'🔎 Search', tip:'Finds files by name, content, or pattern. The fastest way to locate anything.', d:'Name search by default. Tick Content to grep inside files, Regex/Wildcard for patterns, Invert to find non-matches.', e:'/api/search', b:{query:'',paths:[]}, f:[
@@ -206,7 +207,8 @@ const SECTIONS = [
    {k:'minSize',l:'Min size',tip:'Skip tiny files. Supports K/M/G.',ph:'1K',compact:true},
    {k:'exclude',l:'Exclude globs',tip:'Skip matching paths.',ph:'node_modules',compact:true},
    {k:'maxSize',l:'Max size',tip:'Skip files larger than this. Supports K/M/G.',ph:'2G',compact:true},
-   {k:'recursive',l:'Recursive',tip:'Uncheck to scan only top level.',type:'check',def:true}
+   {k:'recursive',l:'Recursive',tip:'Uncheck to scan only top level.',type:'check',def:true},
+   {k:'followSymlinks',l:'Follow symlinks',tip:'Follow symbolic links during scan.',type:'check'}
  ], s:'Find duplicates' },
 
  { m:'sec-b', t:'🗑 Safe duplicate delete', tip:'Deletes only redundant copies, keeps one per group. Preview shows the keep plan.', d:'First runs duplicate detection on the folder, then previews deletion. The Keep strategy decides which copy survives.', e:'/api/delete-duplicates', b:{path:'',dryRun:true,keep:'oldest'}, f:[
@@ -250,7 +252,8 @@ const SECTIONS = [
  { m:'sec-d', t:'🔢 Hash files', tip:'Computes content hashes — the ground truth for identity and dedupe.', d:'Threaded hashing with optional NTFS ADS cache for repeat runs on Windows.', e:'/api/hash', b:{paths:[''],threads:1}, f:[
    {k:'paths',l:'Folders or files',tip:'Any mix of files and directories.',ph:'D:/Photos'},
    {k:'threads',l:'Threads',tip:'Parallel hashing threads.',ph:'4',compact:true},
-   {k:'useAdsCache',l:'ADS cache',tip:'Cache hashes in NTFS Alternate Data Streams (Windows only, speeds up re-hashes).',type:'check'}
+   {k:'useAdsCache',l:'ADS cache',tip:'Cache hashes in NTFS Alternate Data Streams (Windows only, speeds up re-hashes).',type:'check'},
+   {k:'hashLimitMb',l:'Hash limit (MB)',tip:'Only hash the first N MB of each file. Blank = full file.',ph:'',compact:true}
  ], s:'Hash' },
 
  { m:'sec-d', t:'🏷 Metadata', tip:'EXIF tags from JPEG/TIFF photos: dates, GPS, camera. Files without EXIF return no entries.', d:'EXIF only: PNG/video/audio usually have no EXIF. Empty result = no EXIF, not an error.', e:'/api/metadata', b:{paths:['']}, f:[
@@ -294,7 +297,8 @@ const SECTIONS = [
 
  { m:'sec-e', t:'🔄 Convert', tip:'Re-encodes files via FFmpeg/ImageMagick/Pandoc when installed.', d:'Specify target extension. Failures name the missing external tool.', e:'/api/convert', b:{files:[''],to:''}, f:[
    {k:'files',l:'Files (comma-separated)',tip:'Source files to convert.',ph:'D:/a.wav'},
-   {k:'to',l:'Target format',tip:'Extension without dot: mp3, png, pdf…',ph:'mp3',compact:true}
+   {k:'to',l:'Target format',tip:'Extension without dot: mp3, png, pdf…',ph:'mp3',compact:true},
+   {k:'quality',l:'Quality (1-100)',tip:'Output quality for lossy formats. Blank = tool default.',ph:'90',compact:true}
  ], s:'Convert' },
 
  // ── F · Protect & secure ──

@@ -209,7 +209,7 @@ app.get('/api/health', async (_req, res) => {
 // ── Scan ──
 app.post('/api/scan', async (req, res) => {
     try {
-        const { paths = [], exts, minSize, maxSize, exclude, recursive = true } = req.body;
+        const { paths = [], exts, minSize, maxSize, exclude, recursive = true, followSymlinks = false } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
         const args = ['scan', '--format=json', ...paths];
         if (exts) args.push(`--ext=${exts}`);
@@ -217,6 +217,7 @@ app.post('/api/scan', async (req, res) => {
         if (maxSize) args.push(`--max-size=${maxSize}`);
         if (exclude) exclude.forEach(p => args.push(`--exclude=${p}`));
         if (!recursive) args.push('--no-recursive');
+        if (followSymlinks) args.push('--follow-symlinks');
         const { stdout } = await runCli(args);
         res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}'));
     } catch (e) { cliError(res, e); }
@@ -225,7 +226,7 @@ app.post('/api/scan', async (req, res) => {
 // ── Duplicates ──
 app.post('/api/duplicates', async (req, res) => {
     try {
-        const { paths = [], mode = 'fast', threads = 1, exts, minSize, maxSize, exclude, recursive = true } = req.body;
+        const { paths = [], mode = 'fast', threads = 1, exts, minSize, maxSize, exclude, recursive = true, followSymlinks = false } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
         const args = ['duplicates', '--format=json', `--mode=${mode}`, `--threads=${threads}`, ...paths];
         if (exts) args.push(`--ext=${exts}`);
@@ -233,6 +234,7 @@ app.post('/api/duplicates', async (req, res) => {
         if (maxSize) args.push(`--max-size=${maxSize}`);
         if (exclude) exclude.forEach(p => args.push(`--exclude=${p}`));
         if (!recursive) args.push('--no-recursive');
+        if (followSymlinks) args.push('--follow-symlinks');
         const { stdout } = await runCli(args);
         res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}'));
     } catch (e) { cliError(res, e); }
@@ -252,10 +254,11 @@ app.post('/api/stats', async (req, res) => {
 // ── Hash ──
 app.post('/api/hash', async (req, res) => {
     try {
-        const { paths = [], threads = 1, useAdsCache = false } = req.body;
+        const { paths = [], threads = 1, useAdsCache = false, hashLimitMb = '' } = req.body;
         if (!paths.length) return res.status(400).json({ schema_version: 2, error: 'No paths provided', error_code: 'BAD_REQUEST', retryable: false });
         const args = ['hash', '--format=json', `--threads=${threads}`, ...paths];
         if (useAdsCache) args.push('--use-ads-cache');
+        if (hashLimitMb) args.push('--hash-limit-mb=' + hashLimitMb);
         const { stdout } = await runCli(args);
         res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}'));
     } catch (e) { cliError(res, e); }
@@ -638,7 +641,7 @@ app.post('/api/rename-batch', async (req, res) => {
 });
 app.post('/api/convert', async (req, res) => {
     try {
-        const { files = [], to = '' } = req.body;
+        const { files = [], to = '', quality = '' } = req.body;
         if (!files.length || !to) return res.status(400).json({ schema_version: 2, error: 'files and target format required', error_code: 'BAD_REQUEST', retryable: false });
         const { stdout } = await runCli(['convert', '--to=' + to, '--format=json', ...files]);
         try { res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2,"success":false}')); } catch { res.json({ schema_version: 2, raw: stdout }); }
