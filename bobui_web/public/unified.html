@@ -1517,7 +1517,7 @@
           e: "/api/clerk",
           b: {},
           f: [],
-          s: "Check status",
+          s: "Check status", extra: "clerk-daemon",
         },
 
         {
@@ -1553,7 +1553,7 @@
           get: true,
           b: null,
           f: [],
-          s: "Check status",
+          s: "Check status", extra: "watch-daemon",
         },
 
         {
@@ -1771,7 +1771,53 @@
           };
           form.appendChild(b2);
         }
-        if (sec.extra === "model-dl") {
+        if (sec.extra === "clerk-daemon") {
+    const b2 = document.createElement("button"); b2.className = "go"; b2.textContent = "▶ Start clerk";
+    b2.title = "Starts OmniClerk as a background daemon (auto-filing).";
+    b2.onclick = () => {
+      const v = collectVals(el, sec);
+      out.textContent = "Starting clerk daemon...";
+      fetch("/api/clerk/start", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ inbox: v.inbox || "inbox", archive: v.archive || "archive" }) })
+        .then(r => r.json())
+        .then(j => { out.textContent = JSON.stringify(j, null, 2); log("Clerk daemon: " + (j.note || j.error || "started")); })
+        .catch(e => { out.textContent = "ERROR: " + e.message; log("Clerk start failed: " + e.message, "e"); });
+    };
+    form.appendChild(b2);
+    const b3 = document.createElement("button"); b3.className = "go danger"; b3.textContent = "⏹ Stop clerk";
+    b3.title = "Stops the running OmniClerk daemon.";
+    b3.onclick = () => {
+      out.textContent = "Stopping clerk daemon...";
+      fetch("/api/clerk/stop", { method: "POST" })
+        .then(r => r.json())
+        .then(j => { out.textContent = JSON.stringify(j, null, 2); log("Clerk daemon: " + (j.note || j.error || "stopped")); })
+        .catch(e => { out.textContent = "ERROR: " + e.message; });
+    };
+    form.appendChild(b3);
+  }
+  if (sec.extra === "watch-daemon") {
+    const b2 = document.createElement("button"); b2.className = "go"; b2.textContent = "▶ Start watcher";
+    b2.title = "Starts the folder watcher as a background daemon.";
+    b2.onclick = () => {
+      const v = collectVals(el, sec);
+      out.textContent = "Starting watcher daemon...";
+      fetch("/api/watch/start", { method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({ paths: v.paths || ["."] }) })
+        .then(r => r.json())
+        .then(j => { out.textContent = JSON.stringify(j, null, 2); log("Watcher daemon: " + (j.note || j.error || "started")); })
+        .catch(e => { out.textContent = "ERROR: " + e.message; });
+    };
+    form.appendChild(b2);
+    const b3 = document.createElement("button"); b3.className = "go danger"; b3.textContent = "⏹ Stop watcher";
+    b3.title = "Stops the running watcher daemon.";
+    b3.onclick = () => {
+      out.textContent = "Stopping watcher daemon...";
+      fetch("/api/watch/stop", { method: "POST" })
+        .then(r => r.json())
+        .then(j => { out.textContent = JSON.stringify(j, null, 2); log("Watcher daemon: " + (j.note || j.error || "stopped")); })
+        .catch(e => { out.textContent = "ERROR: " + e.message; });
+    };
+    form.appendChild(b3);
+  }
+  if (sec.extra === "model-dl") {
     const b2 = document.createElement("button"); b2.className = "go ghost"; b2.textContent = "📥 Download model";
     b2.title = "Downloads the ResNet50 ONNX classifier model. Required for Classify to work.";
     b2.onclick = () => {
