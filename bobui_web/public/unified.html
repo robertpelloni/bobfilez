@@ -204,7 +204,9 @@ const SECTIONS = [
    {k:'threads',l:'Threads',tip:'Parallel hashing threads. 4-8 is a good range for SSDs.',ph:'4',compact:true},
    {k:'exts',l:'Extensions (optional)',tip:'Limit to these types.',ph:'.jpg,.png',compact:true},
    {k:'minSize',l:'Min size',tip:'Skip tiny files. Supports K/M/G.',ph:'1K',compact:true},
-   {k:'exclude',l:'Exclude globs',tip:'Skip matching paths.',ph:'node_modules',compact:true}
+   {k:'exclude',l:'Exclude globs',tip:'Skip matching paths.',ph:'node_modules',compact:true},
+   {k:'maxSize',l:'Max size',tip:'Skip files larger than this. Supports K/M/G.',ph:'2G',compact:true},
+   {k:'recursive',l:'Recursive',tip:'Uncheck to scan only top level.',type:'check',def:true}
  ], s:'Find duplicates' },
 
  { m:'sec-b', t:'🗑 Safe duplicate delete', tip:'Deletes only redundant copies, keeps one per group. Preview shows the keep plan.', d:'First runs duplicate detection on the folder, then previews deletion. The Keep strategy decides which copy survives.', e:'/api/delete-duplicates', b:{path:'',dryRun:true,keep:'oldest'}, f:[
