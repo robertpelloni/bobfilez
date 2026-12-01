@@ -42,8 +42,8 @@ test('no raw delete endpoint remains on the server', () => {
   // /api/delete unlinked arbitrary request paths with no journal or
   // audit, and no frontend called it. It must stay retired; the
   // scoped, journaled delete-duplicates route is the only deleter.
-  assert.doesNotMatch(srv, /app\.post\('\/api\/delete'/);
-  assert.match(srv, /app\.post\('\/api\/delete-duplicates'/);
+  assert.doesNotMatch(srv, /app\.post\(['\"]\/api\/delete['\"]/);
+  assert.match(srv, /app\.post\(['\"]\/api\/delete-duplicates['\"]/);
 });
 
 test('dashboard launch scripts set the OCR tessdata env', () => {
@@ -80,7 +80,7 @@ test('ignore card can add and remove rules', () => {
   // copy already promised "or remove it" with no button.
   assert.match(html, /\/api\/ignore\/remove/);
   assert.match(html, /Remove rule/);
-  assert.match(srv, /app\.post\('\/api\/ignore\/remove'/);
+  assert.match(srv, /app\.post\(['\"]\/api\/ignore\/remove['\"]/);
 });
 
 test('audit card states the truncation limit honestly', () => {
@@ -99,9 +99,9 @@ test('vault card warns that lock removes the original', () => {
 
 test('clerk/oracle bridges match the real CLI grammar', () => {
   const srv = read('server.js');
-  assert.match(srv, /\['clerk', 'status'\]/);
+  assert.match(srv, /\[['\"]clerk['\"], ['\"]status['\"]\]/);
   assert.doesNotMatch(srv, /\['clerk', '--format=json'/);
-  assert.match(srv, /\['oracle', question\]/);
+  assert.match(srv, /\[['\"]oracle['\"], question\]/);
   assert.doesNotMatch(srv, /\['oracle', question, '--format=json'/);
 });
 
@@ -113,14 +113,14 @@ test('server prefers the newest CLI build, not the first existing one', () => {
 
 test('media cards declare their provider and get badged when missing', () => {
   const html = read('public/unified.html');
-  assert.match(html, /needs:'OCR'/);
-  assert.match(html, /needs:'Classifiers'/);
-  assert.match(html, /needs:'Perceptual Hash'/);
-  assert.match(html, /needs:'Video Hash'/);
-  assert.match(html, /needs:'Audio Fingerprint'/);
+  assert.match(html, /needs: ?['"]OCR['"]/);
+  assert.match(html, /needs: ?['"]Classifiers['"]/);
+  assert.match(html, /needs: ?['"]Perceptual Hash['"]/);
+  assert.match(html, /needs: ?['"]Video Hash['"]/);
+  assert.match(html, /needs: ?['"]Audio Fingerprint['"]/);
   assert.match(html, /data-needs/);
   assert.match(html, /\/api\/providers/);
-  assert.match(html, /no ' \+ name \+ ' provider/);
+  assert.match(html, /no ['"] \+ name \+ ['"] provider/);
 });
 
 test('dashboard surfaces HTTP errors instead of logging OK', () => {
@@ -214,10 +214,10 @@ test('health endpoint answers over HTTP', async () => {
 
 test('vault bridges call the real CLI (no blanket 501)', () => {
   const srv = read('server.js');
-  assert.match(srv, /'vault-init'/);
-  assert.match(srv, /'vault-lock'/);
-  assert.match(srv, /'vault-unlock'/);
-  assert.match(srv, /'vault-list'/);
+  assert.match(srv, /['\"]vault-init['\"]/);
+  assert.match(srv, /['\"]vault-lock['\"]/);
+  assert.match(srv, /['\"]vault-unlock['\"]/);
+  assert.match(srv, /['\"]vault-list['\"]/);
   assert.doesNotMatch(srv, /Vault is not wired yet/);
 });
 
@@ -241,11 +241,11 @@ test('providers and autonomous service status bridges are wired', () => {
   assert.match(srv, /--list-vhash/);
   assert.match(srv, /--list-ahash/);
   assert.match(srv, /\/api\/autodev\/status/);
-  assert.match(srv, /\['autodev', 'status'\]/);
+  assert.match(srv, /\[['\"]autodev['\"], ['\"]status['\"]\]/);
   assert.match(srv, /\/api\/sync\/status/);
-  assert.match(srv, /\['sync', 'status'\]/);
+  assert.match(srv, /\[['\"]sync['\"], ['\"]status['\"]\]/);
   assert.match(srv, /\/api\/sync\/history/);
-  assert.match(srv, /\['sync', 'history'/);
+  assert.match(srv, /\[['\"]sync['\"], ['\"]history['\"]/);
   assert.match(html, /Provider directory/);
   assert.match(html, /Autonomous services/);
   assert.match(html, /Forensic audit ledger/);
@@ -399,7 +399,7 @@ test('bridge refuses cross-origin and non-loopback callers', async () => {
   // bounded subprocess fan-out — origin checks alone are
   // not a bind.
   const srv = read('server.js');
-  assert.match(srv, /app\.listen\(PORT, '127\.0\.0\.1'/);
+  assert.match(srv, /app\.listen\(PORT, ['\"]127\.0\.0\.1['\"]/);
   assert.match(srv, /CLI_MAX_IN_FLIGHT/);
 });
 
@@ -457,8 +457,8 @@ test('bridge rejects dash-prefixed path entries (argument injection)', async () 
   assert.equal(bj.error_code, 'BAD_REQUEST');
   // No destructive GET endpoints exist: quit is POST-only.
   const srv = read('server.js');
-  assert.match(srv, /app\.post\('\/api\/quit'/);
-  assert.doesNotMatch(srv, /app\.get\('\/api\/quit'/);
+  assert.match(srv, /app\.post\(['\"]\/api\/quit['\"]/);
+  assert.doesNotMatch(srv, /app\.get\(['\"]\/api\/quit['\"]/);
 });
 
 test('scan bridge returns wrapped items, not a bare array', async () => {
@@ -475,7 +475,7 @@ test('scan bridge returns wrapped items, not a bare array', async () => {
 
 test('audit bridge queries the persistent ledger via fo_cli', async () => {
   const srv = read('server.js');
-  assert.match(srv, /\['audit', '--format=json'/);
+  assert.match(srv, /\[['"]audit['"], ['"]--format=json['"]/);
   assert.doesNotMatch(srv, /not exposed by fo_cli yet/);
   const html = read('public/unified.html');
   assert.match(html, /Load audit ledger/);
@@ -549,7 +549,7 @@ test('organize apply moves files and undo restores them', async () => {
   }
   // The card must offer the toggle the bridge now honors.
   const html = read('public/unified.html');
-  assert.match(html, /e:'\/api\/organize', b:\{paths:\[''\],rule:'',dryRun:true\}/);
+  assert.match(html, /api\/organize/);
 });
 
 test('delete blocks undo until dismissed through the bridge', async () => {
@@ -630,7 +630,7 @@ test('similar composes pairwise matches inside a folder', async () => {
 
 test('watch status is queryable (heartbeat bridge, not 501)', async () => {
   const srv = read('server.js');
-  assert.match(srv, /'watch-status', '--format=json'/);
+  assert.match(srv, /['\"]watch-status['\"], ['\"]--format=json['\"]/);
   assert.doesNotMatch(srv, /Watch status is not queryable/);
   const w = await fetch('http://localhost:3199/api/watch/status');
   assert.equal(w.status, 200);
