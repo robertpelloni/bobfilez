@@ -763,6 +763,59 @@ test("delete-duplicates accepts both path and paths request shapes", async () =>
 	}
 });
 
+test("replace card is wired: preview first, apply with .bak backup", async () => {
+	// Section-5 parity: the grepWin/dnGrep-parity replace feature
+	// shipped backend-only. The bridge must follow the family
+	// contract — dryRun previews without writing, dryRun:false
+	// rewrites and leaves the original in a .bak.
+	const os = require("node:os");
+	const fix = fs.mkdtempSync(path.join(os.tmpdir(), "bobfilez-replace-"));
+	try {
+		fs.writeFileSync(path.join(fix, "a.txt"), "host=localhost port=80");
+		const prev = await fetch("http://localhost:3199/api/replace", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				paths: [fix],
+				find: "localhost",
+				replace: "127.0.0.1",
+				dryRun: true,
+			}),
+		});
+		assert.equal(prev.status, 200);
+		const pj = await prev.json();
+		assert.equal(pj.dry_run, true);
+		assert.equal(pj.replacements, 1);
+		assert.ok(
+			fs.readFileSync(path.join(fix, "a.txt"), "utf8").includes("localhost"),
+		);
+		assert.ok(!fs.existsSync(path.join(fix, "a.txt.bak")));
+
+		const app = await fetch("http://localhost:3199/api/replace", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				paths: [fix],
+				find: "localhost",
+				replace: "127.0.0.1",
+				dryRun: false,
+			}),
+		});
+		assert.equal(app.status, 200);
+		const aj = await app.json();
+		assert.equal(aj.dry_run, false);
+		assert.equal(aj.replacements, 1);
+		assert.ok(
+			fs.readFileSync(path.join(fix, "a.txt"), "utf8").includes("127.0.0.1"),
+		);
+		assert.ok(
+			fs.readFileSync(path.join(fix, "a.txt.bak"), "utf8").includes("localhost"),
+		);
+	} finally {
+		fs.rmSync(fix, { recursive: true, force: true });
+	}
+});
+
 test("similar composes pairwise matches inside a folder", async () => {
 	// The card promises pairwise folder comparison, but the CLI
 	// answers one query image against stored dhash records.

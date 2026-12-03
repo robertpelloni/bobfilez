@@ -1,5 +1,25 @@
 # Changelog
 
+## [6.5.149] - 2026-12-01 — Content Replace Wired End-to-End (CLI → Bridge → Card)
+
+Closes the Section-5 parity gap: the v6.5.148 find & replace engine shipped backend-only with zero user-facing surface.
+
+### Added
+
+- **`fo_cli replace` command** (CLI-first, per project preference): content find & replace with `--find`/`--replace`, `--regex`, `--case-sensitive`, `--whole-word`, `--first-only`, `--ext` scoping. Follows the safety contract exactly: preview by default, `--apply` writes, and every applied change leaves a `.bak` with the original bytes (the undo story for content edits). Candidate files located with the same match semantics the replacement uses, so preview counts can never disagree with what apply does.
+- **`/api/replace` bridge**: dry-run-first like the rest of the mutating family; `dryRun: false` applies.
+- **Dashboard card "Replace in files"** (Group C): full field surface — find/replace text, regex, case-sensitive, whole-word, first-only toggles, Preview-only checkbox (checked by default), with tooltips explaining the `.bak` safety story.
+- Wiring + CLI integration tests: 43/43 wiring (was 42), 202/202 ctest (was 200).
+
+### Fixed
+
+- **server.js lint pass**: nested ternaries in the error mapper flattened to an explicit if/else ladder (each branch now named and commented); `forEach` callbacks that returned values rewritten as `for...of`; all string concatenations converted to template literals (zero remain).
+- `replace` added to the missing-root conformance matrix (`HelpCoversEveryPathCommand` keeps the path-command set from going stale).
+
+### Validation
+
+- 202/202 ctest + 43/43 wiring, live-verified over HTTP on the running dashboard: preview reports exactly the right files/hits, apply rewrites and backs up, `.bak` restores byte-exact.
+
 ## [6.5.148] - 2026-12-01 — SearchEngine Honesty: Hollow Declarations Implemented + Lost Tests Restored
 
 Gap analysis found the SearchEngine public header promising more than the binary delivered — several "declared but never implemented" surfaces. All made real:

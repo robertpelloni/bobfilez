@@ -273,6 +273,7 @@ static void print_usage() {
               << "  ignore       Manage ignore rules (add, remove, list)\n"
               << "  convert      Convert files between formats (via FFmpeg/ImageMagick/Pandoc)\n"
               << "  search       Search files by name, content, or AI (semantic search)\n"
+              << "  replace      Replace text inside file contents (preview by default; --apply to write)\n"
               << "  rename-batch Batch rename files using rule chains (preview by default; --apply to rename)\n"
               << "  watch        Real-time directory watcher (Shadow Sorter)\n"
               << "  watch-status Show watcher status (non-blocking, reads heartbeat)\n"
@@ -665,6 +666,8 @@ int main(int argc, char** argv) {
         } else if (a == "--content" || a == "--regex" || a == "--wildcard"
                    || a == "--case-sensitive" || a == "--whole-word" || a == "--invert") {
             // Parsed by the search command handler below; accept silently here.
+        } else if (a == "--first-only") {
+            // Parsed by the replace command handler below; accept silently here.
         } else if (a.rfind("--max-results=", 0) == 0) {
             // Parsed by the search command handler below; accept silently here.
         } else if (a.rfind("--find=", 0) == 0 || a.rfind("--replace=", 0) == 0 || a == "--regex") {
@@ -804,7 +807,7 @@ int main(int argc, char** argv) {
                 "scan", "duplicates", "hash", "metadata", "ocr", "similar",
                 "vhash", "afingerprint", "classify", "organize",
                 "delete-duplicates", "rename", "stats", "export", "convert",
-                "rename-batch", "watch", "scrub", "lint",
+                "rename-batch", "watch", "scrub", "lint", "replace",
             };
             bool path_command = std::find(std::begin(kPathCommands), std::end(kPathCommands),
                                           command) != std::end(kPathCommands);
@@ -2971,6 +2974,118 @@ int main(int argc, char** argv) {
             }
             if (verbose) std::cerr << "\n" << results.size() << " file(s) found\n";
             else std::cerr << "\n" << results.size() << " file(s) found\n";
+
+        } else if (command == "replace") {
+            // ─── Content Find & Replace (grepWin / dnGrep parity) ────────────
+            // Usage: fo_cli replace <path...> --find=<str> --replace=<str>
+            //        [--regex] [--case-sensitive] [--whole-word] [--first-only]
+            //        [--ext=<.txt,.log>] [--format=json] [--apply]
+            //
+            // Safety contract (same family as organize/rename/delete):
+            // PREVIEW by default — --apply rewrites contents. Backups
+            // (.bak) are ALWAYS taken before a real replacement so the
+            // change is reversible by hand even without the journal.
+            std::string find_pat, replace_with;
+            bool replace_regex = false;
+            bool replace_case = false;
+            bool replace_word = false;
+            bool replace_first_only = false;
+            for (const auto& a : args) {
+                if (a.rfind("--find=", 0) == 0) find_pat = a.substr(7);
+                else if (a.rfind("--replace=", 0) == 0) replace_with = a.substr(10);
+                else if (a == "--regex") replace_regex = true;
+                else if (a == "--case-sensitive") replace_case = true;
+                else if (a == "--whole-word") replace_word = true;
+                else if (a == "--first-only") replace_first_only = true;
+            }
+            if (find_pat.empty()) {
+                std::cerr << "Error: --find=<str> is required for replace command.\n";
+                return 1;
+            }
+            const bool applied = apply && !dry_run;
+
+            // Locate candidate files with the SAME match semantics
+            // the replacement will use, so the preview's file list
+            // and counts can never disagree with what --apply does.
+            fo::core::SearchOptions sopts;
+            for (const auto& r : roots) sopts.search_roots.emplace_back(r);
+            sopts.recursive = !no_recursive;
+            sopts.query = ""; // filenames: match all; content drives the filter
+            sopts.search_content = true;
+            sopts.content_query = find_pat;
+            sopts.content_match_mode = replace_regex
+                ? fo::core::SearchOptions::MatchMode::Regex
+                : fo::core::SearchOptions::MatchMode::Literal;
+            sopts.content_case_sensitive = replace_case;
+            sopts.content_whole_word = replace_word;
+            if (!exts.empty()) {
+                for (const auto& e : exts) {
+                    std::string clean = e;
+                    if (!clean.empty() && clean[0] == '.') clean = clean.substr(1);
+                    sopts.include_extensions.push_back(clean);
+                }
+            }
+
+            fo::core::SearchEngine search_engine;
+            const auto files = search_engine.search(sopts);
+
+            fo::core::ReplaceOptions ro;
+            ro.find_pattern = find_pat;
+            ro.replace_with = replace_with;
+            ro.match_mode = sopts.content_match_mode;
+            ro.case_sensitive = replace_case;
+            ro.whole_word = replace_word;
+            ro.replace_all_in_file = !replace_first_only;
+            ro.backup_files = true; // reversible by construction
+            ro.dry_run = !applied;
+
+            const auto results = search_engine.replace_in_files(files, ro);
+
+            int total_replacements = 0;
+            int failures = 0;
+            for (const auto& r : results) {
+                total_replacements += r.replacements_made;
+                if (!r.success) ++failures;
+            }
+
+            if (format == "json") {
+                std::cout << "{\"schema_version\": 2, \"dry_run\": "
+                          << (applied ? "false" : "true")
+                          << ", \"find\": \"" << fo::core::Exporter::json_escape(find_pat) << "\""
+                          << ", \"replace\": \"" << fo::core::Exporter::json_escape(replace_with) << "\""
+                          << ", \"files\": " << results.size()
+                          << ", \"replacements\": " << total_replacements
+                          << ", \"failed\": " << failures
+                          << ", \"results\": [\n";
+                for (size_t i = 0; i < results.size(); ++i) {
+                    const auto& r = results[i];
+                    std::cout << "    {\"path\": \"" << fo::core::Exporter::json_escape(r.path.string())
+                              << "\", \"replacements\": " << r.replacements_made
+                              << ", \"success\": " << (r.success ? "true" : "false")
+                              << ", \"backup\": \"" << fo::core::Exporter::json_escape(r.backup_path.string()) << "\"";
+                    if (!r.error.empty()) {
+                        std::cout << ", \"error\": \"" << fo::core::Exporter::json_escape(r.error) << "\"";
+                    }
+                    std::cout << "}" << (i + 1 < results.size() ? "," : "") << "\n";
+                }
+                std::cout << "  ]\n}\n";
+            } else {
+                std::cout << (applied ? "Replacing" : "Previewing replacement of")
+                          << " \"" << find_pat << "\" -> \"" << replace_with << "\""
+                          << " in " << results.size() << " file(s)\n";
+                for (const auto& r : results) {
+                    std::cout << "  " << r.path.string() << ": " << r.replacements_made
+                              << " replacement(s)";
+                    if (applied && !r.backup_path.empty()) {
+                        std::cout << " (backup: " << r.backup_path.string() << ")";
+                    }
+                    if (!r.success) std::cout << " [FAILED: " << r.error << "]";
+                    std::cout << "\n";
+                }
+                std::cout << total_replacements << " replacement(s) "
+                          << (applied ? "made" : "would be made (preview; pass --apply to write)") << "\n";
+            }
+            if (failures > 0) return 1;
 
         } else if (command == "rename-batch") {
             // ─── Batch Rename Command ────────────────────────────────────────

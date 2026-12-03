@@ -128,20 +128,20 @@ function cliError(res, e) {
 			retryable: true,
 		});
 	}
-	const status = e.timedOut
-		? 504
-		: e.cliCode === 2
-			? 400
-			: e.cliCode === 1
-				? 422
-				: 500;
-	const code = e.timedOut
-		? "TIMEOUT"
-		: e.cliCode === 2
-			? "USAGE"
-			: e.cliCode === 1
-				? "FAILED"
-				: "INTERNAL";
+	// Map CLI exit semantics to HTTP: 2 = usage error, 1 = command
+	// failed after valid usage; a timeout outranks both.
+	let status = 500;
+	let code = "INTERNAL";
+	if (e.timedOut) {
+		status = 504;
+		code = "TIMEOUT";
+	} else if (e.cliCode === 2) {
+		status = 400;
+		code = "USAGE";
+	} else if (e.cliCode === 1) {
+		status = 422;
+		code = "FAILED";
+	}
 	const body = {
 		schema_version: 2,
 		error: e.message,
@@ -302,7 +302,9 @@ app.post("/api/scan", async (req, res) => {
 		if (exts) args.push(`--ext=${exts}`);
 		if (minSize) args.push(`--min-size=${minSize}`);
 		if (maxSize) args.push(`--max-size=${maxSize}`);
-		if (exclude) exclude.forEach((p) => args.push(`--exclude=${p}`));
+		if (exclude) {
+			for (const p of exclude) args.push(`--exclude=${p}`);
+		}
 		if (!recursive) args.push("--no-recursive");
 		if (followSymlinks) args.push("--follow-symlinks");
 		const { stdout } = await runCli(args);
@@ -345,7 +347,9 @@ app.post("/api/duplicates", async (req, res) => {
 		if (exts) args.push(`--ext=${exts}`);
 		if (minSize) args.push(`--min-size=${minSize}`);
 		if (maxSize) args.push(`--max-size=${maxSize}`);
-		if (exclude) exclude.forEach((p) => args.push(`--exclude=${p}`));
+		if (exclude) {
+			for (const p of exclude) args.push(`--exclude=${p}`);
+		}
 		if (!recursive) args.push("--no-recursive");
 		if (followSymlinks) args.push("--follow-symlinks");
 		const { stdout } = await runCli(args);
@@ -394,7 +398,7 @@ app.post("/api/hash", async (req, res) => {
 			});
 		const args = ["hash", "--format=json", `--threads=${threads}`, ...paths];
 		if (useAdsCache) args.push("--use-ads-cache");
-		if (hashLimitMb) args.push("--hash-limit-mb=" + hashLimitMb);
+		if (hashLimitMb) args.push(`--hash-limit-mb=${hashLimitMb}`);
 		const { stdout } = await runCli(args);
 		res.json(
 			JSON.parse(extractJson(stdout) || '{"schema_version":2,"items":[]}'),
@@ -725,8 +729,8 @@ app.post("/api/organize", async (req, res) => {
 		for (const p of paths) {
 			const args = [
 				"organize",
-				"--rule=" + rule,
-				"--dest=" + p,
+				`--rule=${rule}`,
+				`--dest=${p}`,
 				"--format=json",
 				p,
 			];
@@ -992,7 +996,7 @@ app.post("/api/similar", async (req, res) => {
 				if (!m.path || m.path === file || !inSet.has(m.path)) continue;
 				const a = file < m.path ? file : m.path;
 				const b = file < m.path ? m.path : file;
-				const key = a + "\n" + b;
+				const key = `${a}\n${b}`;
 				if (!pairKeys.has(key)) {
 					pairKeys.add(key);
 					pairs.push({ a, b });
@@ -1084,13 +1088,63 @@ app.post("/api/rename", async (req, res) => {
 				error_code: "BAD_REQUEST",
 				retryable: false,
 			});
-		const args = ["rename", "--pattern=" + pattern, "--format=json", ...paths];
+		const args = ["rename", `--pattern=${pattern}`, "--format=json", ...paths];
 		if (dryRun) args.push("--dry-run");
 		else args.push("--apply");
 		const { stdout } = await runCli(args);
 		try {
 			res.json(
 				JSON.parse(extractJson(stdout) || '{"schema_version":2,"moves":[]}'),
+			);
+		} catch {
+			res.json({ schema_version: 2, raw: stdout });
+		}
+	} catch (e) {
+		cliError(res, e);
+	}
+});
+// ── Content find & replace (grepWin/dnGrep parity) ──
+// Preview-first like the rest of the mutating family: dryRun:false
+// applies, and the CLI always writes .bak backups first so applied
+// changes stay reversible.
+app.post("/api/replace", async (req, res) => {
+	try {
+		const {
+			paths = [],
+			find = "",
+			replace = "",
+			regex = false,
+			caseSensitive = false,
+			wholeWord = false,
+			firstOnly = false,
+			dryRun = true,
+		} = req.body;
+		if (!paths.length || !find)
+			return res.status(400).json({
+				schema_version: 2,
+				error: "paths and find required",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
+		const args = [
+			"replace",
+			`--find=${find}`,
+			`--replace=${replace}`,
+			"--format=json",
+		];
+		if (regex) args.push("--regex");
+		if (caseSensitive) args.push("--case-sensitive");
+		if (wholeWord) args.push("--whole-word");
+		if (firstOnly) args.push("--first-only");
+		if (dryRun) args.push("--dry-run");
+		else args.push("--apply");
+		args.push(...paths);
+		const { stdout } = await runCli(args);
+		try {
+			res.json(
+				JSON.parse(
+					extractJson(stdout) || '{"schema_version":2,"results":[]}',
+				),
 			);
 		} catch {
 			res.json({ schema_version: 2, raw: stdout });
@@ -1154,8 +1208,8 @@ app.post("/api/convert", async (req, res) => {
 				error_code: "BAD_REQUEST",
 				retryable: false,
 			});
-		const args = ["convert", "--to=" + to, "--format=json"];
-		if (quality) args.push("--quality=" + quality);
+		const args = ["convert", `--to=${to}`, "--format=json"];
+		if (quality) args.push(`--quality=${quality}`);
 		args.push(...files);
 		const { stdout } = await runCli(args);
 		try {
@@ -1447,7 +1501,7 @@ app.post("/api/model/download", async (req, res) => {
 				.status(400)
 				.json({
 					schema_version: 2,
-					error: "Unknown model: " + model,
+					error: `Unknown model: ${model}`,
 					error_code: "BAD_REQUEST",
 					retryable: false,
 				});
@@ -1458,7 +1512,7 @@ app.post("/api/model/download", async (req, res) => {
 			return res.json({
 				schema_version: 2,
 				success: true,
-				note: "Model already exists at " + destPath,
+				note: `Model already exists at ${destPath}`,
 				dest: destPath,
 			});
 		}
@@ -1466,7 +1520,7 @@ app.post("/api/model/download", async (req, res) => {
 		res.json({
 			schema_version: 2,
 			success: true,
-			note: "Downloading " + m.desc + " to " + destPath + "...",
+			note: `Downloading ${m.desc} to ${destPath}...`,
 			dest: destPath,
 			url: m.url,
 		});

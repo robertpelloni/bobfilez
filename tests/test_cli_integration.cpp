@@ -389,6 +389,7 @@ static const std::string kMissingRootCmds[] = {
     "classify", "ocr", "similar", "vhash", "afingerprint",
     "delete-duplicates", "rename --pattern={name}_x",
     "rename-batch --find=a --replace=b", "scrub",
+    "replace --find=a --replace=b",
     "search needle", "convert --to=mp4",
 };
 
@@ -2816,6 +2817,71 @@ TEST_F(CliFixture, UndoDoesNotOverwriteRecreatedSource) {
     EXPECT_EQ(ss.str(), "recreated-externally") << undo.out;
     // The moved original is still at its destination, not lost.
     EXPECT_TRUE(std::filesystem::exists(dir / "txt" / "photo")) << undo.out;
+}
+
+TEST_F(CliFixture, ReplacePreviewsByDefaultAndAppliesWithBackup) {
+    // Content find & replace follows the safety contract: preview
+    // by default, --apply writes, and every applied change leaves a
+    // .bak with the exact original bytes (the undo story for
+    // content edits — the journal only covers move/rename/delete).
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "alpha needle beta"; }
+    { std::ofstream(inbox / "b.txt") << "no hit here"; }
+
+    // Preview: counts reported, nothing written.
+    auto prev = run_cli("replace --find=needle --replace=thread --format=json --db=" +
+                            (dir / "t.db").string() + " \"" + inbox.string() + "\"",
+                        dir);
+    ASSERT_EQ(prev.code, 0) << prev.out;
+    EXPECT_NE(prev.out.find("\"dry_run\": true"), std::string::npos) << prev.out;
+    EXPECT_NE(prev.out.find("\"replacements\": 1"), std::string::npos) << prev.out;
+    {
+        std::ifstream in(inbox / "a.txt");
+        std::stringstream ss;
+        ss << in.rdbuf();
+        EXPECT_EQ(ss.str(), "alpha needle beta") << prev.out;
+    }
+    EXPECT_FALSE(std::filesystem::exists(inbox / "a.txt.bak")) << prev.out;
+
+    // Apply: content changed, backup holds the original.
+    auto app = run_cli("replace --apply --find=needle --replace=thread --format=json --db=" +
+                           (dir / "t.db").string() + " \"" + inbox.string() + "\"",
+                       dir);
+    ASSERT_EQ(app.code, 0) << app.out;
+    EXPECT_NE(app.out.find("\"dry_run\": false"), std::string::npos) << app.out;
+    {
+        std::ifstream in(inbox / "a.txt");
+        std::stringstream ss;
+        ss << in.rdbuf();
+        EXPECT_EQ(ss.str(), "alpha thread beta") << app.out;
+    }
+    {
+        std::ifstream in(inbox / "a.txt.bak");
+        std::stringstream ss;
+        ss << in.rdbuf();
+        EXPECT_EQ(ss.str(), "alpha needle beta") << app.out;
+    }
+}
+
+TEST_F(CliFixture, ReplaceRegexAndFirstOnly) {
+    // --regex uses regex replacement; --first-only replaces only
+    // the first occurrence per file.
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "x1 x2 x3"; }
+
+    auto first = run_cli("replace --apply --regex --first-only --find=x. --replace=Y --format=json --db=" +
+                             (dir / "t.db").string() + " \"" + inbox.string() + "\"",
+                         dir);
+    ASSERT_EQ(first.code, 0) << first.out;
+    EXPECT_NE(first.out.find("\"replacements\": 1"), std::string::npos) << first.out;
+    {
+        std::ifstream in(inbox / "a.txt");
+        std::stringstream ss;
+        ss << in.rdbuf();
+        EXPECT_EQ(ss.str(), "Y x2 x3") << first.out;
+    }
 }
 
 TEST_F(CliFixture, DeleteDuplicatesScopedToGivenRoot) {
