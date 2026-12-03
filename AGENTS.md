@@ -127,7 +127,7 @@ on paper** (standard toolchain; the plausible path if native is ever truly neede
 never as an active lane. Do not relitigate this decision.
 
 **Scope — 30-day feature freeze (unanimous).** Focus: core engine + CLI/web parity +
-release reliability. The Omni* suite (OmniCrypt/Vision/Audio/Cluster/TimeMachine/…)
+release reliability. The Omni*suite (OmniCrypt/Vision/Audio/Cluster/TimeMachine/…)
 is **frozen full stop** — separate products pretending to be features. No new Omni*
 scaffolding, no new native GUI frameworks, no new submodules, no big rewrites while
 integrations are unfinished. New features only by completing/integrating/improving
@@ -319,6 +319,35 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-01 (Session 47)
+
+**Author:** Claude
+
+**Scope:** v6.5.147 Multi-Model Consensus Execution: Honesty Pass + GUI Archival + Safety Standard
+
+**Delivered:**
+
+- ✅ Ran 3-leg model consensus (muse.ai bobfilez sidechat + Gemini + ChatGPT via Edge CDP 9222); all three unanimous: "the engine is real, the empire is not — make the engine undeniable, make the docs honest." Artifacts in `scripts/archive/consensus-*-2026-12-01`.
+- ✅ Docs honesty pass: AGENTS.md Product Verdict + subsystem maturity matrix (SHIPPED/PARTIAL/SCAFFOLD/ARCHIVED); README matched to reality.
+- ✅ GUI lanes archived to `archive/gui-lanes-2026-12-01/` (BobUI/JUCE/BTK/BobGUI demos + probe scripts); Qt6 frozen on paper; CMake unwired; web dashboard is the primary UI.
+- ✅ **Safety standard (release-qualification catch)**: `organize`/`rename`/`rename-batch`/`delete-duplicates` are preview by default; `--apply` acts; `--dry-run` always wins. Qualification run discovered `organize` silently moved files into the CWD — fixed and pinned by `MutatingCommandsPreviewByDefault`.
+- ✅ `delete-duplicates` never hard-deletes: quarantines into `to-delete/` (no-replace moves, collision-safe, cross-volume verified); quarantine invisible to all scanners; `DeleteDuplicatesNeverHardDeletes` + `QuarantineFolderIsInvisibleToScans` prove it.
+- ✅ Web bridge honesty: `--apply` passed on `dryRun:false` for organize/rename/rename-batch; convert `quality` param finally forwarded (was silently dropped).
+- ✅ C API export (json/csv/html) test coverage — last untested C API family; `collect_files` now rejects missing roots at all 11 call sites (was returning plausible empty success).
+- ✅ `vault_list` de-handrolled (shared `duplicate_c_string`, kills C4996); `.clangd` config ends the recurring include-resolution false error.
+- ✅ Fixed broken if-chain in `react/app.js` (duplicate `delete-dupes` branch made Search unreachable) + template-literal pass; 105 legacy `### Version` CHANGELOG headings disambiguated (MD024).
+- ✅ Junk purge: ~15k-file `temp_btk_probe` + stray root files preserved in `scripts/archive/junk-2026-12-01/`; restored accidentally deleted LICENSE.txt (root + archive copy).
+- ✅ Validation: **165/165 ctest + 41/41 wiring**, 0 warnings /W4 MSVC. Commits: `d06b4fea2`, `86e6455ac`, `9df56f24c` (approx).
+
+**Known issues / next steps:**
+
+1. pi-lens `no-confused-move-forward` flags 10 `std::move` sites in `fo_cli.cpp` — false positives (rule's `confused_move_forward` post-filter is unimplemented in the pi-lens runner; file has zero forwarding references). Not "fixed" by degrading moves to copies.
+2. Deferred per consensus: C export surface beyond current three, local-LLM Oracle deepening.
+3. Submodule pointer churn stays uncommitted (consensus convention).
+4. `build-msvc/compile_commands.json` is generated; the root copy is a symlink-ish convenience for clangd.
 
 ---
 
