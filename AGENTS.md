@@ -340,7 +340,7 @@ Update this section when finishing a session:
 - ✅ `vault_list` de-handrolled (shared `duplicate_c_string`, kills C4996); `.clangd` config ends the recurring include-resolution false error.
 - ✅ Fixed broken if-chain in `react/app.js` (duplicate `delete-dupes` branch made Search unreachable) + template-literal pass; 105 legacy `### Version` CHANGELOG headings disambiguated (MD024).
 - ✅ Junk purge: ~15k-file `temp_btk_probe` + stray root files preserved in `scripts/archive/junk-2026-12-01/`; restored accidentally deleted LICENSE.txt (root + archive copy).
-- ✅ Validation: **165/165 ctest + 41/41 wiring**, 0 warnings /W4 MSVC. Commits: `d06b4fea2`, `86e6455ac`, `9df56f24c` (approx).
+- ✅ Validation: **165/165 ctest + 41/41 wiring**, 0 warnings /W4 MSVC. Commits: `d06b4fea2`, `86e6455ac`, `759baa969`.
 
 **Known issues / next steps:**
 

@@ -30,7 +30,7 @@
 - **Junk purge**: ~15k-file temp_btk_probe + stray root files preserved
   in `scripts/archive/junk-2026-12-01/`; LICENSE.txt restored.
 - **Validation**: 165/165 ctest + 41/41 wiring, 0 warnings /W4 MSVC.
-  Commits: `d06b4fea2`, `86e6455ac`, C API export commit.
+  Commits: `d06b4fea2`, `86e6455ac`, `759baa969`.
 
 ## Still open
 
