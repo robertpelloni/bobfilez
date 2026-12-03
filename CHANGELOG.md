@@ -1,5 +1,23 @@
 # Changelog
 
+## [6.5.148] - 2026-12-01 — SearchEngine Honesty: Hollow Declarations Implemented + Lost Tests Restored
+
+Gap analysis found the SearchEngine public header promising more than the binary delivered — several "declared but never implemented" surfaces. All made real:
+
+### Fixed
+
+- **Find & replace implemented** (`replace_in_files` / `undo_replace`): the grepWin/dnGrep-parity feature was a hollow declaration — any consumer got link errors. Now: literal/regex/whole-word replacement with case control, first-only or all-in-file, `.bak` backups taken *before* modifying, dry-run that writes nothing, and undo that restores the exact original bytes (keeping the backup on failure so retries work).
+- **Exclusion & depth filters implemented**: `exclude_patterns`, `exclude_dirs`, `exclude_extensions`, `include_dirs`, `max_depth`, `follow_symlinks`, and `attr_filter` were all silent no-ops despite the header promising "all filter capabilities of Everything, AgentRansack, grepWin, and dnGrep combined". All wired through one `should_ignore` chokepoint plus depth-tracked BFS; `exclude_dirs` prunes whole subtrees.
+
+### Restored
+
+- **`tests/test_search_engine.cpp`** (21 tests): the "15 comprehensive SearchEngine tests" claimed since Session 45 (v6.0.73) were lost in the June alpha-era tree wipe (`18ee9c193`) and never returned in the v6.5.10 test-tree recreation. Re-covers match modes, filters, content search, and the replace round trip.
+- **`tests/test_vault_manager.cpp`** (14 tests): tracked but never compiled (not in the CMake source list) because it referenced a dead `force_register_vault_manager` symbol. Retargeted to the real `register_vault_manager()` and wired into the build behind `FO_HAVE_OPENSSL`.
+
+### Validation
+
+- 200/200 ctest (was 165) + 42/42 wiring, 0 new warnings.
+
 ## [6.5.147] - 2026-12-01 — Consensus Execution: Honesty Pass + GUI Archival + Dedupe Safety
 
 Consensus from three independent model legs (muse.ai bobfilez sidechat + Gemini + ChatGPT via Edge CDP): "the engine is real, the empire is not — make the engine undeniable, make the docs honest." All three legs unanimous.
