@@ -1,22 +1,53 @@
 # Changelog
 
+## [6.5.147] - 2026-12-01 — Consensus Execution: Honesty Pass + GUI Archival + Dedupe Safety
+
+Consensus from three independent model legs (muse.ai bobfilez sidechat + Gemini + ChatGPT via Edge CDP): "the engine is real, the empire is not — make the engine undeniable, make the docs honest." All three legs unanimous.
+
+### Changed
+
+- **Preview-by-default safety standard**: `organize`, `rename`, and `rename-batch` now require `--apply` to act, matching `delete-duplicates`. Caught during release qualification: `organize` without flags *moved files into the process CWD* while the operator expected a preview. All four mutating commands now share one contract: default is preview, `--apply` acts, `--dry-run` always wins.
+- **Web bridge honesty**: the dashboard bridges now pass `--apply` on `dryRun: false` for organize/rename/rename-batch (previously they relied on the CLI acting by default). The convert bridge now forwards the `quality` parameter the UI sends and the CLI accepts but the bridge silently dropped.
+- **Docs honesty pass**: AGENTS.md now carries a Product Verdict and a subsystem maturity matrix (SHIPPED / PARTIAL / SCAFFOLD / ARCHIVED). README.md updated to match actual build/test state. No more cosplaying shipped status.
+- **GUI lanes archived**: BobUI/JUCE/BTK/BobGUI demo lanes and probe scripts moved to `archive/gui-lanes-2026-12-01/`. Qt6 frozen on paper. CMake unwired. The web dashboard is the primary UI.
+- **`delete-duplicates` safety pass**: preview by default (`--apply` required to act); never hard-deletes — quarantines into a `to-delete/` folder via no-replace moves with collision-safe naming and cross-volume verified copies. Quarantine folder is invisible to all scanners so trash can never re-form duplicate groups, and quarantined files are excluded from keeper selection.
+- **Web UI fixed**: broken if-chain in the React app (duplicate `delete-dupes` branch made the Search tab unreachable) repaired; string concatenations converted to template literals; delete-dupes copy now states quarantine semantics honestly.
+
+### Added
+
+- `DeleteDuplicatesNeverHardDeletes`, `QuarantineFolderIsInvisibleToScans`, and `MutatingCommandsPreviewByDefault` CLI integration tests proving the safety contract by construction.
+- Consensus artifacts archived under `scripts/archive/consensus-*-2026-12-01`.
+
+### Fixed
+
+- Accidentally deleted LICENSE.txt restored (root + junk archive copy).
+- ~15k-file vendored `temp_btk_probe` tree and stray root junk purged from tracking (preserved in `scripts/archive/junk-2026-12-01/`).
+
+### Validation
+
+- 161/161 ctest + 41/41 wiring tests passing, 0 warnings /W4 MSVC. Release qualification exercised scan/stats/hash/lint/duplicates/delete-duplicates/organize/undo/history on disposable fixtures end to end.
+
 ## [6.5.146] - 2026-12-01 — Project Cleanup + Oracle RAG + Daemon Mode
 
 ### Added
+
 - **Oracle Phase 1 RAG**: file-system-aware Q&A with search-based retrieval, scoring, citations, and file summaries. Oracle is now functional instead of returning 'not connected'.
 - **Daemon mode for Clerk/Watch**: background process management with start/stop endpoints and dashboard buttons.
 
 ### Changed
+
 - **Root directory cleaned**: 50+ junk files archived (test scratch, old logs, orphaned sources, old project files, packages).
 - **Build directories pruned**: 13 stale build dirs archived (~8GB freed). Kept: build-msvc (active), build-lean-deps (provider prefix).
 - **Omni GUI direction documented**: web dashboard is the primary UI (MEMORY.md decision).
 
 ### Fixed
+
 - Oracle uses stack-based DFS (recursive_directory_iterator is banned in shipped sources).
 
 ## [6.5.145] - 2026-11-27 — Complete Feature Suite
 
 ### Added
+
 - **Visual duplicate comparison grid**: duplicate results render as responsive card grid with group/file/size info.
 - **Undo timeline visualization**: history results render as color-coded timeline (blue=move, red=delete, amber=rename).
 - **SSE streaming**:  for real-time progress on long-running operations.
@@ -25,6 +56,7 @@
 - **Drag-and-drop file targeting** on all path inputs.
 
 ### Fixed
+
 - **Implemented last 2 TODOs**: metadata date parsing (time_t from EXIF) + OCR bounding box extraction (Tesseract ResultIterator).
 - **Zero TODOs remaining** in active source code.
 - All test regexes updated for auto-formatted double-quote server.js/HTML.
@@ -32,22 +64,26 @@
 ## [6.5.144] - 2026-11-27 — Preset Workflows + Drag-and-Drop + Test Fixes
 
 ### Added
+
 - **Preset workflow buttons**: Clean Downloads, Organize Photos by Date, Find Duplicate Videos — one-click pre-fill for common tasks.
 - **Drag-and-drop file targeting**: drop files/folders onto any path input field.
 
 ### Fixed
+
 - All test regexes updated for auto-formatted double-quote server.js/HTML.
 - 40/40 wiring tests pass.
 
 ## [6.5.144] - 2026-11-27 — CLI Option Coverage Tests
 
 ### Added
+
 - 7 new integration tests covering previously untested CLI options: `--ext`, `--min-size`, `--exclude`, `--no-recursive`, `scan --count`, `--case-sensitive`, `--invert`.
 - Test count: 145 → **152** (all passing).
 
 ## [6.5.143] - 2026-11-27 — Deployment Guide + Comprehensive Validation
 
 ### Changed
+
 - **DEPLOY.md modernized**: current build profiles, env vars, tray instructions, packaging, production checklist.
 - **Dashboard card validation**: 29/34 endpoints verified with full CLI option coverage. The 5 honest rejections (vhash/afingerprint/classify/convert on non-media input, vault on missing container) confirm correct failure behavior.
 - **Zero-warning build confirmed**: CMP0175 policy set, invalid DEPENDS removed from tests/benchmarks CMake.
@@ -55,6 +91,7 @@
 ## [6.5.142] - 2026-11-27 — Zero-Warning MSVC Build + Test Fix
 
 ### Fixed
+
 - Replaced deprecated `std::filesystem::u8path` with C++20 `fs::path` constructor (MSVC C2338).
 - Replaced deprecated `std::ctime` with `ctime_s` (MSVC C4996).
 - Fixed signed/unsigned comparison warnings (C4018) with explicit casts.
@@ -64,6 +101,7 @@
 ## [6.5.141] - 2026-11-27 — Complete CLI Flag Parity
 
 ### Added
+
 - `follow-symlinks` toggle on Scan and Duplicates cards (UI + server).
 - `quality` field on Convert card (UI + server).
 - `hash-limit-mb` field on Hash card (UI + server).
@@ -73,11 +111,13 @@
 ## [6.5.140] - 2026-11-27 — TESSDATA_PREFIX Auto-Configuration
 
 ### Fixed
+
 - Server.js now auto-sets `TESSDATA_PREFIX` from `build-lean-deps` at startup. OCR no longer fails when the server is launched from `dev_all.bat` or manually (was silently broken outside the tray).
 
 ## [6.5.139] - 2026-11-27 — Sequential Provider Queries + Lint Cleanup
 
 ### Fixed
+
 - `/api/providers` now queries CLI sequentially instead of `Promise.all` which hit the concurrency guard ("Server busy" for linters).
 - All unused `req`/`paths` params renamed or removed for lint cleanliness.
 
@@ -3014,7 +3054,7 @@ This version delivers major frontend enhancements across **all four** bobfilez U
 - Fixed MSVC static-init stripping for Nexus.
 - Suppressed unused-parameter warnings in NexusImpl.
 
-### Version
+### Version 6.0.86
 
 - Bumped to **6.0.86**.
 
@@ -3040,7 +3080,7 @@ This version delivers major frontend enhancements across **all four** bobfilez U
 - File size and hash preserved across store/retrieve
 - Undone flag preserved across store/retrieve
 
-### Version
+### Version 6.0.85
 
 - Bumped to **6.0.85**.
 
@@ -3071,7 +3111,7 @@ This version delivers major frontend enhancements across **all four** bobfilez U
   use-after-free from detached worker threads.
 - Added `set_speed_limit` detection (documented but not yet implemented).
 
-### Version
+### Version 6.0.84
 
 - Bumped to **6.0.84**.
 
@@ -3083,7 +3123,7 @@ Added `CApiTest.ExportJsonReportsStatistics` — the 200th test — verifying th
 `fo_bobfilez_export_json()` returns a JSON payload with stats section containing
 file counts and total_files.
 
-### Version
+### Version 6.0.83
 
 - Bumped to **6.0.83**.
 
@@ -3114,7 +3154,7 @@ file counts and total_files.
 - Added `register_self_healing_engine()` and `register_hierarchy_engine()`.
 - Fixed MSVC static-init stripping for both components.
 
-### Version
+### Version 6.0.82
 
 - Bumped to **6.0.82**.
 
@@ -3140,7 +3180,7 @@ file counts and total_files.
 - Added `register_treemap_engine()` and `register_data_pruner()` to `register_all_providers()`.
 - Fixed MSVC static-initializer stripping for both components.
 
-### Version
+### Version 6.0.81
 
 - Bumped to **6.0.81**.
 
@@ -3165,7 +3205,7 @@ file counts and total_files.
 - Empty groups on fresh DB
 - Clear all removes everything
 
-### Version
+### Version 6.0.80
 
 - Bumped to **6.0.80**.
 
@@ -3194,7 +3234,7 @@ file counts and total_files.
 - Added `register_audit_logger()` to `register_all_providers()`.
 - Included `sqlite3.h` in audit_logger.cpp for direct SQLite access.
 
-### Version
+### Version 6.0.79
 
 - Bumped to **6.0.79**.
 
@@ -3249,7 +3289,7 @@ file counts and total_files.
 
 - Chained rule application, preview, execute on disk, dry-run, rule descriptions
 
-### Version
+### Version 6.0.78
 
 - Bumped to **6.0.78**.
 
@@ -3284,7 +3324,7 @@ file counts and total_files.
 - 4 SearchEngine benchmarks: literal, wildcard, regex, content search.
 - 1 Linter benchmark: std linter across 115 files.
 
-### Version
+### Version 6.0.77
 
 - Bumped to **6.0.77**.
 
@@ -3314,7 +3354,7 @@ file counts and total_files.
 - Content search: ~24ms / 200 files (I/O bound)
 - Linter scan: ~22ms / 115 files
 
-### Version
+### Version 6.0.76
 
 - Bumped to **6.0.76**.
 
@@ -3340,7 +3380,7 @@ file counts and total_files.
 - `LinterDetectsIssuesInOrganizedDir` — linter catches empty files, temp files, empty dirs.
 - `ExportCsvContainsHeaders` — CSV export produces valid headers and file entries.
 
-### Version
+### Version 6.0.75
 
 - Bumped to **6.0.75**.
 
@@ -3365,7 +3405,7 @@ file counts and total_files.
 - Added `CApiTest.ExportJsonContainsFilesAndDuplicates` test.
 - Added `SearchEngineTest.WholeWordLiteral` test.
 
-### Version
+### Version 6.0.74
 
 - Bumped to **6.0.74**.
 
@@ -3395,7 +3435,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/C_API_ORGANIZE_COUNT_SEARCH_2026_04_08.md` documenting the C API expansion and SearchEngine integration.
 
-### Version
+### Version 6.0.73
 
 - Bumped to **6.0.73**.
 
@@ -3419,7 +3459,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_CONSISTENCY_AND_FIELD_AWARENESS_2026_04_06.md` documenting the BobGUI general consistency refinements.
 
-### Version
+### Version 6.0.72
 
 - Bumped to **6.0.72**.
 
@@ -3442,7 +3482,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_STATUS_AND_FIELD_ROLE_CLARITY_2026_04_06.md` documenting the latest BobGUI status/field-role refinement.
 
-### Version
+### Version 6.0.71
 
 - Bumped to **6.0.71**.
 
@@ -3465,7 +3505,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_OUTPUT_FORMATTING_POLISH_2026_04_06.md` documenting the output-structure refinement.
 
-### Version
+### Version 6.0.70
 
 - Bumped to **6.0.70**.
 
@@ -3487,7 +3527,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_OPERATION_LABEL_POLISH_2026_04_06.md` documenting the human-facing operation-label refinement.
 
-### Version
+### Version 6.0.69
 
 - Bumped to **6.0.69**.
 
@@ -3510,7 +3550,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_FIELD_PERSISTENCE_POLISH_2026_04_06.md` documenting the field-retention and idle-state refinement.
 
-### Version
+### Version 6.0.68
 
 - Bumped to **6.0.68**.
 
@@ -3533,7 +3573,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_GENERAL_SUCCESS_STATE_POLISH_2026_04_06.md` documenting the broader success/idle messaging refinement.
 
-### Version
+### Version 6.0.67
 
 - Bumped to **6.0.67**.
 
@@ -3556,7 +3596,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_IGNORE_FIELD_SUCCESS_STATE_2026_04_06.md` documenting the ignore-action success-state refinement.
 
-### Version
+### Version 6.0.66
 
 - Bumped to **6.0.66**.
 
@@ -3579,7 +3619,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_POST_ACTION_GUIDANCE_2026_04_06.md` documenting the contextual output-guidance refinement.
 
-### Version
+### Version 6.0.65
 
 - Bumped to **6.0.65**.
 
@@ -3605,7 +3645,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_ACTION_GROUPING_POLISH_2026_04_06.md` documenting the UI grouping refinement and why BobGUI ergonomics remain a high-value next-wave investment.
 
-### Version
+### Version 6.0.64
 
 - Bumped to **6.0.64**.
 
@@ -3629,7 +3669,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_USABILITY_POLISH_2026_04_06.md` documenting the control-surface refinement and the continuing host-validation boundary for BobGUI.
 
-### Version
+### Version 6.0.63
 
 - Bumped to **6.0.63**.
 
@@ -3662,7 +3702,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_IGNORE_ACTIONS_DIRECT_C_API_2026_04_06.md` documenting the new direct ignore-action seam and the BobGUI UI refinement.
 
-### Version
+### Version 6.0.62
 
 - Bumped to **6.0.62**.
 
@@ -3694,7 +3734,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_HISTORY_IGNORE_DIRECT_C_API_2026_04_06.md` documenting the direct-seam expansion and the environment-driven DB-path decision.
 
-### Version
+### Version 6.0.61
 
 - Bumped to **6.0.61**.
 
@@ -3726,7 +3766,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/FRONTEND_HISTORY_IGNORE_PARITY_2026_04_06.md` documenting the React + BobGUI parity expansion and the host-validation boundary.
 
-### Version
+### Version 6.0.60
 
 - Bumped to **6.0.60**.
 
@@ -3751,7 +3791,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/FRONTEND_LINT_MATRIX_COMPLETION_2026_04_06.md` documenting the final BTK + React lint parity pass.
 
-### Version
+### Version 6.0.59
 
 - Bumped to **6.0.59**.
 
@@ -3775,7 +3815,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/FRONTEND_LINT_PARITY_2026_04_05.md` documenting the new native lint parity work.
 
-### Version
+### Version 6.0.58
 
 - Bumped to **6.0.58**.
 
@@ -3799,7 +3839,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_LINT_DIRECT_PARITY_2026_04_05.md` documenting the new direct lint seam and why it fits the broader frontend parity strategy.
 
-### Version
+### Version 6.0.57
 
 - Bumped to **6.0.57**.
 
@@ -3822,7 +3862,7 @@ file counts and total_files.
 - Re-ran `scripts/build_headless.bat` successfully.
 - Re-ran `ctest --test-dir build-msvc --output-on-failure` successfully: **70 / 70 tests passed**.
 
-### Version
+### Version 6.0.56
 
 - Bumped to **6.0.56**.
 
@@ -3845,7 +3885,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BTK_FRONTEND_PARITY_EXPANSION_2026_04_05.md` documenting the BTK-side parity work and the still-limited host validation reality for that lane.
 
-### Version
+### Version 6.0.55
 
 - Bumped to **6.0.55**.
 
@@ -3869,7 +3909,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/FRONTEND_METADATA_PARITY_2026_04_05.md` documenting the new cross-lane metadata parity work.
 
-### Version
+### Version 6.0.54
 
 - Bumped to **6.0.54**.
 
@@ -3893,7 +3933,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_SUMMARY_MODE_2026_04_05.md` and continued documenting the BobGUI direct-mode evolution in handoff/session tracking.
 
-### Version
+### Version 6.0.53
 
 - Bumped to **6.0.53**.
 
@@ -3921,7 +3961,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_DIRECT_C_API_WIRING_2026_04_05.md` documenting the two-tier BobGUI backend model and the new C consumer smoke-test strategy.
 
-### Version
+### Version 6.0.52
 
 - Bumped to **6.0.52**.
 
@@ -3946,7 +3986,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_C_API_SHIM_2026_04_05.md` documenting the rationale, ABI-shape decision, and future BobGUI linkage path.
 
-### Version
+### Version 6.0.51
 
 - Bumped to **6.0.51**.
 
@@ -3969,7 +4009,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/BOBGUI_CLI_BRIDGE_2026_04_05.md` documenting the technical rationale, host constraints, and next-step path toward a future narrow C ABI shim.
 
-### Version
+### Version 6.0.50
 
 - Bumped to **6.0.50**.
 
@@ -4004,7 +4044,7 @@ file counts and total_files.
 
 - Added `docs/ai/implementation/FRONTEND_PARITY_EXPANSION_2026_04_05.md` documenting the parity expansion and the pure-Qt-lane decoupling rationale.
 
-### Version
+### Version 6.0.49
 
 - Bumped to **6.0.49**.
 
@@ -4026,7 +4066,7 @@ file counts and total_files.
 - Wired the directory selection into the C++ `fo::core::Registry<fo::core::IFileScanner>` to execute a real backend `std` scan, aggregating byte sizes and reporting accurate results directly to the JUCE GUI canvas.
 - Implemented background threading (`juce::Thread::launch`) to ensure the scan executes asynchronously without blocking the JUCE message thread, emitting the results to the UI via `juce::MessageManager::callAsync`.
 
-### Version
+### Version 6.0.48
 
 - Bumped to **6.0.48**.
 
@@ -4060,7 +4100,7 @@ file counts and total_files.
 - Updated `bobui_web/server.js` to include an `/api/health` endpoint that checks backend CLI availability and provides the frontend lane status.
 - Added a launch button on the legacy `bobui_web` dashboard linking to the new React UI.
 
-### Version
+### Version 6.0.47
 
 - Bumped to **6.0.47**.
 
@@ -4115,7 +4155,7 @@ file counts and total_files.
   - the current host's Qt kit situation under `D:\Qt`
   - why the present blocker is now best understood as a Qt runtime/toolchain mismatch rather than only a BobUI source-tree failure
 
-### Version
+### Version 6.0.46
 
 - Bumped to **6.0.46**.
 
@@ -4166,7 +4206,7 @@ file counts and total_files.
   - the restored omnicore/QML registration wiring
   - the real current blocker at missing `Qt6Qml`
 
-### Version
+### Version 6.0.45
 
 - Bumped to **6.0.45**.
 
@@ -4200,7 +4240,7 @@ file counts and total_files.
   - why it improves launch-profile usability
   - the unchanged runtime behavior when the flag is absent
 
-### Version
+### Version 6.0.44
 
 - Bumped to **6.0.44**.
 
@@ -4234,7 +4274,7 @@ file counts and total_files.
   - how to select the profile via CLI or environment
   - why it is a meaningful alternate mode rather than an alias
 
-### Version
+### Version 6.0.43
 
 - Bumped to **6.0.43**.
 
@@ -4269,7 +4309,7 @@ file counts and total_files.
   - how to select the profile via CLI or environment
   - why the dashboard-only surface is a good first alternate profile
 
-### Version
+### Version 6.0.42
 
 - Bumped to **6.0.42**.
 
@@ -4304,7 +4344,7 @@ file counts and total_files.
   - the unchanged default behavior
   - the limitations that remain unchanged
 
-### Version
+### Version 6.0.41
 
 - Bumped to **6.0.41**.
 
@@ -4339,7 +4379,7 @@ file counts and total_files.
   - the unchanged default runtime behavior
   - the limitations that remain unchanged
 
-### Version
+### Version 6.0.40
 
 - Bumped to **6.0.40**.
 
@@ -4373,7 +4413,7 @@ file counts and total_files.
   - why this improves Option C without changing runtime behavior
   - the limitations that remain unchanged
 
-### Version
+### Version 6.0.39
 
 - Bumped to **6.0.39**.
 
@@ -4411,7 +4451,7 @@ file counts and total_files.
   - the successful BTK rebuild
   - the unchanged downstream `Declarative` boundary
 
-### Version
+### Version 6.0.38
 
 - Bumped to **6.0.38**.
 
@@ -4447,7 +4487,7 @@ file counts and total_files.
   - the preserved behavior
   - the remaining limitations
 
-### Version
+### Version 6.0.37
 
 - Bumped to **6.0.37**.
 
@@ -4488,7 +4528,7 @@ file counts and total_files.
   - the bootstrap flow after the refactor
   - the behavior preserved and the limitations unchanged
 
-### Version
+### Version 6.0.36
 
 - Bumped to **6.0.36**.
 
@@ -4530,7 +4570,7 @@ file counts and total_files.
   - the behavior preserved
   - what this extraction does and does not solve
 
-### Version
+### Version 6.0.35
 
 - Bumped to **6.0.35**.
 
@@ -4567,7 +4607,7 @@ file counts and total_files.
   - what this refactor does and does not solve
   - how it fits into Option C from the BTK framework decision matrix
 
-### Version
+### Version 6.0.34
 
 - Bumped to **6.0.34**.
 
@@ -4602,7 +4642,7 @@ file counts and total_files.
   - a mermaid decision flow
   - explicit non-recommendations
 
-### Version
+### Version 6.0.33
 
 - Bumped to **6.0.33**.
 
@@ -4652,7 +4692,7 @@ file counts and total_files.
   - the quantified QtScript/metatype dependency footprint inside BTK declarative
   - the conclusion that the next step is now a strategic framework decision, not just another build fix
 
-### Version
+### Version 6.0.32
 
 - Bumped to **6.0.32**.
 
@@ -4687,7 +4727,7 @@ file counts and total_files.
   - the deeper compile-time `QtScript` dependency gap
   - the conclusion that the remaining blocker is broader framework readiness, not just a missing component toggle
 
-### Version
+### Version 6.0.31
 
 - Bumped to **6.0.31**.
 
@@ -4737,7 +4777,7 @@ file counts and total_files.
   - the new `Declarative`/QML capability boundary
   - the conclusion that the active blocker is now framework capability, not package layout or missing library outputs
 
-### Version
+### Version 6.0.30
 
 - Bumped to **6.0.30**.
 
@@ -4764,7 +4804,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/BTK_PROVIDER_PROBE_ROUND2.md`** documenting the refined package-prep step, the corrected import-prefix handling, and the new narrowed blocker.
 
-### Version
+### Version 6.0.29
 
 - Bumped to **6.0.29**.
 
@@ -4804,7 +4844,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/BTK_PROVIDER_PROBE.md`** documenting the repaired submodule registration, the BTK in-place build result, the BTK build-tree export failure, and the new next-step boundary.
 
-### Version
+### Version 6.0.28
 
 - Bumped to **6.0.28**.
 
@@ -4852,7 +4892,7 @@ file counts and total_files.
 - Added **`docs/ai/implementation/BTK_PROVIDER_SWITCH.md`** documenting the architectural difference between BobUI and BTK, the retargeted provider model, and the remaining compatibility work.
 - Updated key project docs and agent instructions to describe BTK as the current native-framework direction.
 
-### Version
+### Version 6.0.27
 
 - Bumped to **6.0.27**.
 
@@ -4888,7 +4928,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/QTQUICK_CONTROLS_GAMIFICATION_REDUCTION.md`** documenting why `GamificationPanel.qml` was a safe next escalation and how the local hover-popup replacement fits the migration strategy.
 
-### Version
+### Version 6.0.26
 
 - Bumped to **6.0.26**.
 
@@ -4924,7 +4964,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/QTQUICK_CONTROLS_FORENSIC_REDUCTION.md`** documenting why `ForensicPanel.qml` was a strong next candidate and how the helper-based rewrite preserved clarity.
 
-### Version
+### Version 6.0.25
 
 - Bumped to **6.0.25**.
 
@@ -4959,7 +4999,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/QTQUICK_CONTROLS_RECOVERY_REDUCTION.md`** documenting why `RecoveryPanel.qml` was such a strong follow-up target and how the helper-based conversion preserves readability.
 
-### Version
+### Version 6.0.24
 
 - Bumped to **6.0.24**.
 
@@ -4994,7 +5034,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/QTQUICK_CONTROLS_SWARM_REDUCTION.md`** documenting why `SwarmPanel.qml` was a cleaner next target than richer panels and how the helper-based conversion preserved readability.
 
-### Version
+### Version 6.0.23
 
 - Bumped to **6.0.23**.
 
@@ -5029,7 +5069,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/QTQUICK_CONTROLS_DIGITAL_ROT_REDUCTION.md`** documenting why `DigitalRotPanel.qml` was the correct first panel target, what helper-component strategy was used, and why this represents a new migration phase.
 
-### Version
+### Version 6.0.22
 
 - Bumped to **6.0.22**.
 
@@ -5064,7 +5104,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/QTQUICK_CONTROLS_DASHBOARD_REDUCTION.md`** documenting the conversion strategy, the helper-component approach, and the new shell-assets milestone.
 
-### Version
+### Version 6.0.21
 
 - Bumped to **6.0.21**.
 
@@ -5092,7 +5132,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/QTQUICK_CONTROLS_MAIN_REDUCTION.md`** documenting why `main.qml` was a good target, what was localized enough to convert safely, and how this fits the incremental migration plan.
 
-### Version
+### Version 6.0.20
 
 - Bumped to **6.0.20**.
 
@@ -5121,7 +5161,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/QTQUICK_CONTROLS_OMNIPEEK_REDUCTION.md`** documenting the replacement set, tradeoffs, and why OmniPeek was a safe next-step target.
 
-### Version
+### Version 6.0.19
 
 - Bumped to **6.0.19**.
 
@@ -5157,7 +5197,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/QTQUICK_CONTROLS_EXPLORER_REDUCTION.md`** documenting the replacement set, tradeoffs, and why this was the next safe escalation after the earlier shell control cleanups.
 
-### Version
+### Version 6.0.18
 
 - Bumped to **6.0.18**.
 
@@ -5189,7 +5229,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/QTQUICK_CONTROLS_SECOND_REDUCTION.md`** documenting the file choices, measurement update, and what categories remain intentionally deferred.
 
-### Version
+### Version 6.0.17
 
 - Bumped to **6.0.17**.
 
@@ -5218,7 +5258,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/QTQUICK_CONTROLS_INITIAL_REDUCTION.md`** documenting the exact files changed, why they were chosen, what was intentionally deferred, and how this fits the phased migration plan.
 
-### Version
+### Version 6.0.16
 
 - Bumped to **6.0.16**.
 
@@ -5255,7 +5295,7 @@ file counts and total_files.
   - BobUI still lacks the full `Qt6Qml` / `Qt6Quick` / `Qt6QuickControls2` provider surface needed by bobfilez's current GUI targets on this machine.
 - This release improves integration correctness, not end-to-end GUI buildability.
 
-### Version
+### Version 6.0.15
 
 - Bumped to **6.0.15**.
 
@@ -5287,7 +5327,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/GRAPHICALEFFECTS_FULL_REMOVAL.md`** documenting the exact files changed, what visual simplifications were made, and why the tradeoff is acceptable at this stage.
 
-### Version
+### Version 6.0.14
 
 - Bumped to **6.0.14**.
 
@@ -5310,7 +5350,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/GRAPHICALEFFECTS_IMPORT_CLEANUP.md`** documenting the audit, exact file sets, and the recommended next step.
 
-### Version
+### Version 6.0.13
 
 - Bumped to **6.0.13**.
 
@@ -5334,7 +5374,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/QTCHARTS_REMOVAL.md`** documenting why the removal was safe, what the panel was already using instead, and why this matches the phased BobUI migration strategy.
 
-### Version
+### Version 6.0.12
 
 - Bumped to **6.0.12**.
 
@@ -5376,7 +5416,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/MARKDOWN_WEBENGINE_REMOVAL.md`** documenting the implementation, validation, tradeoffs, and next-step implications.
 
-### Version
+### Version 6.0.11
 
 - Bumped to **6.0.11**.
 
@@ -5424,7 +5464,7 @@ file counts and total_files.
   3. adopt BobUI widgets/layouts incrementally while keeping QML as a composition layer for now
 - A wholesale "delete QML" push is currently the wrong first move.
 
-### Version
+### Version 6.0.10
 
 - Bumped to **6.0.10**.
 
@@ -5451,7 +5491,7 @@ file counts and total_files.
 
 - Updated **`docs/ai/implementation/BOBUI_PROVIDER_SETUP.md`** with the exact in-place build/probe result and the current decision tree.
 
-### Version
+### Version 6.0.9
 
 - Bumped to **6.0.9**.
 
@@ -5477,7 +5517,7 @@ file counts and total_files.
   - **`bobui` is the better library for bobfilez** because it aligns with the existing Qt/QML/Omni shell direction and avoids a frontend rewrite.
   - `bobgui` appears stronger as a standalone GTK-style toolkit foundation, but is a poor strategic fit for the current bobfilez UI architecture.
 
-### Version
+### Version 6.0.8
 
 - Bumped to **6.0.8**.
 
@@ -5510,7 +5550,7 @@ file counts and total_files.
   2. point `BOBUI_ROOT` at that built/exported prefix
   3. configure bobfilez GUI / Omni targets against those package configs
 
-### Version
+### Version 6.0.7
 
 - Bumped to **6.0.7**.
 
@@ -5549,7 +5589,7 @@ file counts and total_files.
 - Confirmed there is **no active Go port** in the current bobfilez tree.
 - At that point the repo still contained the older `filez-java/` experiment; this was removed in **6.0.7**.
 
-### Version
+### Version 6.0.6
 
 - Bumped to **6.0.6**.
 
@@ -5606,7 +5646,7 @@ file counts and total_files.
 
 - Added **`docs/ai/implementation/HEADLESS_BUILD_STABILIZATION.md`** to record the dependency strategy, script, compile fixes, verification results, and the remaining Qt6 blocker for the full GUI/shell build.
 
-### Version
+### Version 6.0.5
 
 - Bumped to **6.0.5**.
 
@@ -5630,7 +5670,7 @@ file counts and total_files.
   - dirty submodules
 - Updated **`docs/ai/implementation/REPO_HYGIENE_CLEANUP.md`** to record this finding and the temporary workflow recommendation.
 
-### Version
+### Version 6.0.4
 
 - Bumped to **6.0.4**.
 
@@ -5657,7 +5697,7 @@ file counts and total_files.
 - **Important:** root-level `git status` still emitted filename-too-long warnings for nested `tests/test_cmake_build/.../pybind11/...` paths even after the cleanup.
 - This indicates that the remaining long-path issue likely requires a more specialized extended-path pruning pass beyond simple build-output deletion.
 
-### Version
+### Version 6.0.3
 
 - Bumped to **6.0.3**.
 
@@ -5689,7 +5729,7 @@ file counts and total_files.
 - This is intended to reduce noise from generated artifacts and deeply nested dependency outputs.
 - **Finding:** `git status` still emitted filename-too-long warnings even after these ignores were added, indicating the underlying generated tree may need direct cleanup/pruning rather than ignore-only mitigation.
 
-### Version
+### Version 6.0.2
 
 - Bumped to **6.0.2**.
 
@@ -5723,7 +5763,7 @@ file counts and total_files.
   - filename-too-long warnings under nested `tests/test_cmake_build/.../pybind11/...`
   - unrelated dirty submodules/worktrees remained intentionally untouched
 
-### Version
+### Version 6.0.1
 
 - Bumped to **6.0.1**.
 
@@ -5752,7 +5792,7 @@ file counts and total_files.
 - `git status` shows several unrelated submodule worktree modifications (`ai-file-sorter`, `libs/dokany`, `libs/image-hash`, `libs/libjpeg`, `libs/libjpeg-turbo`, `libs/sumatrapdf`) that were intentionally **not** staged in this documentation release.
 - `git status` also emits filename-too-long warnings under nested `tests/test_cmake_build/.../pybind11/...` paths; this should be addressed separately during repo hygiene work.
 
-### Version
+### Version 6.0.0
 
 - Bumped to **6.0.0**.
 
@@ -5767,7 +5807,7 @@ file counts and total_files.
 - Wired OmniShare into OmniShell QML resources and the main panel host.
 - Introduced the HTTPS/self-hosted share-link concept with max-download and expiry metadata.
 
-### Version
+### Version 5.8.0
 
 - Bumped to **5.8.0**.
 
@@ -5782,7 +5822,7 @@ file counts and total_files.
 - Wired OmniTerminal into OmniShell QML resources and the shell panel switcher.
 - Established the UX foundation for PTY-backed shell sessions integrated with OmniOracle guidance.
 
-### Version
+### Version 5.7.0
 
 - Bumped to **5.7.0**.
 
@@ -5796,7 +5836,7 @@ file counts and total_files.
 - Added **`OmniClusterPanel.qml`** to visualize available nodes, active distributed jobs, and per-node work allocation.
 - Introduced the Bobfilez concept of farmed-out rendering, cracking, and OCR/AI workloads across the Data Swarm mesh.
 
-### Version
+### Version 5.6.0
 
 - Bumped to **5.6.0**.
 
@@ -5811,7 +5851,7 @@ file counts and total_files.
 - **Plausible Deniability**: The carrier image looks and opens normally in any image viewer, leaving no trace that a file is hidden inside.
 - **`OmniCryptPanel.qml`**: A sleek, high-security dashboard allowing users to drag and drop payload files into carrier images and extract them with a master password.
 
-### Version
+### Version 5.5.0
 
 - Bumped to **5.5.0**.
 
@@ -5828,7 +5868,7 @@ file counts and total_files.
 - **`OmniVersePanel.qml`**: A sleek launchpad UI to configure the 3D physics (Gravity, Repulsion, Friction) and launch the OpenGL context.
 - **VR Readiness**: Laid the groundwork for OpenXR compatibility, allowing users to literally walk through their file system.
 
-### Version
+### Version 5.4.0
 
 - Bumped to **5.4.0**.
 
@@ -5845,7 +5885,7 @@ file counts and total_files.
   - Interactive staging area (drag-and-drop to stage).
   - Inline code diff viewer showing explicit patch additions and removals (e.g., `@@ -0,0 +1,24 @@`).
 
-### Version
+### Version 5.3.0
 
 - Bumped to **5.3.0**.
 
@@ -5864,7 +5904,7 @@ file counts and total_files.
   - **`radare2`**: Analyzes executables and dynamically displays the entry-point assembly instructions.
   - **`libarchive`**: Shows the folder tree of `.zip` and `.7z` files without extracting them.
 
-### Version
+### Version 5.2.0
 
 - Bumped to **5.2.0**.
 
@@ -5878,7 +5918,7 @@ file counts and total_files.
 - **Autonomous Filing**: Bobfilez can now watch your `~/Downloads` or `~/Scans` folders. When a new receipt, invoice, or contract arrives, it automatically extracts the text, identifies the vendor/date/amount, renames the file mathematically, and moves it to the correct sorted directory.
 - **`OmniClerkPanel.qml`**: A live "Secretary Dashboard" that shows the real-time feed of documents being ingested, analyzed, and filed, complete with confidence scores and auto-generated metadata tags.
 
-### Version
+### Version 5.1.0
 
 - Bumped to **5.1.0**.
 
@@ -5894,7 +5934,7 @@ file counts and total_files.
 - **Password Recovery**: Integrated GPU-accelerated `hashcat` allowing users to brute-force or dictionary-attack forgotten passwords on ZIP/7z/RAR archives directly inside the shell.
 - **`OmniSecPanel.qml`**: A specialized, hacker-themed dashboard with three tabs: Malware Scan, Disassembly, and Password Recovery.
 
-### Version
+### Version 5.0.0
 
 - Bumped to **5.0.0**.
 
@@ -5909,7 +5949,7 @@ file counts and total_files.
 - **Acoustic Fingerprinting**: Implemented `ShazamIO` / `audio-recognizer` logic to instantly identify unknown audio files and tag them with correct artist/album metadata.
 - **`OmniAudioPanel.qml`**: A comprehensive multi-track timeline UI featuring draggable audio clips, simulated waveform rendering, a master mixer with vertical VU meters and faders, and a VST/DSP plugin rack.
 
-### Version
+### Version 4.9.0
 
 - Bumped to **4.9.0**.
 
@@ -5924,7 +5964,7 @@ file counts and total_files.
 - Uses `FFmpeg` and `mpv` bindings for real-time scrubbing and final rendering.
 - **`OmniVisionPanel.qml`**: A comprehensive video editing workspace inside the file manager, featuring a Media Pool, Video Monitor, Color Wheels/LUT selectors, and a multi-track Timeline.
 
-### Version
+### Version 4.8.0
 
 - Bumped to **4.8.0**.
 
@@ -5939,7 +5979,7 @@ file counts and total_files.
 - **`OmniMountPanel.qml`**: A comprehensive UI for managing active virtual mounts, configuring drive letters, and setting Read/Write or Read-Only permissions.
 - You can now run a semantic search for "Invoices from 2023", mount the result as `Z:\`, and open those scattered files natively in any third-party application like Microsoft Word or Excel.
 
-### Version
+### Version 4.7.0
 
 - Bumped to **4.7.0**.
 
@@ -5958,7 +5998,7 @@ file counts and total_files.
 - **`time_machine.cpp`**: Captures binary deltas (using librsync/zstd concepts) as files are modified, allowing instantaneous rewind without duplicating full file sizes.
 - **`TimeMachinePanel.qml`**: A visual timeline scrubber that lets users review modification history and restore old states.
 
-### Version
+### Version 4.6.0
 
 - Bumped to **4.6.0**.
 
@@ -5977,7 +6017,7 @@ file counts and total_files.
 - **Semantic Mapping**: Shifted from pure folder hierarchies to a Personal Knowledge Graph for files (`omni_graph.cpp`). Files are linked via semantic relationships (`DEPICTS`, `LOCATED_IN`, `MENTIONS`).
 - **`OmniGraphPanel.qml`**: Interactive force-directed graph visualization of your file relationships.
 
-### Version
+### Version 4.4.0
 
 - Bumped to **4.4.0**.
 
@@ -6008,7 +6048,7 @@ file counts and total_files.
 - **Nexus Master Clock**: Unified scheduler for priority-based task arbitration across all engines.
 - **Java 21 Parity**: Brought the Java project up to v3.0 architectural parity with new interfaces and command features.
 
-### Version
+### Version 3.0.0
 
 - Bumped to **3.0.0**.
 
@@ -6034,7 +6074,7 @@ file counts and total_files.
 - **`conversion_engine.cpp`**: Added the `CalibreConverter` for ebooks and `GhostscriptConverter` for PDFs.
 - **`FileModel`**: Implemented C++ context menu actions (`openFile`, `deleteFile`) using `QDesktopServices` and `<filesystem>`.
 
-### Version
+### Version 2.8.0
 
 - Bumped to **2.8.0**.
 
@@ -6095,7 +6135,7 @@ file counts and total_files.
   - Extract controls: destination, keep structure, overwrite, Extract All/Extract Selection.
   - Progress bar during all archive operations.
 
-### Version
+### Version 2.7.0
 
 - Bumped to **2.7.0**.
 
@@ -6149,7 +6189,7 @@ file counts and total_files.
 - **`markdown_viewer_interface.hpp`**: `MarkdownRenderer` using md4c + cmark — CommonMark + GFM tables/task-lists/autolinks/strikethrough, math (KaTeX), Mermaid diagrams, highlight.js syntax highlighting, footnotes, wikilinks, emoji, YAML frontmatter, word count, reading time. Export: HTML, PDF, DOCX via Pandoc.
 - **`gui/panels/MarkdownViewerPanel.qml`**: Split-pane editor+preview with WebEngineView, TOC sidebar, theme switcher (Light/Dark/Sepia), all extension toggles, font/width controls, export menu.
 
-### Version
+### Version 2.6.0
 
 - Bumped to **2.6.0**.
 

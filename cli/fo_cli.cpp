@@ -261,9 +261,9 @@ static void print_usage() {
               << "  vhash        Compute video perceptual hash\n"
               << "  afingerprint Compute audio fingerprint\n"
               << "  classify     Classify images using AI\n"
-              << "  organize     Organize files based on rules\n"
+              << "  organize     Organize files into rule-based folders (preview by default; --apply to move)\n"
               << "  delete-duplicates Quarantine duplicate files into to-delete/ (preview by default)\n"
-              << "  rename       Rename files based on pattern\n"
+              << "  rename       Rename files based on pattern (preview by default; --apply to rename)\n"
               << "  stats        Show file statistics and distribution\n"
               << "  lint         Lint filesystem for empty files/broken links\n"
               << "  export       Export scan results to JSON/CSV/HTML\n"
@@ -273,7 +273,7 @@ static void print_usage() {
               << "  ignore       Manage ignore rules (add, remove, list)\n"
               << "  convert      Convert files between formats (via FFmpeg/ImageMagick/Pandoc)\n"
               << "  search       Search files by name, content, or AI (semantic search)\n"
-              << "  rename-batch Batch rename files using rule chains\n"
+              << "  rename-batch Batch rename files using rule chains (preview by default; --apply to rename)\n"
               << "  watch        Real-time directory watcher (Shadow Sorter)\n"
               << "  watch-status Show watcher status (non-blocking, reads heartbeat)\n"
               << "  flow         Manage OmniFlow automation workflows (list, run)\n"
@@ -306,8 +306,8 @@ static void print_usage() {
               << "  --pattern=<tmpl>    Rename pattern (e.g., '{year}_{name}.{ext}')\n"
               << "  --keep=<strategy>   Keep strategy: oldest, newest, shortest, longest (default: oldest)\n"
               << "  --output=<path>     Output file path for export command\n"
-              << "  --dry-run           Simulate organization without moving files\n"
-              << "  --apply             Act for real in delete-duplicates (default is preview)\n"
+              << "  --dry-run           Preview without changing files (the default for organize/rename/rename-batch/delete-duplicates)\n"
+              << "  --apply             Act for real: move/rename/quarantine files (default is preview)\n"
               << "  --to-delete=<dir>   Quarantine folder for delete-duplicates (default: <root>/to-delete)\n"
               << "  --prune             Remove stale DB entries for files no longer on disk\n"
               << "  --count             Output only the count (files, groups, etc.)\n"
@@ -1500,6 +1500,11 @@ int main(int argc, char** argv) {
                 std::cerr << "Error: --rule or --rules argument is required for organize command.\n";
                 return 1;
             }
+            // Preview by default (safety standard): organizing
+            // moves files, so it acts only with --apply, matching
+            // delete-duplicates. --dry-run previews even when
+            // --apply is also given.
+            const bool applied = apply && !dry_run;
 
             auto files = engine.scan(roots, exts, follow_symlinks, prune);
             apply_filters(files);
@@ -1597,7 +1602,7 @@ int main(int argc, char** argv) {
                               << ": unsafe destination name " << new_path.filename() << "\n";
                     return std::nullopt;
                 }
-                if (!dry_run) {
+                if (applied) {
                     try {
                         if (!new_path.parent_path().empty()) {
                             // Create missing ancestors one segment
@@ -1665,7 +1670,7 @@ int main(int argc, char** argv) {
                 return p;
             };
 
-            if (dry_run) {
+            if (!applied) {
                 for (const auto& f : files) {
                     if (auto p = make_plan(f)) moves.push_back({f.uri, p->new_path.string()});
                 }
@@ -1760,9 +1765,9 @@ int main(int argc, char** argv) {
             }
 
             if (format == "json") {
-                std::cout << "{\"schema_version\": 2, \"dry_run\": " << (dry_run ? "true" : "false")
+                std::cout << "{\"schema_version\": 2, \"dry_run\": " << (applied ? "false" : "true")
                           << ", \"total_files\": " << files.size()
-                          << ", \"moved\": " << (dry_run ? 0 : static_cast<int>(moves.size()))
+                          << ", \"moved\": " << (applied ? static_cast<int>(moves.size()) : 0)
                           << ", \"failed\": " << failed_moves
                           << ", \"moves\": [\n";
                 for (size_t i = 0; i < moves.size(); ++i) {
@@ -1773,7 +1778,7 @@ int main(int argc, char** argv) {
                 std::cout << "  ]\n}\n";
             } else {
                 std::cout << "Organizing " << files.size() << " files...\n";
-                if (dry_run) std::cout << "(Dry run - no files will be moved)\n";
+                if (!applied) std::cout << "(Preview - no files moved; pass --apply to move)\n";
                 for (const auto& m : moves) {
                     std::cout << m.first << " -> " << m.second << "\n";
                 }
@@ -2083,6 +2088,10 @@ int main(int argc, char** argv) {
                 std::cerr << "Error: --pattern argument is required for rename command.\n";
                 return 1;
             }
+            // Preview by default (safety standard, same as
+            // organize/delete-duplicates): renames act only with
+            // --apply.
+            const bool applied = apply && !dry_run;
 
             if (rename_pattern.find("{parent}") == std::string::npos &&
                 rename_pattern.find("/") == std::string::npos &&
@@ -2151,7 +2160,7 @@ int main(int argc, char** argv) {
                               << ": unsafe destination name " << new_path.filename() << "\n";
                     return std::nullopt;
                 }
-                if (!dry_run && std::filesystem::exists(new_path)) {
+                if (applied && std::filesystem::exists(new_path)) {
                     ++failed_renames;
                     std::cerr << "Failed to rename " << f.uri
                               << ": destination exists: " << new_path.string() << "\n";
@@ -2174,7 +2183,7 @@ int main(int argc, char** argv) {
                 return p;
             };
 
-            if (dry_run) {
+            if (!applied) {
                 for (const auto& f : files) {
                     if (auto p = make_rename_plan(f)) renames.push_back({f.uri, p->new_path.string()});
                 }
@@ -2257,10 +2266,10 @@ int main(int argc, char** argv) {
             }
 
             if (format == "json") {
-                std::cout << "{\"schema_version\": 2, \"dry_run\": " << (dry_run ? "true" : "false")
+                std::cout << "{\"schema_version\": 2, \"dry_run\": " << (applied ? "false" : "true")
                           << ", \"pattern\": \"" << fo::core::Exporter::json_escape(rename_pattern) << "\""
                           << ", \"total_files\": " << files.size()
-                          << ", \"renamed\": " << (dry_run ? 0 : static_cast<int>(renames.size()))
+                          << ", \"renamed\": " << (applied ? static_cast<int>(renames.size()) : 0)
                           << ", \"failed\": " << failed_renames
                           << ", \"renames\": [\n";
                 for (size_t i = 0; i < renames.size(); ++i) {
@@ -2271,7 +2280,7 @@ int main(int argc, char** argv) {
                 std::cout << "  ]\n}\n";
             } else {
                 std::cout << "Renaming " << files.size() << " files using pattern: " << rename_pattern << "\n";
-                if (dry_run) std::cout << "(Dry run - no files will be renamed)\n";
+                if (!applied) std::cout << "(Preview - no files renamed; pass --apply to rename)\n";
                 for (const auto& r : renames) {
                     std::cout << r.first << " -> " << r.second << "\n";
                 }
@@ -2963,9 +2972,9 @@ int main(int argc, char** argv) {
 
         } else if (command == "rename-batch") {
             // ─── Batch Rename Command ────────────────────────────────────────
-            // Usage: fo_cli rename-batch <path> --find=<str> --replace=<str> [--regex] [--dry-run]
+            // Usage: fo_cli rename-batch <path> --find=<str> --replace=<str> [--regex] [--apply]
             if (paths.empty()) {
-                std::cerr << "Usage: fo rename-batch <path> --find=<str> --replace=<str> [--regex] [--dry-run]\n";
+                std::cerr << "Usage: fo rename-batch <path> --find=<str> --replace=<str> [--regex] [--apply]\n";
                 return 1;
             }
 
@@ -2982,6 +2991,10 @@ int main(int argc, char** argv) {
                 std::cerr << "Error: --find=<str> is required\n";
                 return 1;
             }
+            // Preview by default (safety standard, same as
+            // organize/rename/delete-duplicates): batch renames
+            // act only with --apply.
+            const bool applied = apply && !dry_run;
 
             // Validate the regex once, up front: an invalid one
             // used to be swallowed per file ("0 file(s) renamed",
@@ -3073,9 +3086,9 @@ int main(int argc, char** argv) {
                 }
             }
 
-            std::vector<std::pair<std::string, std::string>> applied;
-            if (dry_run) {
-                for (const auto& p : plans) applied.push_back({p.src.string(), p.dst.string()});
+            std::vector<std::pair<std::string, std::string>> applied_renames;
+            if (!applied) {
+                for (const auto& p : plans) applied_renames.push_back({p.src.string(), p.dst.string()});
             } else if (!plans.empty()) {
                 // Journal exactly like rename (chunked intents ->
                 // moves -> completions+audit). This command used
@@ -3125,7 +3138,7 @@ int main(int argc, char** argv) {
                             continue;
                         }
                         fo::core::fault_checkpoint("organize.after-rename");
-                        applied.push_back({p.src.string(), p.dst.string()});
+                        applied_renames.push_back({p.src.string(), p.dst.string()});
                         if (journal_hasher && static_cast<std::uintmax_t>(p.rec.file_size) <= static_cast<std::uintmax_t>(journal_hash_limit_mb) * 1024 * 1024) {
                             try { p.rec.file_hash = journal_hasher->fast64(p.dst); } catch (...) {}
                         }
@@ -3161,26 +3174,26 @@ int main(int argc, char** argv) {
                     }
                     fo::core::fault_checkpoint("organize.after-complete");
                 }
-                renamed_count = static_cast<int>(applied.size());
+                renamed_count = static_cast<int>(applied_renames.size());
             }
 
             if (format == "json") {
-                std::cout << "{\"schema_version\": 2, \"dry_run\": " << (dry_run ? "true" : "false")
-                          << ", \"renamed\": " << (dry_run ? 0 : renamed_count)
+                std::cout << "{\"schema_version\": 2, \"dry_run\": " << (applied ? "false" : "true")
+                          << ", \"renamed\": " << (applied ? renamed_count : 0)
                           << ", \"failed\": " << failed_count
                           << ", \"renames\": [\n";
-                for (size_t i = 0; i < applied.size(); ++i) {
-                    std::cout << "    {\"source\": \"" << fo::core::Exporter::json_escape(applied[i].first) << "\""
-                              << ", \"dest\": \"" << fo::core::Exporter::json_escape(applied[i].second) << "\"}"
-                              << (i + 1 < applied.size() ? "," : "") << "\n";
+                for (size_t i = 0; i < applied_renames.size(); ++i) {
+                    std::cout << "    {\"source\": \"" << fo::core::Exporter::json_escape(applied_renames[i].first) << "\""
+                              << ", \"dest\": \"" << fo::core::Exporter::json_escape(applied_renames[i].second) << "\"}"
+                              << (i + 1 < applied_renames.size() ? "," : "") << "\n";
                 }
                 std::cout << "  ]\n}\n";
             } else {
-                for (const auto& a : applied) {
-                    std::cout << (dry_run ? "[DRY] " : "") << a.first << " -> " << a.second << "\n";
+                for (const auto& a : applied_renames) {
+                    std::cout << (applied ? "" : "[PREVIEW] ") << a.first << " -> " << a.second << "\n";
                 }
             }
-            std::cerr << "\n" << renamed_count << " file(s) renamed\n";
+            std::cerr << "\n" << renamed_count << " file(s) " << (applied ? "renamed" : "would rename (preview; pass --apply to rename)") << "\n";
             if (failed_count > 0) {
                 std::cerr << failed_count << " file(s) failed to rename\n";
                 return 1;

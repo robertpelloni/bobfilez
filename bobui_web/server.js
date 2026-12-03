@@ -731,6 +731,7 @@ app.post("/api/organize", async (req, res) => {
 				p,
 			];
 			if (dryRun) args.push("--dry-run");
+			else args.push("--apply");
 			try {
 				const { stdout } = await runCli(args);
 				const part = JSON.parse(extractJson(stdout) || '{"moves":[]}');
@@ -1057,6 +1058,7 @@ app.post("/api/rename", async (req, res) => {
 			});
 		const args = ["rename", "--pattern=" + pattern, "--format=json", ...paths];
 		if (dryRun) args.push("--dry-run");
+		else args.push("--apply");
 		const { stdout } = await runCli(args);
 		try {
 			res.json(
@@ -1101,6 +1103,7 @@ app.post("/api/rename-batch", async (req, res) => {
 		];
 		if (regex) args.push("--regex");
 		if (dryRun) args.push("--dry-run");
+		else args.push("--apply");
 		const { stdout } = await runCli(args);
 		try {
 			res.json(
@@ -1123,12 +1126,10 @@ app.post("/api/convert", async (req, res) => {
 				error_code: "BAD_REQUEST",
 				retryable: false,
 			});
-		const { stdout } = await runCli([
-			"convert",
-			"--to=" + to,
-			"--format=json",
-			...files,
-		]);
+		const args = ["convert", "--to=" + to, "--format=json"];
+		if (quality) args.push("--quality=" + quality);
+		args.push(...files);
+		const { stdout } = await runCli(args);
 		try {
 			res.json(
 				JSON.parse(
@@ -1540,7 +1541,7 @@ app.get("/api/stream/scan", (req, res) => {
 		CLI,
 		args,
 		{ maxBuffer: 50 * 1024 * 1024 },
-		(err, stdout, stderr) => {
+		(err, stdout, _stderr) => {
 			if (err && !stdout) {
 				res.write(`data: ${JSON.stringify({ error: err.message })}
 
@@ -1578,7 +1579,7 @@ app.get("/api/stream/scan", (req, res) => {
 	});
 });
 
-app.post("/api/quit", async (req, res) => {
+app.post("/api/quit", async (_req, res) => {
 	res.json({
 		schema_version: 2,
 		success: true,
