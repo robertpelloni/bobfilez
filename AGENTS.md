@@ -4,7 +4,7 @@
 
 # AGENTS.md
 
-**Generated:** 2026-04-08 | **Commit:** pending | **Branch:** main | **Version:** 6.0.73
+**Generated:** 2026-12-01 | **Commit:** `3dbac7594` | **Branch:** main | **Version:** 6.5.147
 
 > Full guidelines: [docs/UNIVERSAL_LLM_INSTRUCTIONS.md](docs/UNIVERSAL_LLM_INSTRUCTIONS.md)
 
@@ -154,11 +154,16 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.146)
+## Current Status (v6.5.147)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
+
+- ✅ **Safety Standard**: `organize`/`rename`/`rename-batch`/`delete-duplicates` are preview-by-default (`--apply` to act, `--dry-run` always wins); delete-duplicates quarantines into `to-delete/` and never hard-deletes; quarantine invisible to all scanners.
+- ✅ **Multi-Model Consensus Execution**: 3-leg consensus (muse.ai sidechat + Gemini + ChatGPT via Edge CDP) drove the honesty pass (AGENTS.md Product Verdict + maturity matrix), GUI-lane archival (`archive/gui-lanes-2026-12-01/`, Qt6 frozen), and roadmap rewrite.
+- ✅ **C API Export Tested + Missing-Root Rejection**: export json/csv/html covered (last untested C API family); `collect_files` rejects missing roots at all 11 call sites (was plausible empty success).
+- ✅ **Validation**: 165/165 ctest + 41/41 wiring, 0 warnings /W4 MSVC.
 
 - ✅ **C API Organize Dry-Run**: Extended the direct `fo_c_api` seam with organize dry-run JSON and summary helpers, enabling native consumers to preview file organization moves safely through the C ABI.
 - ✅ **C API Count Helpers**: Extended the direct `fo_c_api` seam with count JSON and summary helpers that combine file counting with duplicate detection and wasted-space calculation.
