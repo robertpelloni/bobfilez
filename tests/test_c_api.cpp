@@ -95,4 +95,51 @@ TEST_F(CApiFixture, ScanJsonThroughCApi) {
     EXPECT_NE(s.find("a.txt"), std::string::npos) << s;
 }
 
+TEST_F(CApiFixture, ExportJsonThroughCApi) {
+    // Export was the last C API family with zero test coverage.
+    // Two identical files must surface as a duplicate group in the
+    // JSON report alongside the file inventory.
+    { std::ofstream(dir / "a.txt") << "same-bytes"; }
+    { std::ofstream(dir / "b.txt") << "same-bytes"; }
+    char* json = fo_bobfilez_export_json(dir.string().c_str());
+    ASSERT_NE(json, nullptr) << fo_bobfilez_last_error();
+    const std::string s = json;
+    fo_bobfilez_free_string(json);
+    EXPECT_NE(s.find("a.txt"), std::string::npos) << s;
+    EXPECT_NE(s.find("b.txt"), std::string::npos) << s;
+    EXPECT_NE(s.find("duplicate"), std::string::npos) << s;
+}
+
+TEST_F(CApiFixture, ExportCsvThroughCApi) {
+    { std::ofstream(dir / "report.txt") << "csv-row"; }
+    char* csv = fo_bobfilez_export_csv(dir.string().c_str());
+    ASSERT_NE(csv, nullptr) << fo_bobfilez_last_error();
+    const std::string s = csv;
+    fo_bobfilez_free_string(csv);
+    // File inventory header and the duplicates header both appear.
+    EXPECT_NE(s.find("id,path,size"), std::string::npos) << s;
+    EXPECT_NE(s.find("group_id,size"), std::string::npos) << s;
+    EXPECT_NE(s.find("report.txt"), std::string::npos) << s;
+}
+
+TEST_F(CApiFixture, ExportHtmlThroughCApi) {
+    { std::ofstream(dir / "page.html") << "<p>hi</p>"; }
+    char* html = fo_bobfilez_export_html(dir.string().c_str());
+    ASSERT_NE(html, nullptr) << fo_bobfilez_last_error();
+    const std::string s = html;
+    fo_bobfilez_free_string(html);
+    EXPECT_NE(s.find("<html"), std::string::npos) << s;
+    EXPECT_NE(s.find("page.html"), std::string::npos) << s;
+}
+
+TEST_F(CApiFixture, ExportRejectsMissingRoot) {
+    const auto missing = (dir / "no-such-dir").string();
+    char* json = fo_bobfilez_export_json(missing.c_str());
+    EXPECT_EQ(json, nullptr);
+    if (json) fo_bobfilez_free_string(json);
+    const char* err = fo_bobfilez_last_error();
+    ASSERT_NE(err, nullptr);
+    EXPECT_NE(std::string(err).find("not exist"), std::string::npos) << err;
+}
+
 } // namespace

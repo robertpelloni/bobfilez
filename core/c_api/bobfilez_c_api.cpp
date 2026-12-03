@@ -126,7 +126,15 @@ std::vector<fo::core::FileInfo> scan_with_std_provider(const std::filesystem::pa
 
 std::vector<fo::core::FileInfo> collect_files(const std::filesystem::path& root)
 {
-    if (std::filesystem::exists(root) && std::filesystem::is_regular_file(root)) {
+    std::error_code ec;
+    // Reject missing roots instead of silently reporting an empty
+    // inventory: every CLI command fails with "path does not exist",
+    // and a C consumer that passes a typo'd path must not get a
+    // plausible-looking empty success.
+    if (!std::filesystem::exists(root, ec)) {
+        throw std::invalid_argument("Root path does not exist: " + root.string());
+    }
+    if (std::filesystem::is_regular_file(root, ec)) {
         return { create_local_file_info(root) };
     }
 
@@ -1737,11 +1745,7 @@ extern "C" char* fo_bobfilez_vault_list() {
             });
         }
         std::string s = j.dump();
-        char* cstr = (char*)malloc(s.length() + 1);
-        if (cstr) {
-            strcpy(cstr, s.c_str());
-        }
-        return cstr;
+        return duplicate_c_string(s);
     } catch (...) {
         return nullptr;
     }
