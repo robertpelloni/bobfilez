@@ -9,8 +9,9 @@
 bobfilez is a **local-first, CLI-first file organization and deduplication
 custodian**: a C++20 engine (`fo_core`) with a plugin registry of scanners,
 hashers, metadata/OCR/classifier providers, exposed identically through
-`fo_cli`, a C ABI (`fo_c_api`), native shells (Qt/BobUI/JUCE/BTK/BobGUI), and
-one consolidated web dashboard. Every capability must be reachable from the
+`fo_cli`, a C ABI (`fo_c_api`), and one consolidated web dashboard (native
+GUI lanes — Qt/BobUI/JUCE/BTK/BobGUI — are archived as demos; Qt6 is frozen
+pending an owner decision). Every capability must be reachable from the
 CLI first, previewable before it mutates anything (dry-run), journaled so it
 can be undone, and honest when a provider or model is missing (explicit 501 /
 error, never fake success).
