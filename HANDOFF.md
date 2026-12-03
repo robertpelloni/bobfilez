@@ -1,3 +1,72 @@
+# Session Handoff - v6.5.148-149 (SearchEngine Honesty + Content Replace Shipped)
+
+## What landed (2026-12-01, autopilot continuation)
+
+- **Hollow declarations implemented** (gap-analysis finds — the header
+  promised, the binary didn't deliver):
+  - `SearchEngine::replace_in_files` / `undo_replace` were declared but
+    unimplemented (link errors for any consumer). Shipped with literal/
+    regex/whole-word replacement, first-only mode, mandatory `.bak`
+    backups taken before writes, dry-run, and byte-exact undo.
+  - `exclude_patterns`, `exclude_dirs`, `exclude_extensions`,
+    `include_dirs`, `max_depth`, `follow_symlinks`, `attr_filter`, and
+    `should_ignore` were silent no-ops. All implemented (one
+    `should_ignore` chokepoint + depth-tracked BFS; exclude_dirs prunes
+    subtrees).
+- **Lost tests restored** — two files' worth of coverage had silently
+  vanished while docs kept claiming it:
+  - `tests/test_search_engine.cpp` — the "15 SearchEngine tests" claimed
+    since v6.0.73 died in the June alpha tree-wipe (`18ee9c193`) and
+    never returned in the v6.5.10 recreation. Re-covers 21 tests.
+  - `tests/test_vault_manager.cpp` — tracked but NEVER COMPILED (missing
+    from the CMake source list) because it referenced a dead
+    `force_register_vault_manager` symbol. Retargeted to the real
+    `register_vault_manager()`, guarded by FO_HAVE_OPENSSL. 14 tests.
+- **Content replace shipped end-to-end** (6.5.149): `fo_cli replace`
+  (preview-by-default like the rest of the family, `.bak` always) →
+  `/api/replace` bridge → "Replace in files" dashboard card (Group C)
+  with full toggles + safety tooltips. Preview counts derive from the
+  same match semantics as the replacement — they can't disagree.
+- **server.js lint pass**: nested ternaries in the error mapper → named
+  if/else ladder; forEach-return bugs → for...of; zero string
+  concatenations remain.
+- **Tray verified**: 6 sensible controls, clean quit path
+  (/api/quit → terminate → port-release wait), tkinter fallback,
+  external-server spawn guard (the old EADDRINUSE wart is engineered
+  away).
+- **Validation**: 202/202 ctest (was 165 at session start) + 43/43
+  wiring. Live-verified over HTTP. Commits: `5aa649db7` (6.5.148),
+  `915523285` (6.5.149).
+
+## Non-obvious findings for successors
+
+1. **Docs that name test files are lies until grep proves otherwise** —
+   two "covered" suites were missing for months. Trust `--gtest_list_tests`.
+2. **Full `git status` can wedge**: submodule fan-out kept spawning git
+   processes past a command timeout and left a stale index.lock in
+   `C:/Users/hyper/workspace/.git/modules/bobfilez/`. Use
+   `git status --short --untracked-files=no -- <paths>`. If a commit
+   says "no changes added" right after `git add`, check for a lock.
+3. **pi-lens false positives** (do NOT "fix"): `no-confused-move-forward`
+   fires on every `std::move` (its `confused_move_forward` post-filter is
+   unimplemented upstream), and gtest/include "No such file" errors are
+   LSP compile-DB races — the MSVC build is ground truth.
+4. **`upstream/master` divergence is an OWNER decision** (no merge base);
+   do not merge blindly despite generic sync instructions.
+5. **Submodule pointers stay uncommitted** (consensus convention —
+   Robert: no submodule churn).
+
+## Still open
+
+- Deferred per consensus: deeper C export surface, local-LLM Oracle.
+- Replace journal integration (undo currently via .bak files, not the
+  move/rename/delete journal — content edits are a different op class).
+- Pre-existing core stub warnings (C4100/C4996 etc.) visible only on
+  full rebuilds — incremental builds stay quiet; a warning-hygiene pass
+  would be a good focused session.
+
+---
+
 # Session Handoff - v6.5.147 (Consensus Execution: Honesty + Safety Standard)
 
 ## What landed (2026-12-01)
