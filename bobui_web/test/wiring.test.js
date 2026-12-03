@@ -712,6 +712,57 @@ test("delete blocks undo until dismissed through the bridge", async () => {
 	assert.match(html, /dismiss: true/);
 });
 
+test("delete-duplicates accepts both path and paths request shapes", async () => {
+	// API consistency catch from a live UI walkthrough: every other
+	// bridge route takes `paths: [...]` but this one historically
+	// took only `path: <dir>`, so an API consumer following the
+	// common shape got a 400. The route now normalizes both — and
+	// both must give the same preview (dry_run:true, nothing moved).
+	const os = require("node:os");
+	const fix = fs.mkdtempSync(path.join(os.tmpdir(), "bobfilez-shapes-"));
+	try {
+		fs.writeFileSync(path.join(fix, "a.txt"), "same-content");
+		fs.writeFileSync(path.join(fix, "b.txt"), "same-content");
+		const singular = await fetch(
+			"http://localhost:3199/api/delete-duplicates",
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ path: fix, dryRun: true }),
+			},
+		);
+		assert.equal(singular.status, 200);
+		const sj = await singular.json();
+		assert.equal(sj.dry_run, true);
+		assert.equal(sj.groups, 1);
+		const plural = await fetch(
+			"http://localhost:3199/api/delete-duplicates",
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ paths: [fix], dryRun: true }),
+			},
+		);
+		assert.equal(plural.status, 200);
+		const pj = await plural.json();
+		assert.equal(pj.dry_run, true);
+		assert.equal(pj.groups, 1);
+		assert.ok(Array.isArray(pj.results) && pj.results.length === 1);
+		// Previews only: both files must still be in place.
+		assert.ok(fs.existsSync(path.join(fix, "a.txt")));
+		assert.ok(fs.existsSync(path.join(fix, "b.txt")));
+		// Neither shape -> 400.
+		const none = await fetch("http://localhost:3199/api/delete-duplicates", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ dryRun: true }),
+		});
+		assert.equal(none.status, 400);
+	} finally {
+		fs.rmSync(fix, { recursive: true, force: true });
+	}
+});
+
 test("similar composes pairwise matches inside a folder", async () => {
 	// The card promises pairwise folder comparison, but the CLI
 	// answers one query image against stored dhash records.

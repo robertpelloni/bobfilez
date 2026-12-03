@@ -841,32 +841,60 @@ app.post("/api/vault/list", async (req, res) => {
 
 app.post("/api/delete-duplicates", async (req, res) => {
 	try {
-		const { path: dirPath, dryRun = true, keep = "oldest" } = req.body;
-		if (!dirPath)
+		// Accept both shapes: `paths: [...]` (what every other
+		// bridge route takes) and `path: <dir>` (what this route
+		// historically took and both UIs send). Normalize once;
+		// the response shape is unchanged for single-folder calls.
+		const { path: singlePath, paths: pathList, dryRun = true, keep = "oldest" } = req.body;
+		const folders = [
+			...(Array.isArray(pathList) ? pathList : []),
+			...(typeof singlePath === "string" && singlePath ? [singlePath] : []),
+		].filter((p) => typeof p === "string" && p.length > 0);
+		if (!folders.length)
 			return res.status(400).json({
 				schema_version: 2,
-				error: "path required",
+				error: "path (or paths) required",
 				error_code: "BAD_REQUEST",
 				retryable: false,
 			});
 		// fo_cli delete-duplicates acts on duplicate groups stored
 		// by the last `duplicates` run (scoped to the given roots).
-		// The card takes only a folder, so populate the groups for
-		// it first - otherwise a fresh folder silently reports
+		// The card takes only folders, so populate the groups for
+		// each first - otherwise a fresh folder silently reports
 		// deleted:0 and looks like a successful no-op cleanup.
-		await runCli(["duplicates", "--format=json", dirPath]);
-		const args = [
-			"delete-duplicates",
-			"--format=json",
-			`--keep=${keep}`,
-			dirPath,
-		];
-		// CLI is preview-by-default (safety pass): only an
-		// explicit --apply quarantines files into to-delete/.
-		if (dryRun) args.push("--dry-run");
-		else args.push("--apply");
-		const { stdout } = await runCli(args);
-		res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2}'));
+		const combined = {
+			schema_version: 2,
+			dry_run: !!dryRun,
+			strategy: keep,
+			groups: 0,
+			kept: 0,
+			deleted: 0,
+			failed: 0,
+			skipped: 0,
+			results: [],
+		};
+		for (const dirPath of folders) {
+			await runCli(["duplicates", "--format=json", dirPath]);
+			const args = [
+				"delete-duplicates",
+				"--format=json",
+				`--keep=${keep}`,
+				dirPath,
+			];
+			// CLI is preview-by-default (safety pass): only an
+			// explicit --apply quarantines files into to-delete/.
+			if (dryRun) args.push("--dry-run");
+			else args.push("--apply");
+			const { stdout } = await runCli(args);
+			const part = JSON.parse(extractJson(stdout) || '{"schema_version":2}');
+			if (typeof part.to_delete === "string" && !combined.to_delete)
+				combined.to_delete = part.to_delete;
+			for (const k of ["groups", "kept", "deleted", "failed", "skipped"]) {
+				if (typeof part[k] === "number") combined[k] += part[k];
+			}
+			if (Array.isArray(part.results)) combined.results.push(...part.results);
+		}
+		res.json(combined);
 	} catch (e) {
 		cliError(res, e);
 	}
