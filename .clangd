@@ -1,4 +1,6 @@
 CompileFlags:
   CompilationDatabase: .
   Add:
-    - IDetailedPreprocessingRecord
+    - -IC:/Users/hyper/workspace/bobfilez/core/include
+    - -IC:/Users/hyper/workspace/bobfilez/core/c_api
+    - -IC:/Users/hyper/workspace/bobfilez/cli

@@ -2491,6 +2491,8 @@ int main(int argc, char** argv) {
             if (format == "json") {
                 if (!undone.empty()) {
                     std::cout << "{\"schema_version\": 2, \"success\": true"
+                              << ", \"message\": \"Restored " << undone.size()
+                              << " operation(s)\""
                               << ", \"count\": " << undone.size()
                               << ", \"type\": \"" << type_name(undone[0].type) << "\""
                               << ", \"source\": \"" << fo::core::Exporter::json_escape(undone[0].source_path) << "\""
