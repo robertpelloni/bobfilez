@@ -31,6 +31,7 @@
 #include <algorithm>
 #include <fstream>
 #include <map>
+#include <set>
 #include <unordered_map>
 #include <thread>
 #include <mutex>
@@ -261,7 +262,7 @@ static void print_usage() {
               << "  afingerprint Compute audio fingerprint\n"
               << "  classify     Classify images using AI\n"
               << "  organize     Organize files based on rules\n"
-              << "  delete-duplicates Delete duplicate files\n"
+              << "  delete-duplicates Quarantine duplicate files into to-delete/ (preview by default)\n"
               << "  rename       Rename files based on pattern\n"
               << "  stats        Show file statistics and distribution\n"
               << "  lint         Lint filesystem for empty files/broken links\n"
@@ -306,6 +307,8 @@ static void print_usage() {
               << "  --keep=<strategy>   Keep strategy: oldest, newest, shortest, longest (default: oldest)\n"
               << "  --output=<path>     Output file path for export command\n"
               << "  --dry-run           Simulate organization without moving files\n"
+              << "  --apply             Act for real in delete-duplicates (default is preview)\n"
+              << "  --to-delete=<dir>   Quarantine folder for delete-duplicates (default: <root>/to-delete)\n"
               << "  --prune             Remove stale DB entries for files no longer on disk\n"
               << "  --count             Output only the count (files, groups, etc.)\n"
               << "  --ext=<.jpg,.png>   Comma-separated list of extensions\n"
@@ -522,6 +525,8 @@ int main(int argc, char** argv) {
     std::string phash_algo = "dhash";
     std::string verification_mode = "fast";
     bool dry_run = false;
+    bool apply = false;
+    std::string to_delete_dir;
     bool prune = false;
     bool include_thumbnails = false;
     bool no_recursive = false;
@@ -611,6 +616,8 @@ int main(int argc, char** argv) {
         }
         else if (a.rfind("--output=", 0) == 0) output_path = a.substr(9);
         else if (a == "--dry-run") dry_run = true;
+        else if (a == "--apply") apply = true;
+        else if (a.rfind("--to-delete=", 0) == 0) to_delete_dir = a.substr(12);
         else if (a == "--prune" || a == "--incremental") prune = true;
         else if (a == "--use-ads-cache") cfg.use_ads_cache = true;
         else if (a == "--thumbnails") include_thumbnails = true;
@@ -1805,6 +1812,35 @@ int main(int argc, char** argv) {
             fo::core::OperationRepository batch_repo(engine.database());
             const int64_t op_batch_id = batch_repo.allocate_batch_id();
             int deleted_count = 0;
+            // Safety pass (2026-12-01 three-model consensus): preview
+            // by default. Only --apply acts, and even then nothing is
+            // ever hard-deleted — duplicates move into a to-delete/
+            // quarantine folder (Bobbi's standing rule) so every    // removal stays recoverable and journaled.
+            const bool applied = apply && !dry_run;
+            std::filesystem::path qdir;
+            if (!to_delete_dir.empty()) qdir = to_delete_dir;
+            else if (!roots.empty()) qdir = std::filesystem::path(roots[0]) / "to-delete";
+            else qdir = std::filesystem::current_path() / "to-delete";
+            std::set<std::string> used_qnames;
+            auto unique_qdest = [&](const std::filesystem::path& fname) {
+                std::error_code ec;
+                auto cand = qdir / fname;
+                auto key = cand.string();
+                if (!used_qnames.count(key) && !std::filesystem::exists(cand, ec)) {
+                    used_qnames.insert(key);
+                    return cand;
+                }
+                auto stem = fname.stem().string();
+                auto ext = fname.extension().string();
+                for (int n = 1;; ++n) {
+                    cand = qdir / (stem + "-" + std::to_string(n) + ext);
+                    key = cand.string();
+                    if (!used_qnames.count(key) && !std::filesystem::exists(cand, ec)) {
+                        used_qnames.insert(key);
+                        return cand;
+                    }
+                }
+            };
             int failed_count = 0;
             int skipped_count = 0;
             int kept_count = 0;
@@ -1812,18 +1848,19 @@ int main(int argc, char** argv) {
             // Stale-authorization guard: group membership comes from
             // the last `duplicates` run and may be obsolete by delete
             // time. Each candidate is re-hashed against the kept file
-            // immediately before deletion (applied mode only).
+            // immediately before quarantining (the guards also run in
+            // preview so the listing matches what --apply would do).
             auto recheck_hasher = fo::core::Registry<fo::core::IHasher>::instance().create("fast64");
             std::vector<std::pair<std::string, std::vector<std::string>>> results; // kept, deleted[]
 
             for (const auto& g : groups) {
                 std::vector<fo::core::FileInfo> members;
                 auto p = engine.file_repository().get_by_id(g.primary_file_id);
-                if (p && in_scope(p->uri)) members.push_back(*p);
+                if (p && in_scope(p->uri) && !fo::core::in_quarantine(p->uri)) members.push_back(*p);
                 for (auto mid : g.member_ids) {
                     if (mid == g.primary_file_id) continue;
                     auto m = engine.file_repository().get_by_id(mid);
-                    if (m && in_scope(m->uri)) members.push_back(*m);
+                    if (m && in_scope(m->uri) && !fo::core::in_quarantine(m->uri)) members.push_back(*m);
                 }
 
                 if (members.size() < 2) continue;
@@ -1846,8 +1883,18 @@ int main(int argc, char** argv) {
                 kept_count++;
                 std::vector<std::string> deleted_paths;
                 std::string keep_hash;
-                if (!dry_run && recheck_hasher && std::filesystem::exists(keep.uri)) {
+                if (recheck_hasher && std::filesystem::exists(keep.uri)) {
                     keep_hash = recheck_hasher->fast64(keep.uri);
+                }
+                // Quarantine destinations are computed up front so the
+                // intent journal can record where each file will land.
+                std::vector<std::filesystem::path> qdests(members.size());
+                if (applied) {
+                    std::error_code qec;
+                    std::filesystem::create_directories(qdir, qec);
+                    for (size_t i = 1; i < members.size(); ++i) {
+                        qdests[i] = unique_qdest(std::filesystem::path(members[i].uri).filename());
+                    }
                 }
 
                 // Batched journaling for this group (was one
@@ -1858,8 +1905,8 @@ int main(int argc, char** argv) {
                 // of reconcile_pending (source present -> drop
                 // intent; source gone -> completed).
                 std::vector<int64_t> intent_ids(members.size(), 0);
-                bool intent_ok = true; // dry-run needs no intents; a failed intent txn clears this
-                if (!dry_run) {
+                bool intent_ok = true; // preview needs no intents; a failed intent txn clears this
+                if (applied) {
                     try {
                         fo::core::OperationRepository op_repo(engine.database());
                         engine.database().execute("BEGIN IMMEDIATE;");
@@ -1868,6 +1915,7 @@ int main(int argc, char** argv) {
                             rec.timestamp = std::chrono::system_clock::now();
                             rec.type = fo::core::OperationType::Delete;
                             rec.source_path = members[i].uri;
+                            rec.dest_path = qdests[i].string();
                             rec.file_size = members[i].size;
                             rec.batch_id = op_batch_id;
                             rec.status = "pending";
@@ -1888,16 +1936,11 @@ int main(int argc, char** argv) {
                 if (intent_ok) {
                     for (size_t i = 1; i < members.size(); ++i) {
                         const auto& del = members[i];
-                        if (dry_run) {
-                            deleted_paths.push_back(del.uri);
-                            continue;
-                        }
                         {
                             // Read-only is an explicit user
-                            // protection mark: MSVC's remove()
-                            // would force-clear it and delete
-                            // anyway. Refuse by name instead —
-                            // never override the mark silently.
+                            // protection mark: moving it would
+                            // override the mark. Refuse by name —
+                            // never touch it silently.
                             std::error_code pec;
                             auto perms = std::filesystem::status(del.uri, pec).permissions();
                             if (!pec && (perms & std::filesystem::perms::owner_write) ==
@@ -1916,12 +1959,23 @@ int main(int argc, char** argv) {
                             dropped_idx.push_back(i);
                             continue;
                         }
-                        // std::filesystem::remove reports failure
-                        // via its return value, not an exception.
+                        if (!applied) {
+                            // Preview: the guards above still ran so
+                            // the listing reflects what --apply would
+                            // actually do.
+                            deleted_paths.push_back(del.uri);
+                            deleted_count++;
+                            continue;
+                        }
+                        // Quarantine, never hard-delete: the
+                        // duplicate moves into the to-delete folder
+                        // (no-replace; cross-volume falls back to a
+                        // verified copy then source removal), so the
+                        // bytes survive for manual recovery.
                         std::error_code rec_ec;
-                        if (!std::filesystem::remove(del.uri, rec_ec)) {
+                        if (!fo::core::move_file_no_replace(del.uri, qdests[i], rec_ec)) {
                             ++failed_count;
-                            std::cerr << "Failed to delete " << del.uri
+                            std::cerr << "Failed to quarantine " << del.uri
                                       << ": " << rec_ec.message() << "\n";
                             dropped_idx.push_back(i);
                             continue;
@@ -1932,7 +1986,7 @@ int main(int argc, char** argv) {
                         fo::core::fault_checkpoint("delete.after-remove");
                     }
                 }
-                if (!dry_run && intent_ok) {
+                if (applied && intent_ok) {
                     try {
                         fo::core::OperationRepository op_repo(engine.database());
                         engine.database().execute("BEGIN IMMEDIATE;");
@@ -1957,7 +2011,7 @@ int main(int argc, char** argv) {
                             op_repo.set_status(intent_ids[i], "completed");
                             try {
                                 fo::core::make_audit_logger(engine.database())
-                                    ->log("delete", members[i].uri, "", members[i].size, "");
+                                    ->log("delete", members[i].uri, qdests[i].string(), members[i].size, "");
                             } catch (const std::exception& ae) {
                                 std::cerr << "Warning: audit write failed for " << members[i].uri
                                           << ": " << ae.what() << "\n";
@@ -1976,8 +2030,9 @@ int main(int argc, char** argv) {
             }
 
             if (format == "json") {
-                std::cout << "{\"schema_version\": 2, \"dry_run\": " << (dry_run ? "true" : "false")
+                std::cout << "{\"schema_version\": 2, \"dry_run\": " << (applied ? "false" : "true")
                           << ", \"strategy\": \"" << keep_strategy << "\""
+                          << ", \"to_delete\": \"" << fo::core::Exporter::json_escape(qdir.string()) << "\""
                           << ", \"groups\": " << scoped_groups
                           << ", \"kept\": " << kept_count
                           << ", \"deleted\": " << deleted_count
@@ -1997,20 +2052,28 @@ int main(int argc, char** argv) {
                 std::cout << "  ]\n}\n";
             } else {
                 std::cout << "Found " << scoped_groups << " duplicate groups.\n";
-                if (dry_run) std::cout << "(Dry run - no files will be deleted)\n";
+                if (!applied) {
+                    std::cout << "(Preview - no files touched. Re-run with --apply to move "
+                                 "duplicates into " << qdir.string() << ")\n";
+                } else {
+                    std::cout << "(Quarantine - duplicates moved into " << qdir.string()
+                              << "; nothing is hard-deleted)\n";
+                }
                 for (const auto& [kept_path, deleted_paths] : results) {
                     std::cout << "Keeping: " << kept_path << "\n";
                     for (const auto& dp : deleted_paths) {
-                        std::cout << "  Deleting: " << dp << "\n";
+                        std::cout << (applied ? "  Quarantined: " : "  Would quarantine: ") << dp << "\n";
                     }
                 }
-                std::cout << "Deleted " << deleted_count << " files. Kept " << kept_count << " files.\n";
+                std::cout << (applied ? "Quarantined " : "Would quarantine ")
+                          << deleted_count << " file(s) into " << qdir.string()
+                          << ". Kept " << kept_count << " files.\n";
                 if (skipped_count > 0) {
                     std::cout << "Skipped " << skipped_count
                               << " file(s) whose content changed since the duplicates run.\n";
                 }
                 if (failed_count > 0) {
-                    std::cerr << failed_count << " deletion(s) failed.\n";
+                    std::cerr << failed_count << " quarantine move(s) failed.\n";
                 }
             }
             if (failed_count > 0) return 1;
@@ -2403,9 +2466,10 @@ int main(int argc, char** argv) {
             };
 
             if (outcome.refused_delete_batch) {
-                std::string msg = "The last operation deleted " +
+                std::string msg = "The last operation quarantined " +
                     std::to_string(outcome.delete_batch_records) +
-                    " file(s). Deletions cannot be undone; run `fo undo --dismiss` "
+                    " file(s) into the to-delete folder (recoverable there). "
+                    "The batch cannot be undone through undo; run `fo undo --dismiss` "
                     "to acknowledge it and make older operations undoable again.";
                 if (format == "json") {
                     std::cout << "{\"schema_version\": 2, \"success\": false, \"message\": \"" << msg << "\"}\n";

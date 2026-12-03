@@ -72,13 +72,47 @@ TEST_F(RegistryFixture, VaultManagerRegistered) {
 }
 
 TEST_F(RegistryFixture, OracleDoesNotFabricateAnswers) {
-    // OmniOracle has no local model/index wired up yet; it must say so
-    // instead of inventing file citations and counts.
+    // OmniOracle Phase-1 RAG answers from a real file scan. Honesty rules:
+    //  - empty queries get guidance, never invented citations
+    //  - queries that match nothing say so; citations stay empty
+    //  - citations that do exist must point at files that really exist
     auto oracle = fo::core::Registry<fo::core::IOmniOracle>::instance().create("default");
     ASSERT_NE(oracle, nullptr);
-    const auto res = oracle->ask("how many files do I have?");
-    EXPECT_TRUE(res.citations.empty());
-    EXPECT_NE(res.answer_text.find("not connected"), std::string::npos);
+
+    // Empty query: guidance only, no citations.
+    const auto empty_res = oracle->ask("");
+    EXPECT_TRUE(empty_res.citations.empty());
+
+    // Hermetic scan root: isolate the RAG walk in a temp dir so the
+    // answer cannot depend on the repo checkout.
+    const auto root = std::filesystem::temp_directory_path() /
+        ("bobfilez-oracle-test-" + std::string(::testing::UnitTest::GetInstance()->current_test_info()->name()));
+    { std::error_code ec0; std::filesystem::remove_all(root, ec0); }
+    std::filesystem::create_directories(root);
+    const auto planted = root / "zzplant-unique-ledger.txt";
+    { std::ofstream out(planted); out << "zzplant unique ledger balance 42"; }
+
+    const auto old_cwd = std::filesystem::current_path();
+    std::filesystem::current_path(root);
+
+    // Non-matching query: must say nothing found, and must not invent citations.
+    const auto miss = oracle->ask("quuxnomatch-xyzzy-plugh");
+    EXPECT_TRUE(miss.citations.empty());
+    EXPECT_NE(miss.answer_text.find("couldn't find"), std::string::npos);
+
+    // Matching query: every citation must reference a file that exists,
+    // and the planted file must be among the citations.
+    const auto hit = oracle->ask("zzplant unique ledger");
+    bool planted_cited = false;
+    for (const auto& c : hit.citations) {
+        std::error_code ec1;
+        EXPECT_TRUE(std::filesystem::exists(c.file_path, ec1));
+        if (c.file_path == planted) planted_cited = true;
+    }
+    EXPECT_TRUE(planted_cited);
+
+    std::filesystem::current_path(old_cwd);
+    { std::error_code ec2; std::filesystem::remove_all(root, ec2); }
 }
 
 TEST_F(RegistryFixture, FlowFailurePropagates) {

@@ -278,7 +278,7 @@ TEST_F(CliFixture, DeleteDoesNotBlockUndoOfMove) {
     ASSERT_EQ(run_cli("organize --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
     ASSERT_FALSE(std::filesystem::exists(inbox / "photo.txt"));
     ASSERT_EQ(run_cli("duplicates --db=" + db + " \"" + dups.string() + "\"", dir).code, 0);
-    ASSERT_EQ(run_cli("delete-duplicates --db=" + db + " \"" + dups.string() + "\"", dir).code, 0);
+    ASSERT_EQ(run_cli("delete-duplicates --apply --db=" + db + " \"" + dups.string() + "\"", dir).code, 0);
 
     auto undo = run_cli("undo --db=" + db, dir);
     EXPECT_NE(undo.code, 0) << undo.out;
@@ -1129,7 +1129,7 @@ TEST_F(CliFixture, DeleteDuplicatesKeepsRealFileOverSymlink) {
     ASSERT_EQ(run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
     // --keep=newest would pick the (newer) link without the
     // alias rule; the real file must survive either way.
-    auto del = run_cli("delete-duplicates --keep=newest --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto del = run_cli("delete-duplicates --apply --keep=newest --db=" + db + " \"" + inbox.string() + "\"", dir);
     EXPECT_EQ(del.code, 0) << del.out;
     ASSERT_TRUE(std::filesystem::exists(inbox / "real.bin")) << del.out;
     std::ifstream in(inbox / "real.bin");
@@ -1255,7 +1255,7 @@ TEST_F(CliFixture, DeleteDuplicatesCrashWindowsLoseNothing) {
     auto db = (dir / "t.db").string();
     ASSERT_EQ(run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
 
-    auto crash = run_cli_fault("delete-duplicates --format=json --db=" + db +
+    auto crash = run_cli_fault("delete-duplicates --apply --format=json --db=" + db +
                                    " \"" + inbox.string() + "\"",
                                dir, "delete.after-intent");
     EXPECT_NE(crash.code, 0) << "fault point did not fire: " << crash.out;
@@ -1265,7 +1265,7 @@ TEST_F(CliFixture, DeleteDuplicatesCrashWindowsLoseNothing) {
     auto hist = run_cli("history --format=json --db=" + db, dir);
     EXPECT_EQ(hist.out.find("pending"), std::string::npos) << hist.out;
 
-    auto crash2 = run_cli_fault("delete-duplicates --format=json --db=" + db +
+    auto crash2 = run_cli_fault("delete-duplicates --apply --format=json --db=" + db +
                                     " \"" + inbox.string() + "\"",
                                 dir, "delete.after-remove");
     EXPECT_NE(crash2.code, 0) << "fault point did not fire: " << crash2.out;
@@ -1276,7 +1276,7 @@ TEST_F(CliFixture, DeleteDuplicatesCrashWindowsLoseNothing) {
     auto hist2 = run_cli("history --format=json --db=" + db, dir);
     EXPECT_EQ(hist2.out.find("pending"), std::string::npos) << hist2.out;
 
-    auto fin = run_cli("delete-duplicates --format=json --db=" + db +
+    auto fin = run_cli("delete-duplicates --apply --format=json --db=" + db +
                            " \"" + inbox.string() + "\"", dir);
     EXPECT_EQ(fin.code, 0) << fin.out;
     int left = (std::filesystem::exists(inbox / "a.txt") ? 1 : 0) +
@@ -1464,7 +1464,7 @@ TEST_F(CliFixture, SimilarDoesNotReportDeletedFiles) {
     }
     ASSERT_EQ(hashed.code, 0) << hashed.out;
     ASSERT_EQ(run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
-    auto del = run_cli("delete-duplicates --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto del = run_cli("delete-duplicates --apply --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(del.code, 0) << del.out;
     int remaining = (std::filesystem::exists(inbox / "imgA.bmp") ? 1 : 0) +
                     (std::filesystem::exists(inbox / "imgB.bmp") ? 1 : 0);
@@ -1592,7 +1592,7 @@ TEST_F(CliFixture, ReadOnlySourceHandling) {
     std::filesystem::copy_file(inbox / "ro.txt", inbox / "twin.txt");
     SetFileAttributesW((inbox / "twin.txt").c_str(), FILE_ATTRIBUTE_READONLY);
     ASSERT_EQ(run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
-    auto del = run_cli("delete-duplicates --format=json --db=" + db +
+    auto del = run_cli("delete-duplicates --apply --format=json --db=" + db +
                            " \"" + inbox.string() + "\"", dir);
     SetFileAttributesW((inbox / "ro.txt").c_str(), FILE_ATTRIBUTE_NORMAL);
     SetFileAttributesW((inbox / "twin.txt").c_str(), FILE_ATTRIBUTE_NORMAL);
@@ -2079,9 +2079,9 @@ TEST_F(CliFixture, UndoAfterDeleteDuplicatesRefusesThenDismisses) {
 
     // delete-duplicates acts on groups persisted by `duplicates`.
     ASSERT_EQ(run_cli("duplicates --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
-    auto del = run_cli("delete-duplicates --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto del = run_cli("delete-duplicates --apply --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(del.code, 0) << del.out;
-    ASSERT_NE(del.out.find("Deleted 1"), std::string::npos) << del.out;
+    ASSERT_NE(del.out.find("Quarantined 1"), std::string::npos) << del.out;
 
     auto undo = run_cli("undo --db=" + db, dir);
     EXPECT_NE(undo.code, 0) << undo.out;
@@ -2446,10 +2446,13 @@ TEST_F(CliFixture, DeleteDuplicatesWritesAuditEntry) {
     auto db = (dir / "t.db").string();
 
     ASSERT_EQ(run_cli("duplicates --db=" + db + " \"" + dups.string() + "\"", dir).code, 0);
-    auto del = run_cli("delete-duplicates --db=" + db + " \"" + dups.string() + "\"", dir);
+    auto del = run_cli("delete-duplicates --apply --db=" + db + " \"" + dups.string() + "\"", dir);
     ASSERT_EQ(del.code, 0) << del.out;
-    // Exactly one of the duplicates survives an applied delete.
+    // Exactly one of the duplicates survives an applied quarantine
+    // (the other lives on in dups/to-delete, never hard-deleted).
     EXPECT_NE(std::filesystem::exists(dups / "a.txt"), std::filesystem::exists(dups / "b.txt"));
+    EXPECT_TRUE(std::filesystem::exists(dups / "to-delete" / "a.txt") ||
+                std::filesystem::exists(dups / "to-delete" / "b.txt")) << del.out;
 
     auto audit = run_cli("audit --format=json --db=" + db, dir);
     ASSERT_EQ(audit.code, 0) << audit.out;
@@ -2663,11 +2666,73 @@ TEST_F(CliFixture, DeleteDuplicatesRechecksContentBeforeDeleting) {
     // b.txt stops being a duplicate (same length, different bytes).
     { std::ofstream(inbox / "b.txt") << "diff-content"; }
 
-    auto del = run_cli("delete-duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto del = run_cli("delete-duplicates --apply --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(del.code, 0) << del.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt")) << del.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "b.txt")) << del.out;
     EXPECT_NE(del.out.find("\"skipped\": 1"), std::string::npos) << del.out;
+}
+
+TEST_F(CliFixture, DeleteDuplicatesNeverHardDeletes) {
+    // Consensus safety pass (2026-12-01): delete-duplicates must
+    // never hard-delete. Preview is the default; --apply moves
+    // duplicates into a to-delete/ quarantine folder whose bytes
+    // survive untouched. The engine has no code path that unlinks
+    // duplicate content — proof by construction and by inspection
+    // of the post-state here.
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "same-bytes"; }
+    { std::ofstream(inbox / "b.txt") << "same-bytes"; }
+    auto db = (dir / "t.db").string();
+
+    ASSERT_EQ(run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
+
+    // Default is preview: nothing moves without --apply.
+    auto prev = run_cli("delete-duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(prev.code, 0) << prev.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt")) << prev.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "b.txt")) << prev.out;
+    EXPECT_FALSE(std::filesystem::exists(inbox / "to-delete")) << prev.out;
+    EXPECT_NE(prev.out.find("\"dry_run\": true"), std::string::npos) << prev.out;
+
+    // --apply quarantines: one copy stays, the other's bytes live
+    // on in to-delete/ — never unlinked.
+    auto app = run_cli("delete-duplicates --apply --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(app.code, 0) << app.out;
+    int at_original = (std::filesystem::exists(inbox / "a.txt") ? 1 : 0) +
+                      (std::filesystem::exists(inbox / "b.txt") ? 1 : 0);
+    EXPECT_EQ(at_original, 1) << app.out;
+    auto qdir = inbox / "to-delete";
+    ASSERT_TRUE(std::filesystem::exists(qdir)) << app.out;
+    int quarantined = 0;
+    for (const auto& e : std::filesystem::directory_iterator(qdir)) {
+        std::ifstream in(e.path());
+        std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        EXPECT_EQ(content, "same-bytes") << e.path().string();
+        ++quarantined;
+    }
+    EXPECT_EQ(quarantined, 1) << app.out;
+}
+
+TEST_F(CliFixture, QuarantineFolderIsInvisibleToScans) {
+    // Trash must not re-enter the index: a to-delete/ folder is
+    // skipped by every scanner, so quarantined files can never
+    // re-form duplicate groups against their kept sibling.
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox / "to-delete");
+    { std::ofstream(inbox / "keep.txt") << "shared"; }
+    { std::ofstream(inbox / "to-delete" / "trash.txt") << "shared"; }
+    auto db = (dir / "t.db").string();
+
+    auto dup = run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(dup.code, 0) << dup.out;
+    // Only keep.txt is visible — no group can form.
+    EXPECT_EQ(dup.out.find("trash.txt"), std::string::npos) << dup.out;
+
+    auto scan = run_cli("scan --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(scan.code, 0) << scan.out;
+    EXPECT_EQ(scan.out.find("trash.txt"), std::string::npos) << scan.out;
 }
 
 TEST_F(CliFixture, UndoDoesNotOverwriteRecreatedSource) {
@@ -2710,7 +2775,7 @@ TEST_F(CliFixture, DeleteDuplicatesScopedToGivenRoot) {
     auto db = (dir / "t.db").string();
 
     ASSERT_EQ(run_cli("duplicates --db=" + db + " \"" + dir_a.string() + "\"", dir).code, 0);
-    auto del = run_cli("delete-duplicates --db=" + db + " \"" + dir_b.string() + "\"", dir);
+    auto del = run_cli("delete-duplicates --apply --db=" + db + " \"" + dir_b.string() + "\"", dir);
     ASSERT_EQ(del.code, 0) << del.out;
     // A's pair is out of scope and must be untouched.
     EXPECT_TRUE(std::filesystem::exists(dir_a / "x.txt")) << del.out;

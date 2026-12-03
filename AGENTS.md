@@ -18,9 +18,11 @@
 bobfilez/
 ├── core/           # fo_core static library (interfaces, providers, engine, DB)
 ├── cli/            # fo_cli executable (15+ commands)
-├── gui/            # fo_gui / fo_omni native UI targets (BobUI/Qt6 active path)
-├── bobui_web/      # Web-based dashboard (legacy name retained)
-├── tests/          # GTest unit/integration tests (63 tests)
+├── gui/            # fo_gui / fo_omni QML shell (PARKED — not a supported UI, see Product Verdict)
+├── frontends/qt/   # Qt6 demo lane (FROZEN designated successor on paper only)
+├── archive/        # Archived GUI lanes (bobui/juce/btk/bobgui_app) + historical cleanup
+├── bobui_web/      # Web dashboard — THE supported UI (web-first, see Product Verdict)
+├── tests/          # GTest unit/integration tests (158 tests)
 ├── benchmarks/     # Google Benchmark harness
 ├── libs/           # 130+ git submodules (DO NOT modify directly)
 ├── docs/           # Documentation (ROADMAP, SUBMODULES, LLM_INSTRUCTIONS)
@@ -104,7 +106,59 @@ git submodule status                         # Check status
 python scripts/generate_dashboard.py         # Update dashboard
 ```
 
-## Current Status (v6.0.73)
+## Product Verdict & Direction (2026-12-01 three-model consensus)
+
+> **Consensus:** Muse (Bobbi) + Gemini + ChatGPT, independently briefed and unanimous.
+> Full record: `scripts/archive/consensus-2026-12-01.md`.
+>
+> **Banner: "the engine is real, the empire is not — thirty days making the engine
+> undeniable and the docs honest, and the empire waits."**
+
+**What bobfilez is:** a research monorepo wrapped around ONE real product core — a
+C++20 file organization/deduplication engine. **Functional beta approaching
+productization; not a shipping product.** The milestone that matters: an independent
+user can install it, organize real files safely, recover from failures, and understand
+the results unaided.
+
+**UI direction — web-first PERMANENTLY (unanimous).** `bobui_web` is the supported UI.
+The four non-Qt native demo lanes (BobUI, JUCE, BTK, BobGUI) are **archived** in
+`archive/gui-lanes-2026-12-01/`. Qt6 survives **only as a frozen designated successor
+on paper** (standard toolchain; the plausible path if native is ever truly needed) —
+never as an active lane. Do not relitigate this decision.
+
+**Scope — 30-day feature freeze (unanimous).** Focus: core engine + CLI/web parity +
+release reliability. The Omni* suite (OmniCrypt/Vision/Audio/Cluster/TimeMachine/…)
+is **frozen full stop** — separate products pretending to be features. No new Omni*
+scaffolding, no new native GUI frameworks, no new submodules, no big rewrites while
+integrations are unfinished. New features only by completing/integrating/improving
+existing functionality.
+
+### Subsystem maturity matrix (verdict pass)
+
+| Subsystem | Verdict | Evidence |
+|-----------|---------|----------|
+| fo_core engine (scan/hash/dedupe/organize/lint/search/audit/vault) | **SHIPPED** | 158/158 CTest, 0 warnings MSVC |
+| fo_cli (15+ commands) | **SHIPPED** | exercised by CliFixture integration tests |
+| bobui_web dashboard + Express bridge | **SHIPPED** | 41/41 Node wiring tests, ~100% CLI parity |
+| fo_c_api (C ABI) | **SHIPPED** | c_api_smoke.c + gtest coverage |
+| SearchEngine (engine + CLI + C API) | **SHIPPED** | 15 engine tests + CLI wiring |
+| Oracle RAG | **PARTIAL** | Phase-1 search/score/citations; honesty-tested; no local LLM synthesis yet |
+| Clerk / Watch daemons | **PARTIAL** | background start/stop wired; not production-hardened |
+| Enhanced file ops / batch rename / conversion / metadata / OCR | **PARTIAL** | real providers, tested basics; not all edge paths proven |
+| OmniCrypt, OmniVision, OmniAudio, OmniCluster, OmniMount, OmniGit, OmniPeek, OmniSec, OmniClerk, OmniTerminal, OmniShare, OmniGraph, OmniFlow, OmniVerse, TimeMachine, OmniOracle (beyond Phase-1) | **SCAFFOLD** | feature claims + partial code/tests; frozen — do not build on them |
+| Native GUI lanes (BobUI/JUCE/BTK/BobGUI) | **ARCHIVED** | none build end-to-end; frozen out per consensus |
+| Qt6 demo lane | **FROZEN (paper)** | designated successor only; not active |
+| QML OmniShell (gui/, gui/omni) | **PARKED** | ~10k lines QML, blocked on toolchains; not a supported UI |
+
+**Prohibitions (30 days):** no new native GUI frameworks; no new Omni* scaffolding;
+no new submodules (existing ones untouched per Robert); no architectural rewrites
+while integrations are unfinished.
+
+## Current Status (v6.5.146)
+
+> Historical changelog-style entries below. Claims predating the 2026-12-01
+> verdict pass are historical records — the **Product Verdict & Direction**
+> section above is the source of truth for what is shipped/partial/scaffold.
 
 - ✅ **C API Organize Dry-Run**: Extended the direct `fo_c_api` seam with organize dry-run JSON and summary helpers, enabling native consumers to preview file organization moves safely through the C ABI.
 - ✅ **C API Count Helpers**: Extended the direct `fo_c_api` seam with count JSON and summary helpers that combine file counting with duplicate detection and wasted-space calculation.

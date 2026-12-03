@@ -74,7 +74,10 @@ public:
                     if (de.is_directory(fec) && !fec) {
                         // is_symlink misses NTFS junctions on
                         // MSVC; is_link_like also checks the
-                        // reparse-point attribute.
+                        // reparse-point attribute. Quarantine
+                        // (to-delete/) is trash, not content:
+                        // never let it re-enter the index.
+                        if (is_quarantine_dir(de.path())) continue;
                         if (!follow_symlinks && is_link_like(de.path())) continue;
                         stack.push_back(de.path());
                         continue;

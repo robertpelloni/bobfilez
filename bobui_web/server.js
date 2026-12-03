@@ -33,14 +33,12 @@ app.use((req, res, next) => {
 	const loopback = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 	const host = (req.headers.host || "").replace(/:\d+$/, "");
 	if (host && !loopback.has(host)) {
-		return res
-			.status(403)
-			.json({
-				schema_version: 2,
-				error: "Forbidden host",
-				error_code: "FORBIDDEN",
-				retryable: false,
-			});
+		return res.status(403).json({
+			schema_version: 2,
+			error: "Forbidden host",
+			error_code: "FORBIDDEN",
+			retryable: false,
+		});
 	}
 	const origin = req.headers.origin;
 	if (origin) {
@@ -51,14 +49,12 @@ app.use((req, res, next) => {
 			/* malformed */
 		}
 		if (!hostname || !loopback.has(hostname.replace(/^\[|\]$/g, ""))) {
-			return res
-				.status(403)
-				.json({
-					schema_version: 2,
-					error: "Forbidden origin",
-					error_code: "FORBIDDEN",
-					retryable: false,
-				});
+			return res.status(403).json({
+				schema_version: 2,
+				error: "Forbidden origin",
+				error_code: "FORBIDDEN",
+				retryable: false,
+			});
 		}
 	}
 	// Argument-injection guard: bridge "paths" become fo_cli
@@ -72,14 +68,12 @@ app.use((req, res, next) => {
 		if (Array.isArray(req.body.paths)) candidates.push(...req.body.paths);
 		if (typeof req.body.path === "string") candidates.push(req.body.path);
 		if (candidates.some(badPath)) {
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "Paths must not start with -",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "Paths must not start with -",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		}
 	}
 	next();
@@ -298,14 +292,12 @@ app.post("/api/scan", async (req, res) => {
 			followSymlinks = false,
 		} = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const args = ["scan", "--format=json", ...paths];
 		if (exts) args.push(`--ext=${exts}`);
 		if (minSize) args.push(`--min-size=${minSize}`);
@@ -337,14 +329,12 @@ app.post("/api/duplicates", async (req, res) => {
 			followSymlinks = false,
 		} = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const args = [
 			"duplicates",
 			"--format=json",
@@ -372,14 +362,12 @@ app.post("/api/stats", async (req, res) => {
 	try {
 		const { paths = [] } = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const args = ["stats", "--format=json", ...paths];
 		const { stdout } = await runCli(args);
 		res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2}'));
@@ -398,14 +386,12 @@ app.post("/api/hash", async (req, res) => {
 			hashLimitMb = "",
 		} = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const args = ["hash", "--format=json", `--threads=${threads}`, ...paths];
 		if (useAdsCache) args.push("--use-ads-cache");
 		if (hashLimitMb) args.push("--hash-limit-mb=" + hashLimitMb);
@@ -423,14 +409,12 @@ app.post("/api/metadata", async (req, res) => {
 	try {
 		const { paths = [], exts } = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const args = ["metadata", "--format=json", ...paths];
 		if (exts) args.push(`--ext=${exts}`);
 		const { stdout } = await runCli(args);
@@ -477,14 +461,12 @@ app.post("/api/ignore/add", async (req, res) => {
 	try {
 		const { pattern, reason = "" } = req.body;
 		if (!pattern)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No pattern",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No pattern",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const args = ["ignore", "add", pattern];
 		if (reason) args.push(reason);
 		await runCli(args);
@@ -498,14 +480,12 @@ app.post("/api/ignore/remove", async (req, res) => {
 	try {
 		const { pattern } = req.body;
 		if (!pattern)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No pattern",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No pattern",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		await runCli(["ignore", "remove", pattern]);
 		res.json({ schema_version: 2, success: true, pattern });
 	} catch (e) {
@@ -518,14 +498,12 @@ app.post("/api/lint", async (req, res) => {
 	try {
 		const { paths = [] } = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const args = ["lint", "--format=json", ...paths];
 		const { stdout } = await runCli(args);
 		res.json(
@@ -541,14 +519,12 @@ app.post("/api/count", async (req, res) => {
 	try {
 		const { paths = [] } = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const { stdout } = await runCli(["scan", "--count", ...paths]);
 		res.json({
 			schema_version: 2,
@@ -564,14 +540,12 @@ app.post("/api/prune", async (req, res) => {
 	try {
 		const { paths = [] } = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const { stdout } = await runCli(["stats", "--prune", ...paths]);
 		res.json({ schema_version: 2, success: true, details: stdout });
 	} catch (e) {
@@ -617,14 +591,12 @@ app.post("/api/flow/run", async (req, res) => {
 	try {
 		const { workflow_id, payload_path } = req.body;
 		if (!workflow_id || !payload_path)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "workflow_id and payload_path required",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "workflow_id and payload_path required",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const { stdout } = await runCli([
 			"flow",
 			"run",
@@ -645,14 +617,12 @@ app.post("/api/scrub", async (req, res) => {
 	try {
 		const { paths = [] } = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const { stdout } = await runCli(["scrub", "--format=json", ...paths]);
 		res.json(
 			JSON.parse(
@@ -679,14 +649,12 @@ app.post("/api/search", async (req, res) => {
 			maxResults,
 		} = req.body;
 		if (!query)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No query provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No query provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const args = ["search", query, "--format=json"];
 		if (content) args.push("--content");
 		if (regex) args.push("--regex");
@@ -710,14 +678,12 @@ app.post("/api/export", async (req, res) => {
 	try {
 		const { paths = [], format = "json", thumbnails = false } = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const args = ["export", `--format=${format}`, ...paths];
 		if (thumbnails && format === "html") args.push("--thumbnails");
 		const { stdout } = await runCli(args);
@@ -736,14 +702,12 @@ app.post("/api/organize", async (req, res) => {
 	try {
 		const { paths = [], rule = "", dryRun = true } = req.body;
 		if (!paths.length || !rule)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "paths and rule required",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "paths and rule required",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		// Preview-first like rename/delete-duplicates: only an
 		// explicit dryRun:false applies moves (journaled, so
 		// /api/undo can reverse the batch). One call per folder
@@ -814,14 +778,12 @@ app.post("/api/vault/init", async (req, res) => {
 	try {
 		const { vaultPath = "", password = "" } = req.body;
 		if (!vaultPath || !password)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "vaultPath and password required",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "vaultPath and password required",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		await vaultRun(res, ["vault-init", vaultPath, password]);
 	} catch (e) {
 		cliError(res, e);
@@ -832,14 +794,12 @@ app.post("/api/vault/lock", async (req, res) => {
 	try {
 		const { vaultPath = "", password = "", file = "" } = req.body;
 		if (!vaultPath || !password || !file)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "vaultPath, password, and file required",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "vaultPath, password, and file required",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		await vaultRun(res, ["vault-lock", vaultPath, password, file]);
 	} catch (e) {
 		cliError(res, e);
@@ -850,14 +810,12 @@ app.post("/api/vault/unlock", async (req, res) => {
 	try {
 		const { vaultPath = "", password = "", vaultId = "", dest = "" } = req.body;
 		if (!vaultPath || !password || !vaultId || !dest)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "vaultPath, password, vaultId, and dest required",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "vaultPath, password, vaultId, and dest required",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		await vaultRun(res, ["vault-unlock", vaultPath, password, vaultId, dest]);
 	} catch (e) {
 		cliError(res, e);
@@ -868,14 +826,12 @@ app.post("/api/vault/list", async (req, res) => {
 	try {
 		const { vaultPath = "", password = "" } = req.body;
 		if (!vaultPath || !password)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "vaultPath and password required",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "vaultPath and password required",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		await vaultRun(res, ["vault-list", vaultPath, password]);
 	} catch (e) {
 		cliError(res, e);
@@ -886,14 +842,12 @@ app.post("/api/delete-duplicates", async (req, res) => {
 	try {
 		const { path: dirPath, dryRun = true, keep = "oldest" } = req.body;
 		if (!dirPath)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "path required",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "path required",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		// fo_cli delete-duplicates acts on duplicate groups stored
 		// by the last `duplicates` run (scoped to the given roots).
 		// The card takes only a folder, so populate the groups for
@@ -906,7 +860,10 @@ app.post("/api/delete-duplicates", async (req, res) => {
 			`--keep=${keep}`,
 			dirPath,
 		];
+		// CLI is preview-by-default (safety pass): only an
+		// explicit --apply quarantines files into to-delete/.
 		if (dryRun) args.push("--dry-run");
+		else args.push("--apply");
 		const { stdout } = await runCli(args);
 		res.json(JSON.parse(extractJson(stdout) || '{"schema_version":2}'));
 	} catch (e) {
@@ -927,14 +884,12 @@ app.post("/api/ocr", async (req, res) => {
 	try {
 		const { paths = [] } = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const { stdout } = await runCli(["ocr", "--format=json", ...paths]);
 		try {
 			res.json(
@@ -951,14 +906,12 @@ app.post("/api/similar", async (req, res) => {
 	try {
 		const { paths = [], threshold = 10, phashAlgo = "dhash" } = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		// The card promises pairwise comparison inside the given
 		// folders, but fo_cli similar answers ONE query image
 		// against stored dhash records (from hash --hasher=dhash).
@@ -1026,14 +979,12 @@ app.post("/api/vhash", async (req, res) => {
 	try {
 		const { paths = [] } = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const { stdout } = await runCli(["vhash", "--format=json", ...paths]);
 		try {
 			res.json(
@@ -1050,14 +1001,12 @@ app.post("/api/afingerprint", async (req, res) => {
 	try {
 		const { paths = [] } = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const { stdout } = await runCli([
 			"afingerprint",
 			"--format=json",
@@ -1078,14 +1027,12 @@ app.post("/api/classify", async (req, res) => {
 	try {
 		const { paths = [] } = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const { stdout } = await runCli(["classify", "--format=json", ...paths]);
 		try {
 			res.json(
@@ -1102,14 +1049,12 @@ app.post("/api/rename", async (req, res) => {
 	try {
 		const { paths = [], pattern = "", dryRun = true } = req.body;
 		if (!paths.length || !pattern)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "paths and pattern required",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "paths and pattern required",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const args = ["rename", "--pattern=" + pattern, "--format=json", ...paths];
 		if (dryRun) args.push("--dry-run");
 		const { stdout } = await runCli(args);
@@ -1134,23 +1079,19 @@ app.post("/api/rename-batch", async (req, res) => {
 			dryRun = true,
 		} = req.body;
 		if (!paths.length)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "No paths provided",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "No paths provided",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		if (!find)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "find text required",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "find text required",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const args = [
 			"rename-batch",
 			"--format=json",
@@ -1176,14 +1117,12 @@ app.post("/api/convert", async (req, res) => {
 	try {
 		const { files = [], to = "", quality = "" } = req.body;
 		if (!files.length || !to)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "files and target format required",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "files and target format required",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const { stdout } = await runCli([
 			"convert",
 			"--to=" + to,
@@ -1248,14 +1187,12 @@ app.post("/api/oracle", async (req, res) => {
 	try {
 		const { question = "" } = req.body;
 		if (!question)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "question required",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "question required",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		// fo_cli oracle takes a bare query and prints plain text (no JSON
 		// mode, no path args); forward only the question.
 		const { stdout } = await runCli(["oracle", question], 300000);
@@ -1268,68 +1205,128 @@ app.post("/api/oracle", async (req, res) => {
 const daemons = {}; // name -> child process
 
 function daemonStatus(name) {
-    const proc = daemons[name];
-    return {
-        schema_version: 2,
-        name,
-        running: proc ? proc.exitCode === null && !proc.killed : false,
-        pid: proc ? proc.pid : null,
-    };
+	const proc = daemons[name];
+	return {
+		schema_version: 2,
+		name,
+		running: proc ? proc.exitCode === null && !proc.killed : false,
+		pid: proc ? proc.pid : null,
+	};
 }
 
 app.post("/api/clerk/start", async (req, res) => {
-    try {
-        const { inbox = "", archive = "" } = req.body || {};
-        if (!inbox || !archive) {
-            return res.status(400).json({ schema_version: 2, error: "inbox and archive paths required", error_code: "BAD_REQUEST", retryable: false });
-        }
-        if (daemons.clerk && daemons.clerk.exitCode === null) {
-            return res.json({ schema_version: 2, success: true, note: "Clerk already running", ...daemonStatus("clerk") });
-        }
-        daemons.clerk = require("child_process").spawn(CLI, ["clerk", "start", inbox, archive], {
-            stdio: ["ignore", "pipe", "pipe"], detached: false,
-        });
-        daemons.clerk.stdout.on("data", (d) => console.log("[clerk]", d.toString().trim()));
-        daemons.clerk.stderr.on("data", (d) => console.log("[clerk]", d.toString().trim()));
-        res.json({ schema_version: 2, success: true, note: "Clerk started in background", ...daemonStatus("clerk") });
-    } catch (e) { cliError(res, e); }
+	try {
+		const { inbox = "", archive = "" } = req.body || {};
+		if (!inbox || !archive) {
+			return res
+				.status(400)
+				.json({
+					schema_version: 2,
+					error: "inbox and archive paths required",
+					error_code: "BAD_REQUEST",
+					retryable: false,
+				});
+		}
+		if (daemons.clerk && daemons.clerk.exitCode === null) {
+			return res.json({
+				schema_version: 2,
+				success: true,
+				note: "Clerk already running",
+				...daemonStatus("clerk"),
+			});
+		}
+		daemons.clerk = require("child_process").spawn(
+			CLI,
+			["clerk", "start", inbox, archive],
+			{
+				stdio: ["ignore", "pipe", "pipe"],
+				detached: false,
+			},
+		);
+		daemons.clerk.stdout.on("data", (d) =>
+			console.log("[clerk]", d.toString().trim()),
+		);
+		daemons.clerk.stderr.on("data", (d) =>
+			console.log("[clerk]", d.toString().trim()),
+		);
+		res.json({
+			schema_version: 2,
+			success: true,
+			note: "Clerk started in background",
+			...daemonStatus("clerk"),
+		});
+	} catch (e) {
+		cliError(res, e);
+	}
 });
 
 app.post("/api/clerk/stop", async (_req, res) => {
-    if (daemons.clerk && daemons.clerk.exitCode === null) {
-        daemons.clerk.kill();
-        res.json({ schema_version: 2, success: true, note: "Clerk stopped" });
-    } else {
-        res.json({ schema_version: 2, success: true, note: "Clerk was not running" });
-    }
+	if (daemons.clerk && daemons.clerk.exitCode === null) {
+		daemons.clerk.kill();
+		res.json({ schema_version: 2, success: true, note: "Clerk stopped" });
+	} else {
+		res.json({
+			schema_version: 2,
+			success: true,
+			note: "Clerk was not running",
+		});
+	}
 });
 
 app.post("/api/watch/start", async (req, res) => {
-    try {
-        const { paths = [], debounce = 500 } = req.body || {};
-        if (!paths.length) {
-            return res.status(400).json({ schema_version: 2, error: "paths required", error_code: "BAD_REQUEST", retryable: false });
-        }
-        if (daemons.watch && daemons.watch.exitCode === null) {
-            return res.json({ schema_version: 2, success: true, note: "Watcher already running", ...daemonStatus("watch") });
-        }
-        const args = ["watch", ...paths, `--debounce=${debounce}`];
-        daemons.watch = require("child_process").spawn(CLI, args, {
-            stdio: ["ignore", "pipe", "pipe"], detached: false,
-        });
-        daemons.watch.stdout.on("data", (d) => console.log("[watch]", d.toString().trim()));
-        daemons.watch.stderr.on("data", (d) => console.log("[watch]", d.toString().trim()));
-        res.json({ schema_version: 2, success: true, note: "Watcher started in background", ...daemonStatus("watch") });
-    } catch (e) { cliError(res, e); }
+	try {
+		const { paths = [], debounce = 500 } = req.body || {};
+		if (!paths.length) {
+			return res
+				.status(400)
+				.json({
+					schema_version: 2,
+					error: "paths required",
+					error_code: "BAD_REQUEST",
+					retryable: false,
+				});
+		}
+		if (daemons.watch && daemons.watch.exitCode === null) {
+			return res.json({
+				schema_version: 2,
+				success: true,
+				note: "Watcher already running",
+				...daemonStatus("watch"),
+			});
+		}
+		const args = ["watch", ...paths, `--debounce=${debounce}`];
+		daemons.watch = require("child_process").spawn(CLI, args, {
+			stdio: ["ignore", "pipe", "pipe"],
+			detached: false,
+		});
+		daemons.watch.stdout.on("data", (d) =>
+			console.log("[watch]", d.toString().trim()),
+		);
+		daemons.watch.stderr.on("data", (d) =>
+			console.log("[watch]", d.toString().trim()),
+		);
+		res.json({
+			schema_version: 2,
+			success: true,
+			note: "Watcher started in background",
+			...daemonStatus("watch"),
+		});
+	} catch (e) {
+		cliError(res, e);
+	}
 });
 
 app.post("/api/watch/stop", async (_req, res) => {
-    if (daemons.watch && daemons.watch.exitCode === null) {
-        daemons.watch.kill();
-        res.json({ schema_version: 2, success: true, note: "Watcher stopped" });
-    } else {
-        res.json({ schema_version: 2, success: true, note: "Watcher was not running" });
-    }
+	if (daemons.watch && daemons.watch.exitCode === null) {
+		daemons.watch.kill();
+		res.json({ schema_version: 2, success: true, note: "Watcher stopped" });
+	} else {
+		res.json({
+			schema_version: 2,
+			success: true,
+			note: "Watcher was not running",
+		});
+	}
 });
 
 app.get("/api/watch/status", async (_req, res) => {
@@ -1387,57 +1384,85 @@ app.get("/api/providers", async (_req, res) => {
 	}
 });
 app.get("/api/download-models", async (_req, res) => {
-    try {
-        const { stdout } = await runCli(["--download-models"], 30000);
-        res.json({ schema_version: 2, instructions: stdout, note: "fo_cli prints setup instructions; it does not download models itself. See scripts/download_models.py for CLIP models." });
-    } catch (e) { cliError(res, e); }
+	try {
+		const { stdout } = await runCli(["--download-models"], 30000);
+		res.json({
+			schema_version: 2,
+			instructions: stdout,
+			note: "fo_cli prints setup instructions; it does not download models itself. See scripts/download_models.py for CLIP models.",
+		});
+	} catch (e) {
+		cliError(res, e);
+	}
 });
 
 // ── Model download: actually fetch classifier models ──
 app.post("/api/model/download", async (req, res) => {
-    try {
-        const { model = "resnet50" } = req.body;
-        const https = require("https");
-        const fs2 = require("fs");
-        const path2 = require("path");
+	try {
+		const { model = "resnet50" } = req.body;
+		const https = require("https");
+		const fs2 = require("fs");
+		const path2 = require("path");
 
-        const models = {
-            resnet50: {
-                url: "https://github.com/onnx/models/raw/main/vision/classification/resnet/model/resnet50-v2-7.onnx",
-                dest: "model.onnx",
-                desc: "ResNet50 image classifier (ONNX)"
-            }
-        };
+		const models = {
+			resnet50: {
+				url: "https://github.com/onnx/models/raw/main/vision/classification/resnet/model/resnet50-v2-7.onnx",
+				dest: "model.onnx",
+				desc: "ResNet50 image classifier (ONNX)",
+			},
+		};
 
-        const m = models[model];
-        if (!m) {
-            return res.status(400).json({ schema_version: 2, error: "Unknown model: " + model, error_code: "BAD_REQUEST", retryable: false });
-        }
+		const m = models[model];
+		if (!m) {
+			return res
+				.status(400)
+				.json({
+					schema_version: 2,
+					error: "Unknown model: " + model,
+					error_code: "BAD_REQUEST",
+					retryable: false,
+				});
+		}
 
-        const destPath = path2.resolve(__dirname, "..", m.dest);
-        if (fs2.existsSync(destPath)) {
-            return res.json({ schema_version: 2, success: true, note: "Model already exists at " + destPath, dest: destPath });
-        }
+		const destPath = path2.resolve(__dirname, "..", m.dest);
+		if (fs2.existsSync(destPath)) {
+			return res.json({
+				schema_version: 2,
+				success: true,
+				note: "Model already exists at " + destPath,
+				dest: destPath,
+			});
+		}
 
-        res.json({ schema_version: 2, success: true, note: "Downloading " + m.desc + " to " + destPath + "...", dest: destPath, url: m.url });
+		res.json({
+			schema_version: 2,
+			success: true,
+			note: "Downloading " + m.desc + " to " + destPath + "...",
+			dest: destPath,
+			url: m.url,
+		});
 
-        // Download in background (don't block the response)
-        const file = fs2.createWriteStream(destPath);
-        https.get(m.url, (response) => {
-            if (response.statusCode === 302 || response.statusCode === 301) {
-                https.get(response.headers.location, (r2) => {
-                    r2.pipe(file);
-                    file.on("finish", () => file.close());
-                });
-            } else {
-                response.pipe(file);
-                file.on("finish", () => file.close());
-            }
-        }).on("error", (err) => {
-            fs2.unlink(destPath, () => {});
-            console.error("Model download failed:", err.message);
-        });
-    } catch (e) { cliError(res, e); }
+		// Download in background (don't block the response)
+		const file = fs2.createWriteStream(destPath);
+		https
+			.get(m.url, (response) => {
+				if (response.statusCode === 302 || response.statusCode === 301) {
+					https.get(response.headers.location, (r2) => {
+						r2.pipe(file);
+						file.on("finish", () => file.close());
+					});
+				} else {
+					response.pipe(file);
+					file.on("finish", () => file.close());
+				}
+			})
+			.on("error", (err) => {
+				fs2.unlink(destPath, () => {});
+				console.error("Model download failed:", err.message);
+			});
+	} catch (e) {
+		cliError(res, e);
+	}
 });
 
 // ── Autonomous service status (start/stop are blocking terminal loops) ──
@@ -1469,14 +1494,12 @@ app.post("/api/sync/history", async (req, res) => {
 	try {
 		const { path: syncPath = "" } = req.body;
 		if (!syncPath)
-			return res
-				.status(400)
-				.json({
-					schema_version: 2,
-					error: "path required",
-					error_code: "BAD_REQUEST",
-					retryable: false,
-				});
+			return res.status(400).json({
+				schema_version: 2,
+				error: "path required",
+				error_code: "BAD_REQUEST",
+				retryable: false,
+			});
 		const { stdout } = await runCli(["sync", "history", syncPath], 30000);
 		res.json({ schema_version: 2, raw: stdout });
 	} catch (e) {
@@ -1488,66 +1511,71 @@ app.post("/api/sync/history", async (req, res) => {
 // Wraps CLI execution with progress events so the dashboard can
 // show live progress instead of a single spinner.
 app.get("/api/stream/scan", (req, res) => {
-    res.writeHead(200, {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache",
-        Connection: "keep-alive",
-    });
+	res.writeHead(200, {
+		"Content-Type": "text/event-stream",
+		"Cache-Control": "no-cache",
+		Connection: "keep-alive",
+	});
 
-    const paths = (req.query.paths || "").split(",").filter(Boolean);
-    const exts = req.query.exts || "";
+	const paths = (req.query.paths || "").split(",").filter(Boolean);
+	const exts = req.query.exts || "";
 
-    if (paths.length === 0) {
-        res.write(`data: ${JSON.stringify({ error: "No paths provided" })}
-
-`);
-        res.end();
-        return;
-    }
-
-    const args = ["scan", "--format=json", "--verbose", ...paths];
-    if (exts) args.push(`--ext=${exts}`);
-
-    res.write(`data: ${JSON.stringify({ status: "starting", paths })}
+	if (paths.length === 0) {
+		res.write(`data: ${JSON.stringify({ error: "No paths provided" })}
 
 `);
+		res.end();
+		return;
+	}
 
-    const { execFile } = require("child_process");
-    const child = execFile(CLI, args, { maxBuffer: 50 * 1024 * 1024 }, (err, stdout, stderr) => {
-        if (err && !stdout) {
-            res.write(`data: ${JSON.stringify({ error: err.message })}
+	const args = ["scan", "--format=json", "--verbose", ...paths];
+	if (exts) args.push(`--ext=${exts}`);
 
-`);
-        } else {
-            try {
-                const j = JSON.parse(extractJson(stdout) || '{"items":[]}');
-                res.write(`data: ${JSON.stringify({ status: "complete", result: j })}
+	res.write(`data: ${JSON.stringify({ status: "starting", paths })}
 
 `);
-            } catch {
-                res.write(`data: ${JSON.stringify({ status: "complete", raw: stdout })}
+
+	const { execFile } = require("child_process");
+	const child = execFile(
+		CLI,
+		args,
+		{ maxBuffer: 50 * 1024 * 1024 },
+		(err, stdout, stderr) => {
+			if (err && !stdout) {
+				res.write(`data: ${JSON.stringify({ error: err.message })}
 
 `);
-            }
-        }
-        res.end();
-    });
-
-    // Stream stderr as progress events
-    if (child.stderr) {
-        child.stderr.on("data", (chunk) => {
-            const lines = chunk.toString().split("\n").filter(Boolean);
-            for (const line of lines) {
-                res.write(`data: ${JSON.stringify({ status: "progress", message: line })}
+			} else {
+				try {
+					const j = JSON.parse(extractJson(stdout) || '{"items":[]}');
+					res.write(`data: ${JSON.stringify({ status: "complete", result: j })}
 
 `);
-            }
-        });
-    }
+				} catch {
+					res.write(`data: ${JSON.stringify({ status: "complete", raw: stdout })}
 
-    req.on("close", () => {
-        if (child && !child.killed) child.kill();
-    });
+`);
+				}
+			}
+			res.end();
+		},
+	);
+
+	// Stream stderr as progress events
+	if (child.stderr) {
+		child.stderr.on("data", (chunk) => {
+			const lines = chunk.toString().split("\n").filter(Boolean);
+			for (const line of lines) {
+				res.write(`data: ${JSON.stringify({ status: "progress", message: line })}
+
+`);
+			}
+		});
+	}
+
+	req.on("close", () => {
+		if (child && !child.killed) child.kill();
+	});
 });
 
 app.post("/api/quit", async (req, res) => {
