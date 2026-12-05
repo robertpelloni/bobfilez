@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <set>
 #include <filesystem>
+#include "fo/core/crt_compat.hpp"
 
 namespace fo::core {
 
@@ -357,7 +358,7 @@ public:
         }
 
         // Load workflows
-        auto wf_callback = [](void* data, int argc, char** argv, char**) -> int {
+        auto wf_callback = [](void* data, int, char** argv, char**) -> int {
             auto* wfs = static_cast<std::map<std::string, Workflow>*>(data);
             Workflow wf;
             wf.id = argv[0] ? argv[0] : "";
@@ -376,7 +377,7 @@ public:
         }
 
         // Load nodes
-        auto node_callback = [](void* data, int argc, char** argv, char**) -> int {
+        auto node_callback = [](void* data, int, char** argv, char**) -> int {
             auto* wfs = static_cast<std::map<std::string, Workflow>*>(data);
             std::string wf_id = argv[0] ? argv[0] : "";
             auto it = wfs->find(wf_id);
@@ -413,7 +414,7 @@ public:
         sqlite3_exec(db, "SELECT workflow_id, node_id, type_name, category, config_json FROM flow_nodes", node_callback, &workflows_, nullptr);
 
         // Load connections
-        auto conn_callback = [](void* data, int argc, char** argv, char**) -> int {
+        auto conn_callback = [](void* data, int, char** argv, char**) -> int {
             auto* wfs = static_cast<std::map<std::string, Workflow>*>(data);
             std::string wf_id = argv[0] ? argv[0] : "";
             auto it = wfs->find(wf_id);
@@ -454,8 +455,8 @@ public:
                         std::filesystem::path p(it->second);
                         // Home directory expansion if needed
                         if (!it->second.empty() && it->second[0] == '~') {
-                            const char* home = getenv("HOME");
-                            if (!home) home = getenv("USERPROFILE");
+                            const char* home = fo::core::env_lookup("HOME");
+                            if (!home) home = fo::core::env_lookup("USERPROFILE");
                             if (home) {
                                 p = std::filesystem::path(home) / it->second.substr(2);
                             }
@@ -498,8 +499,8 @@ public:
                                         std::filesystem::path watch_path(it->second);
                                         // Normalize watch_path if it starts with ~
                                         if (!it->second.empty() && it->second[0] == '~') {
-                                            const char* home = getenv("HOME");
-                                            if (!home) home = getenv("USERPROFILE");
+                                            const char* home = fo::core::env_lookup("HOME");
+                                            if (!home) home = fo::core::env_lookup("USERPROFILE");
                                             if (home) watch_path = std::filesystem::path(home) / it->second.substr(2);
                                         }
                                         

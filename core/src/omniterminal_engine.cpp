@@ -29,7 +29,7 @@ public:
         // Write to PTY stdin
     }
 
-    std::vector<CommandSuggestion> get_ai_suggestions(const std::string& partial, const std::string& cwd) override {
+    std::vector<CommandSuggestion> get_ai_suggestions(const std::string& partial, const std::string& ) override {
         std::vector<CommandSuggestion> suggestions;
         
         if (partial.find("git") != std::string::npos) {

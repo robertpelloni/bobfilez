@@ -10,6 +10,7 @@
 #include <aws/s3/S3Client.h>
 #include <aws/s3/model/ListObjectsV2Request.h>
 #include <aws/s3/model/HeadObjectRequest.h>
+#include "fo/core/crt_compat.hpp"
 #endif
 
 namespace fo::core {
@@ -22,7 +23,7 @@ S3Scanner::S3Scanner(const std::string& bucket, const std::string& prefix)
     bool use_virtual = true;
     std::shared_ptr<Aws::Auth::AWSCredentialsProvider> cred_provider = nullptr;
     
-    if (const char* env_ep = std::getenv("S3_ENDPOINT_URL")) {
+    if (const char* env_ep = fo::core::env_lookup("S3_ENDPOINT_URL")) {
         config.endpointOverride = Aws::String(env_ep);
         config.scheme = Aws::Http::Scheme::HTTP; // It's localhost, force HTTP
         use_virtual = false; // Force path-style for localhost

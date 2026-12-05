@@ -1,4 +1,5 @@
-/// @file self_healing.cpp
+/// @file self_healing.cpp
+
 #include "fo/core/fs_walk.hpp"
 /// @brief Implementation of the background data scrubbing and healing engine.
 

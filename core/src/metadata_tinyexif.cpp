@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <ctime>
+#include "fo/core/crt_compat.hpp"
 
 namespace fo::core {
 
@@ -18,7 +19,7 @@ public:
 static bool parse_exif_datetime(const std::string& s, std::chrono::system_clock::time_point& out) {
     if (s.size() < 19) return false;
     std::tm tm{};
-    if (std::sscanf(s.c_str(), "%d:%d:%d %d:%d:%d",
+    if (fo_sscanf(s.c_str(), "%d:%d:%d %d:%d:%d",
                     &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
                     &tm.tm_hour, &tm.tm_min, &tm.tm_sec) != 6) return false;
     tm.tm_year -= 1900;

@@ -3,6 +3,7 @@
 
 #include <cstdlib>
 #include <cstring>
+#include "fo/core/crt_compat.hpp"
 
 #ifdef FO_HAVE_TESSERACT
 
@@ -22,7 +23,7 @@ namespace fo::providers::tesseract {
     std::optional<std::string> TesseractOCRProvider::unavailable_reason(const std::string& lang) {
         if (impl_->ready && impl_->lang == lang) return std::nullopt;
         impl_->api.End();
-        const char* datapath = std::getenv("TESSDATA_PREFIX");
+        const char* datapath = fo::core::env_lookup("TESSDATA_PREFIX");
         if (impl_->api.Init(datapath, lang.c_str())) {
             return std::string("Tesseract could not load language '") + lang + "' tessdata" +
                    (datapath ? std::string(" from TESSDATA_PREFIX=") + datapath
@@ -39,7 +40,7 @@ namespace fo::providers::tesseract {
         // compiled-in/search paths (vcpkg installs share/tessdata nearby).
         if (!impl_->ready || impl_->lang != lang) {
             impl_->api.End();
-            const char* datapath = std::getenv("TESSDATA_PREFIX");
+            const char* datapath = fo::core::env_lookup("TESSDATA_PREFIX");
             if (impl_->api.Init(datapath, lang.c_str())) return std::nullopt;
             impl_->lang = lang;
             impl_->ready = true;

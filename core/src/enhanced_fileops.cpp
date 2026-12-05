@@ -1,4 +1,5 @@
-/// @file enhanced_fileops.cpp
+/// @file enhanced_fileops.cpp
+
 #include "fo/core/fs_walk.hpp"
 /// @brief Implementation of the EnhancedCopyEngine with FastCopy/TeraCopy parity.
 
@@ -25,7 +26,7 @@
 namespace fo::core {
 
 // Helper for Zero-Copy (Reflink / Block Cloning)
-static bool try_zero_copy(const std::filesystem::path& src, const std::filesystem::path& dst) { return false; }
+static bool try_zero_copy(const std::filesystem::path& src, const std::filesystem::path& dst) { (void)src; (void)dst; return false; }
 
 // Simple UUID generator for job IDs
 static std::string generate_uuid() {
@@ -467,7 +468,7 @@ FileOpResult EnhancedCopyEngine::copy_single_enhanced(
         is.close();
         os.close();
 
-        if (copied != src_size) {
+        if (static_cast<std::uintmax_t>(copied) != src_size) {
             stats.bytes_done -= stats_bytes_added_this_attempt;
             if (attempt == max_attempts) return res;
             std::this_thread::sleep_for(std::chrono::milliseconds(opts.auto_retry_delay_ms));

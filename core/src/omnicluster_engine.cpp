@@ -28,7 +28,7 @@ public:
         return known_nodes_;
     }
 
-    std::string dispatch_distributed_render(const std::filesystem::path& project_file, const std::filesystem::path& output_path) override {
+    std::string dispatch_distributed_render(const std::filesystem::path& project_file, const std::filesystem::path& ) override {
         std::cout << "[OmniCluster] Preparing to dispatch FFmpeg video render across 3 nodes for project: " << project_file.filename() << "\n";
         
         // 1. Slicing video into chunks (e.g., 10-second segments)
@@ -53,7 +53,7 @@ public:
         return task_id;
     }
 
-    std::string dispatch_distributed_crack(const std::filesystem::path& hash_file, const std::filesystem::path& wordlist) override {
+    std::string dispatch_distributed_crack(const std::filesystem::path& hash_file, const std::filesystem::path& ) override {
         std::cout << "[OmniCluster] Dispatched Hashcat cracking job across cluster GPUs for: " << hash_file.filename() << "\n";
         // Slicing dictionary file or mask keyspace
         return "task_crk_001";

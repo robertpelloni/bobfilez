@@ -33,7 +33,7 @@ namespace fo::providers {
         int width, height, channels;
         unsigned char* data = stbi_load_from_memory(
             reinterpret_cast<const stbi_uc*>(buffer.data()),
-            buffer.size(),
+            static_cast<int>(buffer.size()),
             &width,
             &height,
             &channels,

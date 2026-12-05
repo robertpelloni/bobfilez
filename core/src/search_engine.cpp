@@ -297,7 +297,7 @@ std::vector<SearchResult> SearchEngine::search(const SearchOptions& opts, Search
                 if (rec) continue;
                 if (opts.search_content) {
                     sr.matches = search_content(root, opts);
-                    sr.match_count = sr.matches.size();
+                    sr.match_count = static_cast<int>(sr.matches.size());
                     if (!sr.matches.empty()) impl_->all_results_.push_back(std::move(sr));
                 } else {
                     impl_->all_results_.push_back(std::move(sr));
@@ -333,7 +333,7 @@ std::vector<SearchResult> SearchEngine::search(const SearchOptions& opts, Search
 
             impl_->files_scanned_++;
             if (progress_cb && impl_->files_scanned_ % 100 == 0) {
-                progress_cb(impl_->files_scanned_, impl_->all_results_.size(), entry.path());
+                progress_cb(impl_->files_scanned_, static_cast<int>(impl_->all_results_.size()), entry.path());
             }
 
             // Symlink policy: unless follow_symlinks is set, a
@@ -374,7 +374,7 @@ std::vector<SearchResult> SearchEngine::search(const SearchOptions& opts, Search
 
                     if (opts.search_content) {
                         sr.matches = search_content(entry.path(), opts);
-                        sr.match_count = sr.matches.size();
+                        sr.match_count = static_cast<int>(sr.matches.size());
                         if (!sr.matches.empty()) impl_->all_results_.push_back(std::move(sr));
                     } else {
                         impl_->all_results_.push_back(std::move(sr));

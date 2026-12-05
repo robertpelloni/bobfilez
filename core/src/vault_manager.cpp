@@ -142,7 +142,7 @@ bool VaultManager::initialize(const std::filesystem::path& vault_path, const std
 }
 
 bool VaultManager::derive_key(const std::string& password, const unsigned char* salt, unsigned char* key) const {
-    if (PKCS5_PBKDF2_HMAC(password.c_str(), password.length(),
+    if (PKCS5_PBKDF2_HMAC(password.c_str(), static_cast<int>(password.length()),
                           salt, SALT_SIZE, PBKDF2_ITERATIONS,
                           EVP_sha256(), AES_256_KEY_SIZE, key) != 1) {
         return false;
@@ -198,7 +198,7 @@ bool VaultManager::encrypt_file(const std::filesystem::path& input, const std::f
 
     bool first_chunk = true;
     while (in.read(reinterpret_cast<char*>(in_buf), CHUNK_SIZE) || in.gcount() > 0) {
-        if (1 != EVP_EncryptUpdate(ctx, out_buf, &out_len, in_buf, in.gcount())) {
+        if (1 != EVP_EncryptUpdate(ctx, out_buf, &out_len, in_buf, static_cast<int>(in.gcount()))) {
             EVP_CIPHER_CTX_free(ctx);
             return fail();
         }
@@ -313,7 +313,7 @@ bool VaultManager::decrypt_file(const std::filesystem::path& input, const std::f
              EVP_CIPHER_CTX_free(ctx);
              return fail();
         }
-        if (1 != EVP_DecryptUpdate(ctx, out_buf, &out_len, in_buf, to_read)) {
+        if (1 != EVP_DecryptUpdate(ctx, out_buf, &out_len, in_buf, static_cast<int>(to_read))) {
             EVP_CIPHER_CTX_free(ctx);
             return fail();
         }

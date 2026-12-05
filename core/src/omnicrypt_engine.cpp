@@ -14,7 +14,7 @@ public:
         std::cout << "[OmniCrypt] Initializing libsodium encryption and OpenCV steganography module...\n";
     }
 
-    CryptResult encrypt_file(const std::filesystem::path& input, const std::string& password) override {
+    CryptResult encrypt_file(const std::filesystem::path& input, const std::string& ) override {
         auto t0 = std::chrono::steady_clock::now();
         std::cout << "[OmniCrypt] Encrypting " << input.filename() << " using XChaCha20-Poly1305...\n";
         
@@ -28,7 +28,7 @@ public:
         return res;
     }
 
-    CryptResult decrypt_file(const std::filesystem::path& input, const std::string& password) override {
+    CryptResult decrypt_file(const std::filesystem::path& input, const std::string& ) override {
         CryptResult res;
         res.success = true;
         res.output_path = input.parent_path() / "decrypted_file.txt";
@@ -43,7 +43,7 @@ public:
         return cap;
     }
 
-    CryptResult embed_payload(const std::filesystem::path& carrier, const std::filesystem::path& payload, const std::string& password) override {
+    CryptResult embed_payload(const std::filesystem::path& carrier, const std::filesystem::path& payload, const std::string& ) override {
         auto t0 = std::chrono::steady_clock::now();
         std::cout << "[OmniCrypt] Steganography: Embedding " << payload.filename() << " into " << carrier.filename() << "...\n";
         
@@ -62,7 +62,7 @@ public:
         return res;
     }
 
-    CryptResult extract_payload(const std::filesystem::path& carrier, const std::filesystem::path& output_dir, const std::string& password) override {
+    CryptResult extract_payload(const std::filesystem::path& carrier, const std::filesystem::path& output_dir, const std::string& ) override {
         auto t0 = std::chrono::steady_clock::now();
         std::cout << "[OmniCrypt] Steganography: Extracting hidden payload from " << carrier.filename() << "...\n";
 
