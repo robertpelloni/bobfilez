@@ -1,6 +1,124 @@
+# Session Handoff - v6.5.148-149 (SearchEngine Honesty + Content Replace Shipped)
+
+## What landed (2026-12-01, autopilot continuation)
+
+- **Hollow declarations implemented** (gap-analysis finds — the header
+  promised, the binary didn't deliver):
+  - `SearchEngine::replace_in_files` / `undo_replace` were declared but
+    unimplemented (link errors for any consumer). Shipped with literal/
+    regex/whole-word replacement, first-only mode, mandatory `.bak`
+    backups taken before writes, dry-run, and byte-exact undo.
+  - `exclude_patterns`, `exclude_dirs`, `exclude_extensions`,
+    `include_dirs`, `max_depth`, `follow_symlinks`, `attr_filter`, and
+    `should_ignore` were silent no-ops. All implemented (one
+    `should_ignore` chokepoint + depth-tracked BFS; exclude_dirs prunes
+    subtrees).
+- **Lost tests restored** — two files' worth of coverage had silently
+  vanished while docs kept claiming it:
+  - `tests/test_search_engine.cpp` — the "15 SearchEngine tests" claimed
+    since v6.0.73 died in the June alpha tree-wipe (`18ee9c193`) and
+    never returned in the v6.5.10 recreation. Re-covers 21 tests.
+  - `tests/test_vault_manager.cpp` — tracked but NEVER COMPILED (missing
+    from the CMake source list) because it referenced a dead
+    `force_register_vault_manager` symbol. Retargeted to the real
+    `register_vault_manager()`, guarded by FO_HAVE_OPENSSL. 14 tests.
+- **Content replace shipped end-to-end** (6.5.149): `fo_cli replace`
+  (preview-by-default like the rest of the family, `.bak` always) →
+  `/api/replace` bridge → "Replace in files" dashboard card (Group C)
+  with full toggles + safety tooltips. Preview counts derive from the
+  same match semantics as the replacement — they can't disagree.
+- **server.js lint pass**: nested ternaries in the error mapper → named
+  if/else ladder; forEach-return bugs → for...of; zero string
+  concatenations remain.
+- **Tray verified**: 6 sensible controls, clean quit path
+  (/api/quit → terminate → port-release wait), tkinter fallback,
+  external-server spawn guard (the old EADDRINUSE wart is engineered
+  away).
+- **Validation**: 202/202 ctest (was 165 at session start) + 43/43
+  wiring. Live-verified over HTTP. Commits: `5aa649db7` (6.5.148),
+  `915523285` (6.5.149).
+
+## Non-obvious findings for successors
+
+1. **Docs that name test files are lies until grep proves otherwise** —
+   two "covered" suites were missing for months. Trust `--gtest_list_tests`.
+2. **Full `git status` can wedge**: submodule fan-out kept spawning git
+   processes past a command timeout and left a stale index.lock in
+   `C:/Users/hyper/workspace/.git/modules/bobfilez/`. Use
+   `git status --short --untracked-files=no -- <paths>`. If a commit
+   says "no changes added" right after `git add`, check for a lock.
+3. **pi-lens false positives** (do NOT "fix"): `no-confused-move-forward`
+   fires on every `std::move` (its `confused_move_forward` post-filter is
+   unimplemented upstream), and gtest/include "No such file" errors are
+   LSP compile-DB races — the MSVC build is ground truth.
+4. **`upstream/master` divergence is an OWNER decision** (no merge base);
+   do not merge blindly despite generic sync instructions.
+5. **Submodule pointers stay uncommitted** (consensus convention —
+   Robert: no submodule churn).
+
+## Still open
+
+- Deferred per consensus: deeper C export surface, local-LLM Oracle.
+- Replace journal integration (undo currently via .bak files, not the
+  move/rename/delete journal — content edits are a different op class).
+- Pre-existing core stub warnings (C4100/C4996 etc.) visible only on
+  full rebuilds — incremental builds stay quiet; a warning-hygiene pass
+  would be a good focused session.
+
+---
+
+# Session Handoff - v6.5.147 (Consensus Execution: Honesty + Safety Standard)
+
+## What landed (2026-12-01)
+
+- **3-leg model consensus** (muse.ai bobfilez sidechat + Gemini + ChatGPT
+  via Edge CDP 9222), all unanimous: "engine is real, empire is not —
+  make the engine undeniable, make the docs honest." Artifacts in
+  `scripts/archive/consensus-*-2026-12-01`.
+- **Docs honesty pass**: AGENTS.md Product Verdict + maturity matrix
+  (SHIPPED/PARTIAL/SCAFFOLD/ARCHIVED); README matched to reality.
+- **GUI lanes archived** to `archive/gui-lanes-2026-12-01/`; Qt6 frozen
+  on paper; web dashboard is the primary UI.
+- **Safety standard (release-qualification catch)**: organize / rename /
+  rename-batch / delete-duplicates are preview by default; `--apply`
+  acts; `--dry-run` always wins. The qualification run caught
+  `organize` silently moving files into the CWD — fixed + pinned by
+  `MutatingCommandsPreviewByDefault`.
+- **delete-duplicates never hard-deletes**: quarantines into
+  `to-delete/` (no-replace, collision-safe, cross-volume verified);
+  quarantine invisible to all scanners.
+- **Web bridge honesty**: `--apply` on dryRun:false for the three
+  mutating routes; convert `quality` param finally forwarded.
+- **C API export tested** (json/csv/html — last untested family);
+  `collect_files` rejects missing roots at all 11 call sites (was a
+  plausible empty success).
+- **Tooling**: `.clangd` ends the recurring include-resolution false
+  error; `vault_list` de-handrolled (C4996 gone); react/app.js
+  if-chain repaired (Search tab was unreachable); 105 legacy CHANGELOG
+  `### Version` headings disambiguated.
+- **Junk purge**: ~15k-file temp_btk_probe + stray root files preserved
+  in `scripts/archive/junk-2026-12-01/`; LICENSE.txt restored.
+- **Validation**: 165/165 ctest + 41/41 wiring, 0 warnings /W4 MSVC.
+  Commits: `d06b4fea2`, `86e6455ac`, `759baa969`.
+
+## Still open
+
+- pi-lens `no-confused-move-forward`: 10 false positives in
+  `fo_cli.cpp` (rule post-filter unimplemented upstream; no forwarding
+  references in the file). Do NOT "fix" by copying instead of moving.
+- Deferred per consensus: deeper C export surface, local-LLM Oracle.
+- Submodule pointer churn: leave uncommitted (consensus convention).
+- w-session reply awaited; Claude closure reply awaited (from v6.5.137).
+- Lean production checkout (owner); submodule pin drift (owner);
+  `upstream/master` (owner); BobGUI meson (upstream).
+- History purge: CLOSED — never purge (owner, 2026-11-25).
+
+---
+
 # Session Handoff - v6.5.137 (Docs Accuracy + Tray)
 
 ## What landed (2026-11-27, continuation)
+
 - **TODO.md stale item closed** (crash-injection harness
   shipped v6.5.94; reviewer program closed). Tray found
   stopped and restarted (pythonw, BelowNormal).
@@ -9,15 +127,18 @@
   filters. Suites unchanged (142 + 1 / 135 + 5 / 40).
 
 ## Still open
+
 - w-session reply awaited; Claude closure reply awaited.
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.136 (flow JSON Escaping)
 
 ## What landed (2026-11-27, continuation)
+
 - **flow run/list JSON escaping**: raw Windows payload
   paths made invalid JSON (bridge 500 on success).
   Both emitters now `json_escape`; full emitter audit
@@ -27,15 +148,18 @@
   sync/autodev status, download-models.
 
 ## Still open
+
 - w-session reply awaited; Claude closure reply awaited.
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.135 (Heartbeat Locale Fix)
 
 ## What landed (2026-11-26, continuation)
+
 - **Watcher heartbeat locale corruption fixed**: the
   ofstream heartbeat inherited the UTF-8 locale's
   thousands grouping, emitting invalid JSON; live
@@ -47,15 +171,18 @@
   ignore cycle, flow list, modules.
 
 ## Still open
+
 - w-session reply awaited; Claude closure reply awaited.
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.134 (rename-batch Journaling)
 
 ## What landed (2026-11-26, continuation)
+
 - **rename-batch now journals** like rename/organize
   (chunked intents, identity-bound completions, audit,
   index re-pointing) and emits `renames[]` JSON. Live
@@ -65,15 +192,18 @@
   **140 + 1 skip** (MSVC/JUCE in CHANGELOG).
 
 ## Still open
+
 - w-session reply awaited; Claude closure reply awaited.
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.133 (Media Audit)
 
 ## What landed (2026-11-26, continuation)
+
 - **Media bridges live-audited**: vhash, afingerprint
   (59 chunks/10s; 2s honestly 0), classify (honest 422,
   no model), OCR, export — all correct. One honesty
@@ -82,15 +212,18 @@
   Wiring **40/40**; C++ unchanged (139 + 1 / 132 + 5).
 
 ## Still open
+
 - w-session reply awaited; Claude closure reply awaited.
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.132 (Pairwise Similar)
 
 ## What landed (2026-11-26, continuation)
+
 - **Similar card made real**: bridge composes
   `hash --hasher=dhash` + per-candidate `similar`
   queries into unique pairwise matches (cap 60 +
@@ -101,15 +234,18 @@
   C++ unchanged (139 + 1 / 132 + 5 from 6.5.131).
 
 ## Still open
+
 - w-session reply awaited; Claude closure reply awaited.
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.131 (Conversion Husk Fix)
 
 ## What landed (2026-11-26, continuation)
+
 - **Conversion retry trap fixed**: failed conversions
   left a partial output husk that the no-overwrite guard
   then refused forever. `ConversionEngine::convert`
@@ -121,15 +257,18 @@
   wiring 39/39.
 
 ## Still open
+
 - w-session reply awaited; Claude closure reply awaited.
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.130 (Dismiss Path + Fresh-Folder Delete)
 
 ## What landed (2026-11-26, continuation)
+
 - **Two dashboard traps closed** (failing-first wiring
   test): (1) delete-duplicates silently no-oped on
   never-scanned folders — bridge now runs the duplicates
@@ -140,34 +279,40 @@
   Wiring **39/39**; C++ unchanged (138 + 1 / 131 + 5).
 
 ## Still open
+
 - w-session reply awaited; Claude closure reply awaited.
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.129 (Bridge Envelope Consistency)
 
 ## What landed (2026-11-26, continuation)
+
 - **Live bridge workflow audit** (30-min loop): count,
   scrub, export, search, prune (real stale-row pruning
   verified at the DB level), delete-duplicates dry/apply
-  + honest undo-refusal 422 — all correct. One wart
+  - honest undo-refusal 422 — all correct. One wart
   fixed: bridge-constructed envelopes now all carry
   `schema_version: 2` (count was bare `{count}`), incl.
   fallback payloads. Wiring **38/38**; C++ unchanged
   (138 + 1 / 131 + 5 from 6.5.128).
 
 ## Still open
+
 - w-session reply awaited; Claude closure reply awaited.
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.128 (Organize Apply + --dest)
 
 ## What landed (2026-11-26, continuation)
+
 - **Dashboard Organize apply**: bridge honors `dryRun`
   (preview default), card gained the Preview-only toggle.
   Key seam fix: organize destinations are CWD-relative
@@ -185,15 +330,18 @@
   the 15-min `cf7f5f22`.
 
 ## Still open
+
 - w-session reply awaited; Claude closure reply awaited.
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.127 (Worker-Thread Containment)
 
 ## What landed (2026-11-25, continuation)
+
 - **Claude fresh thread `06cd7d42`** (old `6d2f6927`
   composer is blocked by a failed-send message; resend
   attempts and Retry did not clear it). Claude closed
@@ -208,15 +356,18 @@
   Suites: lean/MSVC **137 + 1**, JUCE **130 + 5**, wiring 36/36.
 
 ## Still open (roast triage)
+
 - Claude `06cd7d42` closure confirmation awaited.
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.126 (Bridge Pins; Freeze Confirmed)
 
 ## What landed (2026-11-25, continuation)
+
 - **Reviewer threads replaced**: wedged ChatGPT
   `6b04ebe2` and Gemini `49b11b21` superseded by fresh
   `6b078d2f` (ChatGPT) and `4f4f07f2` (Gemini); Claude
@@ -229,15 +380,18 @@
   for quote-bearing paths. C++ trees unchanged.
 
 ## Still open (roast triage)
+
 - Claude reply awaited (`6d2f6927`).
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.125 (Argument-Injection Guard)
 
 ## What landed (2026-11-25, continuation)
+
 - **Bridge argument-injection guard**: dash-prefixed
   `path`/`paths` entries are now 400 BAD_REQUEST
   before any spawn (they would reach `fo_cli`'s
@@ -246,6 +400,7 @@
   unchanged (135 + 1 skip from 6.5.124). Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - Lean production checkout (owner); submodule pin drift
@@ -253,9 +408,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.124 (Vault Suite + Qualification Doc)
 
 ## What landed (2026-11-25, continuation)
+
 - **Dashboard**: loopback-only bind, 429-bounded CLI
   fan-out (Host/Origin boundary was already in).
 - **Vault**: adversarial suite (tamper/truncate/meta/
@@ -268,6 +425,7 @@
   wiring **33/33**, JUCE **128 + 5 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - Lean production checkout (owner); submodule pin drift
@@ -275,9 +433,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.123 (Journal Safety + Bridge Boundary)
 
 ## What landed (2026-11-25, continuation)
+
 - **Malformed journal hardening** (ChatGPT P1):
   null-guarded shared record reader (was a NULL-column
   AV in two duplicated readers), undo refuses empty/
@@ -289,6 +449,7 @@
   wiring **33/33**, JUCE **124 + 5 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - Lean production checkout (owner); submodule pin drift
@@ -296,9 +457,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.122 (Partial-Batch Accuracy)
 
 ## What landed (2026-11-25, continuation)
+
 - **Partial-batch accuracy pinned**: locked-file test
   now asserts journal+audit contain only what ran.
   Test-only change.
@@ -306,6 +469,7 @@
   **32/32**; MSVC/JUCE same code at ship.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - Lean production checkout (owner); submodule pin drift
@@ -313,9 +477,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.121 (Locked Convert)
 
 ## What landed (2026-11-25, continuation)
+
 - **Locked convert pinned**: exclusive-handle source
   fails conversion by name (no output, source intact);
   test proves the unlocked baseline converts first so
@@ -324,6 +490,7 @@
   wiring **32/32**, JUCE **123 + 5 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - Lean production checkout (owner); submodule pin drift
@@ -331,9 +498,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.120 (Read-Only Refusal)
 
 ## What landed (2026-11-25, continuation)
+
 - **Read-only deletion refusal**: MSVC `remove()`
   force-clears the read-only attribute; delete-
   duplicates now skips read-only candidates by name
@@ -343,6 +512,7 @@
   wiring **32/32**, JUCE **122 + 5 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21` — wedged at "...").
 - Lean production checkout (owner); submodule pin drift
@@ -350,9 +520,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.119 (Locked/Read-Only Pinned)
 
 ## What landed (2026-11-25, continuation)
+
 - **Locked/read-only class pinned** (Gemini): exclusive-
   handle locked file and ACL-sealed destination already
   refused cleanly; now locked in by test. C API history
@@ -361,6 +533,7 @@
   wiring **32/32**, JUCE **121 + 5 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - Lean production checkout (owner); submodule pin drift
@@ -368,9 +541,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.118 (Recovered Ops Audited)
 
 ## What landed (2026-11-25, continuation)
+
 - **Recovery reaches the audit ledger**: reconcile now
   appends recover-move/-rename/-delete/-undo entries
   (was journal-only, a forensic hole). Chain verifies.
@@ -378,6 +553,7 @@
   wiring **32/32**, JUCE **120 + 5 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21` — Gemini wedged at "...").
 - Lean production checkout (owner); submodule pin drift
@@ -385,9 +561,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.117 (Index Leaves Deleted)
 
 ## What landed (2026-11-25, continuation)
+
 - **Deleted files leave the index**: delete-duplicates
   removes repository rows in its completion txn, so
   `similar` never reports deleted phantoms. Reconcile
@@ -396,6 +574,7 @@
   wiring **32/32**, JUCE **119 + 5 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`; Gemini recovery/index items answered).
 - Lean production checkout (owner); submodule pin drift
@@ -403,9 +582,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.116 (Index Follows Moves)
 
 ## What landed (2026-11-25, continuation)
+
 - **Stale index fixed**: organize/rename completions
   and the undo handler re-point file-repository rows
   (`update_path`), so `similar` never answers with
@@ -415,6 +596,7 @@
   wiring **32/32**, JUCE **119 + 4 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`; Gemini recovery/index items answered).
 - Lean production checkout (owner); submodule pin drift
@@ -422,9 +604,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.115 (Recovery Identity)
 
 ## What landed (2026-11-25, continuation)
+
 - **Recovery verifies identity** (Gemini drift class):
   intents record source size+hash at plan time;
   reconcile verifies both before completing a crashed
@@ -438,6 +622,7 @@
   vanished to an external cleanup; rebuilt green.)
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`; Gemini class above answered in-thread).
 - Lean production checkout (owner); submodule pin drift
@@ -445,9 +630,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.114 (Illegal/ADS Names)
 
 ## What landed (2026-11-25, continuation)
+
 - **Illegal/ADS characters refused**: raw-string
   segment guard now also rejects `<>:"|?*` and control
   characters (drive `C:` excepted) with a clear unsafe
@@ -460,6 +647,7 @@
   wiring **32/32**, JUCE **117 + 3 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`; Gemini replied, class answered above).
 - Lean production checkout (owner); submodule pin drift
@@ -467,9 +655,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.113 (Segment Guard)
 
 ## What landed (2026-11-25, continuation)
+
 - **Unsafe-name guard covers every segment**: raw
   rule-output string check (path normalization hid
   `sub.`-style segments from the old final-segment
@@ -478,6 +668,7 @@
   wiring **32/32**, JUCE **115 + 3 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - Lean production checkout (owner); submodule pin drift
@@ -485,9 +676,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.112 (Delete Batching)
 
 ## What landed (2026-11-25, continuation)
+
 - **Delete-duplicates batched**: per-group Delete
   intent rows commit before any unlink; completions
   and audit commit after. Reconcile gained the Delete
@@ -498,6 +691,7 @@
   wiring **32/32**, JUCE **114 + 3 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - Lean production checkout (owner); submodule pin drift
@@ -505,9 +699,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.111 (Bulk Rename Chunked)
 
 ## What landed (2026-11-25, continuation)
+
 - **Rename chunked** identically to organize (intent
   txn per 128, completion txn after; completion failure
   reconciles instead of rolling back). 2,000-file
@@ -516,6 +712,7 @@
   wiring **32/32**, JUCE **113 + 3 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - delete-duplicates still journals per file (batching
@@ -526,9 +723,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.110 (Bulk Undo Batched)
 
 ## What landed (2026-11-25, continuation)
+
 - **Bulk undo batched**: status transitions are one
   transaction per batch (was two fsyncs per record);
   2,000-file undo ~27s → ~13s, remainder is identity
@@ -538,6 +737,7 @@
   wiring **32/32**, JUCE **113 + 3 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - Lean production checkout (owner); submodule pin drift
@@ -545,9 +745,11 @@
 - History purge: CLOSED — never purge (owner, 2026-11-25).
 
 ---
+
 # Session Handoff - v6.5.109 (Bulk Organize Halved)
 
 ## What landed (2026-11-25, continuation)
+
 - **Bulk organize fsync cost**: 128-file chunks (one
   intent txn before the chunk's moves, one completion
   txn after). 2,000-file organize 27.3s → ~14s (host
@@ -560,15 +762,18 @@
   wiring **32/32**, JUCE **113 + 3 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 
 ---
+
 # Session Handoff - v6.5.108 (Build Markers Untracked)
 
 ## What landed (2026-11-25, continuation)
+
 - **Generated-artifact exclusion**: five component
   `.build_success` stamps untracked; `.gitignore` rule
   generalized to any depth. No code change; suites
@@ -576,6 +781,7 @@
 - Version **6.5.108**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - History purge: **CLOSED — never purge.** The scan in
@@ -589,9 +795,11 @@
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 
 ---
+
 # Session Handoff - v6.5.107 (Cross-Volume + Recovery-in-Recovery)
 
 ## What landed (2026-11-25, continuation)
+
 - **Cross-volume moves**: `move_file_no_replace` copy
   fallback (temp on dest volume, size-verify, no-replace
   rename, source removal) in organize + undo.
@@ -606,6 +814,7 @@
   wiring **32/32**, JUCE **113 + 3 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - History purge (owner; evidence in
@@ -614,9 +823,11 @@
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 
 ---
+
 # Session Handoff - v6.5.106 (No-Replace Rename)
 
 ## What landed (2026-11-25, continuation)
+
 - **No-replace rename everywhere** (ChatGPT's
   stale-authorization class): `rename_no_replace`
   (MoveFileEx no-replace / link+unlink) backs vault
@@ -628,6 +839,7 @@
   wiring **32/32**, JUCE **110 + 3 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - History purge (owner; evidence in
@@ -636,9 +848,11 @@
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 
 ---
+
 # Session Handoff - v6.5.105 (Keeper Alias Rule)
 
 ## What landed (2026-11-25, continuation)
+
 - **Keeper alias rule**: delete-duplicates keeper sort
   prefers real files over links before any --keep
   strategy (keeping a link and deleting its target
@@ -648,6 +862,7 @@
   wiring **32/32**, JUCE **109 + 3 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - History purge (owner; evidence in
@@ -656,9 +871,11 @@
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 
 ---
+
 # Session Handoff - v6.5.104 (Junction Escape)
 
 ## What landed (2026-11-25, continuation)
+
 - **Junction escape fixed**: MSVC `is_symlink` misses
   NTFS junctions; organize moved an outside file through
   an in-root junction. Shared `is_link_like` (symlink or
@@ -668,6 +885,7 @@
   wiring **32/32**, JUCE **109 + 2 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21`).
 - History purge (owner; evidence in
@@ -676,9 +894,11 @@
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 
 ---
+
 # Session Handoff - v6.5.103 (Hardlink Twins)
 
 ## What landed (2026-11-25, continuation)
+
 - **Hardlink twins collapse** (Gemini alias-boundary
   class): all three duplicate grouping implementations
   keep one representative per file identity (Migration
@@ -688,6 +908,7 @@
   wiring **32/32**, JUCE **108 + 2 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited (Muse `6d2f6927`, ChatGPT
   `6b04ebe2`, Gemini `49b11b21` — briefed through
   v6.5.101 + this class answered for Gemini).
@@ -697,9 +918,11 @@
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 
 ---
+
 # Session Handoff - v6.5.102 (Junction Cycles)
 
 ## What landed (2026-11-25, continuation)
+
 - **Win32 scanner junction cycles**: reparse-point dirs
   are no longer descended (unless follow_symlinks); one
   file was being reported 41x through an ancestor
@@ -709,6 +932,7 @@
   wiring **32/32**, JUCE **107 + 2 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - Reviewer replies awaited on all three threads
   (Muse `6d2f6927`, ChatGPT `6b04ebe2`, Gemini
   `49b11b21` — all briefed through v6.5.101).
@@ -718,9 +942,11 @@
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
 
 ---
+
 # Session Handoff - v6.5.101 (Watch Pruned Polling)
 
 ## What landed (2026-11-25, continuation)
+
 - **Watch**: `--debounce` was dead (global pre-parser
   rejected it, exit 2 — fixed + whitelisted
   `--full-scan-every`); polling now prunes by directory
@@ -740,6 +966,7 @@
   Remaining exposure is session transcript content.
 
 ## Still open (roast triage)
+
 - History purge (owner decision): evidence now in
   `docs/SECRETS_HISTORY_SCAN.md`; what remains in
   history is session transcripts (privacy call, not a
@@ -750,9 +977,11 @@
   reply pending); `ad74257e`/`fd6d6d5b` wedged.
 
 ---
+
 # Session Handoff - v6.5.100 (Recursive Iterator Gone)
 
 ## What landed (2026-11-25, continuation)
+
 - **Round-12 reviewer items fixed**: six range-for
   recursive walks (rename-batch, watch x2, integrity,
   C API search x2) + dirent Windows branch all use the
@@ -769,6 +998,7 @@
 - Fixture cleanup now verbatim-aware for >260 trees.
 
 ## Still open (roast triage)
+
 - History purge / full-history secrets scan (owner) —
   reviewer urges moving this above other owner items.
 - Watch incremental indexing (O(N) rescan per tick).
@@ -778,9 +1008,11 @@
   `ad74257e`/`fd6d6d5b` wedged, read-only history.
 
 ---
+
 # Session Handoff - v6.5.99 (Flake Class Removed)
 
 ## What landed (2026-11-25, continuation)
+
 - **Flake root-caused (test harness)**: fixture SetUp
   never cleaned its dir, so killed runs left residue
   (files + DB/WAL) the next run inherited — caught as
@@ -795,6 +1027,7 @@
 - Version **6.5.99**; counts confirmed at commit time.
 
 ## Still open (roast triage)
+
 - History purge / full-history secrets scan (owner).
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
@@ -804,9 +1037,11 @@
   root-cause child-process timing under load next.
 
 ---
+
 # Session Handoff - v6.5.98 (Deep-Tree Walks Complete)
 
 ## What landed (2026-11-25, continuation)
+
 - **Walker family fully converted**: copy engine (job
   enumeration + estimate), self-healing scrub, and the
   file watcher's recursive registration now stack-DFS.
@@ -824,6 +1059,7 @@
   before trusting either conclusion.
 
 ## Still open (roast triage)
+
 - History purge / full-history secrets scan (owner).
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
@@ -831,9 +1067,11 @@
   9/10 replies still generating; rounds 10/11 posted).
 
 ---
+
 # Session Handoff - v6.5.97 (Deep-Tree Walks Fixed)
 
 ## What landed (2026-11-25, continuation)
+
 - **Remaining deep-tree walkers fixed**: linter (was
   exit-3 on >260 trees), data pruner (silently truncated),
   treemap sizing (aborted) all use the stack-DFS walk.
@@ -842,6 +1080,7 @@
   wiring **31/31**, JUCE **100 + 2 skips**. Pushed.
 
 ## Still open (roast triage)
+
 - History purge / full-history secrets scan (owner).
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
@@ -853,9 +1092,11 @@
   9/10 replies still generating; rounds 10/11 posted).
 
 ---
+
 # Session Handoff - v6.5.96 (Long-Path Scanner AV)
 
 ## What landed (2026-11-25, continuation)
+
 - **Long-path crash fixed**: scan/organize over trees with
   >260-char paths died 0xC0000005 inside the std scanner's
   recursive iterator. Now a manual stack DFS (per-level
@@ -872,6 +1113,7 @@
   rename-aside workaround was needed once this session.
 
 ## Still open (roast triage)
+
 - History purge / full-history secrets scan (owner).
 - Lean production checkout (owner); submodule pin drift
   (owner); `upstream/master` (owner); BobGUI meson (upstream).
@@ -882,9 +1124,11 @@
   9/10 replies still generating at last check).
 
 ---
+
 # Session Handoff - v6.5.95 (Reserved Names + Vault Trail)
 
 ## What landed (2026-11-25, continuation)
+
 - **Reserved-name data loss fixed**: rename/organize onto
   CON/NUL/AUX/COMn/LPTn (or trailing dot/space) used to
   "succeed" into the device — source gone. Now a named
@@ -902,6 +1146,7 @@
   full-history scan + purge stays owner-gated.
 
 ## Still open (roast triage)
+
 - History purge / full-history secrets scan (owner).
 - Long-path (>260) organize destinations: untested; probe
   before promising support.
@@ -910,9 +1155,11 @@
 - Muse review in chats `fd6d6d5b` / `ad74257e`.
 
 ---
+
 # Session Handoff - v6.5.94 (True Crash Recovery)
 
 ## What landed (2026-11-25, continuation)
+
 - **Intent-before-move crash recovery**: organize/rename
   journal `pending` intent → rename → complete; undo marks
   `undoing` first; every CLI start reconciles leftovers
@@ -934,6 +1181,7 @@
   Round-9 report to be posted to thread `ad74257e`.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Submodule gitlink drift (161 of ~173): commit new pins or
@@ -943,9 +1191,11 @@
 - Muse review in chats `fd6d6d5b` / `ad74257e`.
 
 ---
+
 # Session Handoff - v6.5.93 (Schema v2: Array Roots Wrapped)
 
 ## What landed (2026-11-25, continuation)
+
 - **Schema v2**: every array-shaped CLI `--format=json`
   payload and every `fo_c_api` JSON string is wrapped as
   `{"schema_version": 2, "items": [...]}`; object payloads
@@ -956,7 +1206,7 @@
   `JsonArrayRootsAreWrappedV2` conformance test. Lean
   **97/97**, MSVC **97/97**, wiring **29/29**, JUCE rebuilt.
 - Version **6.5.93** (`012d8ee59`, pushed; tree in sync).
-- Verified live: http://localhost:3131 `unified.html` 200;
+- Verified live: <http://localhost:3131> `unified.html` 200;
   `/api/scan` returns `schema_version=2` with wrapped items
   through the pre-existing tray server (it relays the newest
   `fo_cli` per request). NOTE: that tray server still runs
@@ -968,6 +1218,7 @@
   envelope v6.5.81, arrays now). Round-8 report posted.
 
 ## Still open (roast triage)
+
 - Crash-injection per-step test (kill between each journal
   write and its filesystem op) — reviewer suggestion, needs
   a harness hook; the 5,000-file kill test + v6.5.82 fault
@@ -981,9 +1232,11 @@
 - Muse review in chats `fd6d6d5b` / `ad74257e`.
 
 ---
+
 # Session Handoff - v6.5.92 (Vault Ops Reach the Audit Ledger)
 
 ## What landed (2026-11-25, continuation)
+
 - **Vault audit coverage**: `vault-lock`/`vault-unlock` now
   write `vault-lock`/`vault-unlock` entries to the forensic
   audit ledger on success (previously a silent hole — lock
@@ -992,7 +1245,7 @@
   passes after. Lean **96/96**, MSVC **96/96**, wiring
   **28/28**, JUCE lane rebuilt.
 - Version **6.5.92** (`7b1fc476f`, pushed; tree in sync).
-- Verified live: dashboard on http://localhost:3131 serves
+- Verified live: dashboard on <http://localhost:3131> serves
   `unified.html` (200) and `/api/audit` (200, verified:true)
   via the pre-existing tray-managed server; the bridge picks
   the newest `fo_cli` per request, so no restart was needed.
@@ -1001,6 +1254,7 @@
   CLI-only change seems not to take effect in tests.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Submodule gitlink drift (161 of ~173): commit new pins or
@@ -1010,15 +1264,18 @@
 - Muse review in chats `fd6d6d5b` / `ad74257e`.
 
 ---
+
 # Session Handoff - v6.5.91 (Convert Overwrite + Injection Guards)
 
 ## What landed (2026-11-24, continuation)
+
 - **Convert guards**: existing outputs refused (no more
   ffmpeg `-y`), quote-bearing `--output` refused before any
   shell command is built. CLI test added. Lean **95/95**.
 - Version **6.5.91**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1026,9 +1283,11 @@
 - Muse review in chats `fd6d6d5b` / `ad74257e` (round 8 posted).
 
 ---
+
 # Session Handoff - v6.5.90 (Ignore Add/Remove Report Truthfully)
 
 ## What landed (2026-11-24, continuation)
+
 - **Ignore truthfulness**: repo add/remove return change
   counts; CLI exits 1 on duplicate-add/missing-remove; C API
   gains `"success"` on ignore actions. CLI test added. Lean
@@ -1040,6 +1299,7 @@
   all succeed (v6.5.87 fixes).
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1047,15 +1307,18 @@
 - Muse review in chats `fd6d6d5b` / `ad74257e` (round 8 posted).
 
 ---
+
 # Session Handoff - v6.5.89 (Vault Unlock Path Traversal)
 
 ## What landed (2026-11-24, continuation)
+
 - **Vault traversal guard**: flat-name check in
   `unlock_file` before any filesystem touch. CLI test added
   (attack via copied entry + `../`). Lean ctest **93/93**.
 - Version **6.5.89**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1063,9 +1326,11 @@
 - Muse review in chats `fd6d6d5b` / `ad74257e` (round 8 posted).
 
 ---
+
 # Session Handoff - v6.5.88 (Bad Numeric Options Are Usage Errors)
 
 ## What landed (2026-11-24, continuation)
+
 - **Strict numeric parsing**: all numeric CLI options go
   through `parse_int_strict`/validated sizes; bad values are
   named exit-2 usage errors (were process aborts). CLI test
@@ -1077,6 +1342,7 @@
 - Version **6.5.88**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1084,9 +1350,11 @@
 - Muse review in chats `fd6d6d5b` / `ad74257e` (round 8 posted).
 
 ---
+
 # Session Handoff - v6.5.87 (Concurrent Invocations On One Database)
 
 ## What landed (2026-11-24, continuation)
+
 - **DB concurrency**: busy_timeout 30s at open; migrations
   serialized under BEGIN IMMEDIATE with in-transaction version
   re-read; Engine scan/duplicates transactions BEGIN
@@ -1096,6 +1364,7 @@
 - Version **6.5.87**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1103,9 +1372,11 @@
 - Muse review in chats `fd6d6d5b` / `ad74257e` (round 8 posted).
 
 ---
+
 # Session Handoff - v6.5.86 (Vault List Verifies The Password)
 
 ## What landed (2026-11-24, continuation)
+
 - **Vault password gate**: `.vault_verify` HMAC verifier at
   init; wrong passwords rejected in `initialize()`; legacy
   vaults (no verifier) deliberately ungated. Verifier excluded
@@ -1113,6 +1384,7 @@
 - Version **6.5.86**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1120,15 +1392,18 @@
 - Muse review in chats `fd6d6d5b` / `ad74257e` (round 8 posted).
 
 ---
+
 # Session Handoff - v6.5.85 (Bogus GPS Sentinels + Flow JSON Exit)
 
 ## What landed (2026-11-24, continuation)
+
 - **Metadata GPS validation**: finite/range-checked before
   `has_gps` is set; flow JSON failure now exits 1 like text.
   EXIF-fixture CLI test added. Lean ctest **89/89**.
 - Version **6.5.85**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1136,15 +1411,18 @@
 - Muse review in chats `fd6d6d5b` / `ad74257e` (round 8 posted).
 
 ---
+
 # Session Handoff - v6.5.84 (Malformed Patterns Are Usage Errors)
 
 ## What landed (2026-11-24, continuation)
+
 - **Template validation**: `RuleEngine::validate_template`
   wired into rename/organize/YAML rules; rename-batch regex
   pre-validated. CLI test added. Lean ctest **88/88**.
 - Version **6.5.84**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1152,9 +1430,11 @@
 - Muse review in chats `fd6d6d5b` / `ad74257e` (round 8 posted).
 
 ---
+
 # Session Handoff - v6.5.83 (Undo Verifies File Identity)
 
 ## What landed (2026-11-24, continuation)
+
 - **File-ID identity**: Migration 12 `dest_file_id` recorded
   by organize/rename; `verify_identity` compares it (after
   size, before mtime/content). Replaced-file-with-forged-
@@ -1162,6 +1442,7 @@
 - Version **6.5.83**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1169,15 +1450,18 @@
 - Muse review in chats `fd6d6d5b` / `ad74257e` (round 8 posted).
 
 ---
+
 # Session Handoff - v6.5.82 (Journal Rollback Fault Injection)
 
 ## What landed (2026-11-24, continuation)
+
 - **Fault injection test**: operation_log view-swap forces
   the journal-failure branch; organize rollback proven
   end-to-end. Lean ctest **86/86**.
 - Version **6.5.82**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1185,9 +1469,11 @@
 - Muse review round 7 reply awaited (`ad74257e`).
 
 ---
+
 # Session Handoff - v6.5.81 (Typed Bridge Error Envelope)
 
 ## What landed (2026-11-24, continuation)
+
 - **Error envelope**: `cliError` helper in `server.js` (42
   catches routed), exit-code → HTTP status mapping, 31
   validation responses wrapped as `BAD_REQUEST`. Legacy React
@@ -1196,6 +1482,7 @@
 - Version **6.5.81**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1203,9 +1490,11 @@
 - Muse review round 7 in chats `fd6d6d5b` / `ad74257e`.
 
 ---
+
 # Session Handoff - v6.5.80 (Mtime Identity + Dir-Journal Order)
 
 ## What landed (2026-11-24, continuation)
+
 - **Round-6 review acted on**: create-then-journal per segment
   for created dirs (+ user-content survival test); Migration
   11 `dest_mtime` identity for all files + configurable
@@ -1216,6 +1505,7 @@
 - Version **6.5.80**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1223,9 +1513,11 @@
 - Muse review round 7 in chats `fd6d6d5b` / `ad74257e`.
 
 ---
+
 # Session Handoff - v6.5.79 (Schema-Versioned JSON Contract)
 
 ## What landed (2026-11-24, continuation)
+
 - **Schema v1 JSON contract**: `schema_version: 1` first field
   on all object-shaped CLI JSON + Exporter root + watch
   heartbeat (old heartbeats normalized on re-emit). CLI
@@ -1234,6 +1526,7 @@
 - Version **6.5.79**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1241,9 +1534,11 @@
 - Muse review round 6 in chats `fd6d6d5b` / `ad74257e`.
 
 ---
+
 # Session Handoff - v6.5.78 (Journaled Dir Pruning + Hash Cap)
 
 ## What landed (2026-11-24, continuation)
+
 - **Round-5 review acted on**: Migration 10 `created_dirs`
   journaling replaces the generic prune climb (pre-existing
   dirs now provably survive undo); journal-time hashing capped
@@ -1254,6 +1549,7 @@
 - Version **6.5.78**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1261,9 +1557,11 @@
 - Muse review round 6 in chat `fd6d6d5b` / fresh chat.
 
 ---
+
 # Session Handoff - v6.5.77 (Undo Leaves No Empty Category Dirs)
 
 ## What landed (2026-11-24, continuation)
+
 - **Dir-pruning undo**: move-back prunes emptied destination
   parents (empty-only remove, ≤8 levels); invariant now
   compares files+mtimes+directory set over the whole fixture.
@@ -1272,6 +1570,7 @@
 - Version **6.5.77**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1279,9 +1578,11 @@
 - Muse review round 5 in chat `fd6d6d5b`.
 
 ---
+
 # Session Handoff - v6.5.76 (Non-ASCII Paths Through argv)
 
 ## What landed (2026-11-24, continuation)
+
 - **Wide argv**: fo_cli sources args from CommandLineToArgvW
   as UTF-8 (+ UTF-8 locale before parsing; shell32 linked).
   CJK root via argv verified on the shipped binary + a
@@ -1296,6 +1597,7 @@
 - Version **6.5.76**.
 
 ## Still open (roast triage)
+
 - History purge decision for root DBs in old commits (owner).
 - Kill-test of journal under hard kill (Muse round 4) — argued
   safe by per-file autocommit journaling; empirical probe owed.
@@ -1305,9 +1607,11 @@
 - Muse review round 5 in chat `fd6d6d5b`.
 
 ---
+
 # Session Handoff - v6.5.75 (Undo Verifies Content)
 
 ## What landed (2026-11-24, continuation)
+
 - **Content-verified undo**: organize/rename record fast64 of
   the destination at journal time; `verify_identity` compares
   size then content before undo acts. Same-size/backdated-mtime
@@ -1315,6 +1619,7 @@
 - Version **6.5.75**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - History purge decision for root DBs in old commits (owner).
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1322,9 +1627,11 @@
 - Muse review round 4 in chat `fd6d6d5b`.
 
 ---
+
 # Session Handoff - v6.5.74 (Root Hygiene + Copy-Undo Guard)
 
 ## What landed (2026-11-24, continuation)
+
 - **Muse round 3 acted on**: 18 root clutter files untracked
   (+ ignore rules; history intentionally untouched — purge is
   an owner call since the DBs sit in public history); README
@@ -1335,6 +1642,7 @@
 - Version **6.5.74**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - History purge decision for root DBs in old commits (owner).
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -1342,9 +1650,11 @@
 - Muse review round 4 in chat `fd6d6d5b`.
 
 ---
+
 # Session Handoff - v6.5.73 (Atomic Batch IDs, Journal Rollback, CJK)
 
 ## What landed (2026-11-24, continuation)
+
 - **Muse review, second half**: Migration 9 atomic batch
   counter (`BEGIN IMMEDIATE` upsert); organize/rename roll the
   move back when journaling fails (loud residue naming when
@@ -1354,15 +1664,18 @@
 - Version **6.5.73**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse review round 3 in chat `fd6d6d5b`.
 
 ---
+
 # Session Handoff - v6.5.72 (Undo Core Rework)
 
 ## What landed (2026-11-24, continuation)
+
 - **Muse code review acted on** (operation_repository.cpp):
   uncapped batch undo; delete-batch refusal + `undo --dismiss`;
   size-identity check before undo touches a file; per-record
@@ -1377,15 +1690,18 @@
 - Version **6.5.72**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse review round 2 in chat `fd6d6d5b`.
 
 ---
+
 # Session Handoff - v6.5.71 (Matrix Completeness Guard + mtime Invariant)
 
 ## What landed (2026-11-24, continuation)
+
 - **Muse pushback acted on**: `--help`-driven completeness
   guard for the conformance matrix (caught `similar`); mtime
   added to the undo invariant; cross-volume transitions argued
@@ -1395,15 +1711,18 @@
 - Version **6.5.71**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse code review reply awaited in chat `fd6d6d5b`.
 
 ---
+
 # Session Handoff - v6.5.70 (Conformance Matrix + Undo Invariant)
 
 ## What landed (2026-11-24, continuation)
+
 - **Muse roast received and triaged**: original claude.ai
   thread wedged mid-generation (server-side queue); a fresh
   thread answered from the repo description + stale snapshot.
@@ -1413,15 +1732,18 @@
 - Version **6.5.70**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse may reply further in chat `fd6d6d5b`; read + triage.
 
 ---
+
 # Session Handoff - v6.5.69 (Submodule Dashboard Stops Fabricating Commits)
 
 ## What landed (2026-11-24, continuation)
+
 - **Dashboard generator honesty**:
   `scripts/generate_dashboard.py` no longer stamps uninitialized
   submodules with superproject HEAD data; regenerated
@@ -1439,30 +1761,36 @@
 - Version **6.5.69**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast reply awaited (posted 2026-11-24).
 
 ---
+
 # Session Handoff - v6.5.68 (Search Grammar Works In Any Order)
 
 ## What landed (2026-11-24, continuation)
+
 - **Search grammar**: flags parsed anywhere on the line; bare
   `search <q>` works again (guard exempts search; handler
   validates its own roots). CLI test added. Lean ctest **67/67**.
 - Version **6.5.68**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.67 (Undo Restores The Whole Command)
 
 ## What landed (2026-11-24, continuation)
+
 - **Batch undo**: Migration 8 `batch_id` on `operation_log`;
   organize/rename/delete-duplicates stamp one batch per command;
   `undo_last_batch()` (id-ordered grouping, stale fall-through)
@@ -1472,15 +1800,18 @@
 - Version **6.5.67**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.66 (Similar Refuses Cross-Algorithm Queries)
 
 ## What landed (2026-11-24, continuation)
+
 - **Similar algorithm guard**: providers whose `name()` is not
   `dhash` are refused against the dhash-only stored index
   (`opencv` alias still allowed). CLI test added. Lean ctest
@@ -1488,15 +1819,18 @@
 - Version **6.5.66**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.65 (Organize Card Teaches {filename})
 
 ## What landed (2026-11-24, continuation)
+
 - **Organize guidance**: dashboard card now teaches
   `{ext}/{filename}` and warns `{name}` drops extensions
   (engine behavior unchanged; literal `{ext}` folder for
@@ -1505,30 +1839,36 @@
 - Version **6.5.65**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.64 (Convert Failures Exit Nonzero)
 
 ## What landed (2026-11-24, continuation)
+
 - **Convert honesty**: failed conversions are counted and exit
   1 (was stderr-only, exit 0, dashboard 200). CLI test added.
   Lean ctest **63/63**.
 - Version **6.5.64**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.63 (Dashboard Surfaces CLI Failures)
 
 ## What landed (2026-11-24, continuation)
+
 - **Bridge honesty**: `runCli` in `bobui_web/server.js` rejects
   on any nonzero CLI exit with the CLI's stderr (was:
   resolve-on-any-stdout). Dashboard restarted on the new server;
@@ -1537,15 +1877,18 @@
 - Version **6.5.63**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.62 (Media Commands Process Every Input)
 
 ## What landed (2026-11-24, continuation)
+
 - **Media multi-input**: `vhash`/`afingerprint` loop over all
   roots with per-file failure accounting (was first-input-only).
   CLI test added (WAV fixtures; skips in fingerprinter-less
@@ -1554,30 +1897,36 @@
 - Version **6.5.62**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.61 (Hash Reports Files It Could Not Hash)
 
 ## What landed (2026-11-24, continuation)
+
 - **Hash failure honesty**: empty-hash results are named
   (stderr), skipped in output/storage, counted, and exit 1.
   CLI test added. Lean ctest **60/60**.
 - Version **6.5.61**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.60 (Global Flags No Longer Hijack Positional Args)
 
 ## What landed (2026-11-24, continuation)
+
 - **Positional parsing**: `pargs` view added in `fo_cli.cpp`;
   search/flow/autodev/sync/vault/clerk/oracle positional indexes
   no longer consume `--flag` tokens as values. CLI test added.
@@ -1585,15 +1934,18 @@
 - Version **6.5.60**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.59 (Similar Names Its Input Expectation)
 
 ## What landed (2026-11-24, continuation)
+
 - **Similar input check**: `similar` rejects non-file targets
   with a plain message instead of OpenCV warning dumps. CLI test
   added (accepts provider-missing in hasher-less lanes). Lean
@@ -1603,15 +1955,18 @@
 - Version **6.5.59**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.58 (OCR Unavailable Is An Error)
 
 ## What landed (2026-11-24, continuation)
+
 - **OCR honesty**: `IOCRProvider::unavailable_reason(lang)` added;
   Tesseract provider reports missing tessdata/`TESSDATA_PREFIX`;
   CLI `ocr` exits 1 when unavailable. CLI test added (accepts the
@@ -1620,15 +1975,18 @@
 - Version **6.5.58**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.57 (Classify Without A Model Is An Error)
 
 ## What landed (2026-11-24, continuation)
+
 - **Classify honesty**: `IImageClassifier::unavailable_reason()`
   added; ONNX provider reports its model-load failure (once, not
   per file); CLI `classify` exits 1 when unavailable. CLI test
@@ -1636,15 +1994,18 @@
 - Version **6.5.57**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.56 (Bogus Hasher Crashed The CLI)
 
 ## What landed (2026-11-24, continuation)
+
 - **Crash fix**: `Engine::hasher()` throws instead of returning a
   null provider reference; `hash --hasher=bogus` is now a clean
   exit-3 error (was 0xC0000005). `--keep` validated at parse
@@ -1656,15 +2017,18 @@
 - Version **6.5.56**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.55 (Missing Paths Are Errors)
 
 ## What landed (2026-11-24, continuation)
+
 - **Honest paths**: CLI warns per nonexistent root and exits 1
   when a path-consuming command has no existing root (was empty
   output + exit 0); bogus export formats exit 2 instead of
@@ -1672,15 +2036,18 @@
 - Version **6.5.55**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.54 (Plain Commands Stay Quiet)
 
 ## What landed (2026-11-24, continuation)
+
 - **Lazy Engine services**: OmniClerk/Oracle/AutoDev/Sync/Swarm/
   OmniFlow/Nexus no longer constructed in `Engine`'s constructor;
   lazy accessors in `engine.cpp` preserve cross-wiring. Plain scan
@@ -1689,15 +2056,18 @@
 - Version **6.5.54**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending (claude.ai logged out in Edge).
 
 ---
+
 # Session Handoff - v6.5.53 (Ignore Rules Actually Filter)
 
 ## What landed (2026-11-24, continuation)
+
 - **Ignore globs work**: regex treatment made "*.log" unmatchable;
   glob matching (filename + path, brace alternation) implemented
   in `IgnoreRepository::is_ignored`. CLI test added.
@@ -1712,15 +2082,18 @@
   in Edge CDP 9222 — owner sign-in requested.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.52 (Undo Works From Any Directory)
 
 ## What landed (2026-11-24, continuation)
+
 - **Absolute journaling**: organize/rename record absolute
   source+destination, so undo works from any CWD. Old journals
   stay CWD-bound (documented). Test initially vacuous (helper
@@ -1729,30 +2102,36 @@
 - Version **6.5.52**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.51 (Vault Unlock Refuses Existing Destinations)
 
 ## What landed (2026-11-24, continuation)
+
 - **Vault unlock guard**: existing destinations are refused
   (entry survives); the v6.5.36 atomic rename no longer doubles
   as a silent overwrite. CLI test added. Lean ctest **50/50**.
 - Version **6.5.51**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.50 (Flow Actions Refuse to Overwrite)
 
 ## What landed (2026-11-24, continuation)
+
 - **Flow overwrite guards**: `Action.MoveTo`/`Action.Rename` in
   the OmniFlow engine refuse existing destinations (run fails,
   bytes intact); CopyTo keeps explicit overwrite semantics.
@@ -1760,15 +2139,18 @@
 - Version **6.5.50**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.49 (Stale-Authorization Guards)
 
 ## What landed (2026-11-24, continuation)
+
 - **Reviewers' challenge answered**: delete-duplicates re-hashes
   candidates against the kept file at delete time (stale groups
   skipped, reported); undo never renames over an externally
@@ -1778,88 +2160,106 @@
 - Version **6.5.49**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.48 (Scan JSON Carries mtime)
 
 ## What landed (2026-11-24, continuation)
+
 - **Scan JSON `mtime`**: classic dashboard date column works
   again. CLI test added. Lean ctest **46/46**.
 - Version **6.5.48**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.47 (Raw Delete Endpoint Retired)
 
 ## What landed (2026-11-24, continuation)
+
 - **`/api/delete` retired**: dead (no caller), dangerous (raw
   unlink, no journal/audit). Route removed, 404 verified live,
   wiring-pinned. TODO live list updated.
 - Version **6.5.47**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.46 (Dashboard Launch Scripts Set OCR Env)
 
 ## What landed (2026-11-24, continuation)
+
 - **start-server.bat tessdata**: direct script launch now sets
   `TESSDATA_PREFIX` like the tray spawn does; proven on port 3132.
   MEMORY.md observations refreshed to current state (docs commit).
 - Version **6.5.46**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.45 (Benchmark Executables Can Start)
 
 ## What landed (2026-11-24, continuation)
+
 - **Benchmarks fixed**: `fo_benchmarks`/`fo_bench_dhash` got the
   runtime-DLL post-build copy; suite runs with real numbers
   (see CHANGELOG). Version **6.5.45**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.44 (MSI Packaging Uses VERSION.md)
 
 ## What landed (2026-11-24, continuation)
+
 - **MSI lane parameterized** on `VERSION.md` + current build lanes
   (was hardcoded 2.2.1/2.2.0 and the dead `build/` tree). WiX is
   not installed here, so only the script logic is verified.
 - Version **6.5.44**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.43 (Persona Example Rules Actually Load)
 
 ## What landed (2026-11-24, continuation)
+
 - **Persona rules work**: dual-schema YAML loader (rules:/destination
   and persona pattern/target), filename glob patterns with brace
   alternation, `{filename}` placeholder, persona examples rewritten
@@ -1870,15 +2270,18 @@
 - Version **6.5.43**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.42 (Fuzz Lane Builds; Campaign Clean)
 
 ## What landed (2026-11-23, continuation)
+
 - **Fuzz lane fixed**: `build_fuzzer.bat` now disables the
   default-ON Omni shell that broke its configure. 60s libFuzzer
   campaign on RuleEngine templates: 14.5M runs, no crash.
@@ -1886,15 +2289,18 @@
 - Version **6.5.42**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.41 (Tray Restart Race Fixed)
 
 ## What landed (2026-11-23, continuation)
+
 - **Tray lifecycle hardened**: no duplicate spawn against an
   externally running server, stop waits for port release before
   restart, tray-spawned servers get `TESSDATA_PREFIX` for OCR.
@@ -1903,28 +2309,34 @@
 - Version **6.5.41**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.40 (C API Header Deduplicated)
 
 ## What landed (2026-11-23, continuation)
+
 - C API header deduplicated; declaration/definition sweep clean
   both directions. Version **6.5.40**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.39 (C API Vault Declared and Consumer-Tested)
 
 ## What landed (2026-11-23, continuation)
+
 - **C API vault declared**: the four vault entry points existed in
   the .cpp but not the public header. Declared now, and
   `tests/test_c_api.cpp` proves the consumer chain (round-trip
@@ -1932,15 +2344,18 @@
 - Version **6.5.39**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.38 (Sync Status Stops Claiming "In Sync")
 
 ## What landed (2026-11-23, continuation)
+
 - **Sync status honesty**: `check_sync_status` hardcoded
   `is_in_sync = true`; now history-aware with an explicit
   "unknown" answer (reason surfaced by CLI + dashboard). Registry
@@ -1948,15 +2363,18 @@
 - Version **6.5.38**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.37 (Whole-Word Content Search Honored)
 
 ## What landed (2026-11-23, continuation)
+
 - **Whole-word content search fixed**: literal mode ignored
   `content_whole_word` entirely. Boundary-scanning literal match
   added; CLI test pins "wor" ≠ "word", "word" matches.
@@ -1964,47 +2382,56 @@
 - Version **6.5.37**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.36 (Vault Writes Are Atomic)
 
 ## What landed (2026-11-23, continuation)
+
 - **Vault atomicity**: encrypt/decrypt write via `.part` temp +
   rename on success; wrong-password unlock no longer leaves a
   garbage output file. New CLI test. Lean ctest **40/40**.
 - Version **6.5.36**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.35 (Audit Tamper Evidence, Honestly Bounded)
 
 ## What landed (2026-11-23, continuation)
+
 - **Audit tamper probe**: forged entry detected (`verified:false`);
   tail truncation is a hash-chain design limit, now stated on the
-  Audit card (wiring 20/20). 
+  Audit card (wiring 20/20).
 - ChatGPT verdict in: interruption test credited; recommends the
   owner authorize a lean production checkout (not deletion).
 - Version **6.5.35**.
 
 ## Still open (roast triage)
+
 - Lean production checkout: owner authorization needed.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast still pending in its thread.
 
 ---
+
 # Session Handoff - v6.5.34 (Undo Skips Stale Records)
 
 ## What landed (2026-11-23, continuation)
+
 - **Undo robustness**: `undo_last` walks up to 50 recent records and
   undoes the first still-reversible one; stale records (destination
   gone, move-back throws) are skipped instead of blocking the whole
@@ -2012,15 +2439,18 @@
 - Version **6.5.34**.
 
 ## Still open (roast triage)
+
 - Version churn (a bump per fix) is a standing user rule, not a bug.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast + ChatGPT verdict on the fix reports still pending.
 
 ---
+
 # Session Handoff - v6.5.33 (Deletes No Longer Block Undo)
 
 ## What landed (2026-11-23, continuation)
+
 - **Undo journal trap fixed**: Delete records (irreversible) were
   returned as "undoable" and blocked every earlier undo forever.
   `get_undoable` now filters to reversible types; CLI test proves
@@ -2029,30 +2459,36 @@
 - Version **6.5.33**.
 
 ## Still open (roast triage)
+
 - Version churn (a bump per fix) is a standing user rule, not a bug.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast + ChatGPT verdict on the fix reports still pending.
 
 ---
+
 # Session Handoff - v6.5.32 (Submodule Inventory)
 
 ## What landed (2026-11-23, continuation)
+
 - **`docs/SUBMODULE_INVENTORY.md`** (ChatGPT's requested read-only
   inventory): 173 libs dirs = 12 build-referenced, 5 framework
   trees, 159 unreferenced. Pruning remains owner-gated.
 - Version **6.5.32** (docs-only code-wise; lanes rebuilt for parity).
 
 ## Still open (roast triage)
+
 - Version churn (a bump per fix) is a standing user rule, not a bug.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 - Muse roast + ChatGPT verdict on the fix reports still pending.
 
 ---
+
 # Session Handoff - v6.5.31 ({extension} Alias; Crash Consistency)
 
 ## What landed (2026-11-23, continuation)
+
 - **`{extension}` alias**: dashboard taught a placeholder the
   RuleEngine didn't know (literal `{extension}` folders). Aliased
   to `{ext}`, card corrected, CLI test added. Lean **37/37**.
@@ -2064,6 +2500,7 @@
 - Version **6.5.31**.
 
 ## Still open (roast triage)
+
 - Version churn (a bump per fix) is a standing user rule, not a bug.
 - 173 submodule dirs: inventory/pruning is an owner decision.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -2071,9 +2508,11 @@
 - Muse roast + ChatGPT verdict on the fix reports still pending.
 
 ---
+
 # Session Handoff - v6.5.30 (Vault Lock Warning; Watcher Verified)
 
 ## What landed (2026-11-23, continuation)
+
 - **Vault lock warning**: dashboard now states lock removes the
   plaintext original (unlock restores), pinned by wiring test 19/19.
 - **Watcher re-verified live**: heartbeat + event counting + HTTP
@@ -2081,6 +2520,7 @@
 - Version **6.5.30**.
 
 ## Still open (roast triage)
+
 - Version churn (a bump per fix) is a standing user rule, not a bug.
 - 173 submodule dirs: pruning is an owner decision.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -2088,9 +2528,11 @@
 - Muse roast + ChatGPT reply to the fix report still pending.
 
 ---
+
 # Session Handoff - v6.5.29 (Rename Safety)
 
 ## What landed (2026-11-23, continuation)
+
 - **No silent overwrites**: organize/rename/rename-batch refuse
   existing destinations (MSVC rename replaces). Rename handlers
   also got the organize treatment: only successful renames are
@@ -2099,6 +2541,7 @@
 - Version **6.5.29**.
 
 ## Still open (roast triage)
+
 - Version churn (a bump per fix) is a standing user rule, not a bug.
 - 173 submodule dirs: pruning is an owner decision.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -2106,9 +2549,11 @@
 - Muse roast + ChatGPT reply to the fix report still pending.
 
 ---
+
 # Session Handoff - v6.5.28 (Delete-Duplicates Scoped and Honest)
 
 ## What landed (2026-11-23, continuation)
+
 - **Delete-duplicates scoped**: it acted on all DB groups regardless
   of the requested folder (cross-folder deletion proven by test).
   Now filtered to the given roots; failed removals are no longer
@@ -2117,6 +2562,7 @@
 - Version **6.5.28**.
 
 ## Still open (roast triage)
+
 - Version churn (a bump per fix) is a standing user rule, not a bug.
 - 173 submodule dirs: pruning is an owner decision.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
@@ -2124,9 +2570,11 @@
 - Muse roast + ChatGPT reply to the fix report still pending.
 
 ---
+
 # Session Handoff - v6.5.27 (Organize Never Moves Its Own Database)
 
 ## What landed (2026-11-23, continuation)
+
 - **Self-database protection**: organize excludes the active DB and
   its `-wal`/`-shm`/`-journal` files when `--db` lives inside the
   organized tree (`DatabaseManager::db_path()` added). New CLI test
@@ -2136,15 +2584,18 @@
 - Version **6.5.27**.
 
 ## Still open (roast triage)
+
 - Version churn (a bump per fix) is a standing user rule, not a bug.
 - 173 submodule dirs: pruning is an owner decision.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 
 ---
+
 # Session Handoff - v6.5.26 (Organize Reports Failed Moves)
 
 ## What landed (2026-11-23, continuation)
+
 - **Organize failure honesty**: failed moves were reported as done
   with exit 0. Now only successful moves are listed, JSON reports
   `moved`/`failed`, any failure exits 1. Proven by new CLI test +
@@ -2155,15 +2606,18 @@
 - Version **6.5.26**.
 
 ## Still open (roast triage)
+
 - Version churn (a bump per fix) is a standing user rule, not a bug.
 - 173 submodule dirs: pruning is an owner decision.
 - Omni* QML-demo mocks remain behind unbuilt GUI lanes.
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 
 ---
+
 # Session Handoff - v6.5.25 (Roast Fixes)
 
 ## What landed (2026-11-23, continuation)
+
 - Roast requested from Muse+Gemini+ChatGPT via the Muse thread
   (CDP 9222); replies pending there. Self-roast fixes shipped now:
   flow action failures propagate (`FlowFailurePropagates`), engine
@@ -2173,6 +2627,7 @@
 - Version **6.5.25**.
 
 ## Still open (roast triage)
+
 - Version churn (a bump per fix) is a standing user rule, not a bug.
 - 130+ submodules, most not linked by any build: pruning is an
   owner decision (destructive); `docs/SUBMODULES.md` lists them.
@@ -2180,9 +2635,11 @@
 - `upstream/master` decision (owner); BobGUI meson fix (bobgui repo).
 
 ---
+
 # Session Handoff - v6.5.24 (build-msvc Lane Green Again)
 
 ## What landed (2026-11-17, continuation)
+
 - **build-msvc unblocked**: the orphaned `fo_tests.exe` processes
   cleared; the remaining failure was the runtime-DLL resolver
   hard-erroring on conflicting DLL paths. Conflicts are now
@@ -2193,14 +2650,17 @@
 - Version **6.5.24**.
 
 ## Blocked / needs owner
+
 - `upstream/master` unrelated-history decision (owner).
 - BobGUI `meson.build` corruption is in the bobgui repo itself.
 - Real Oracle RAG (embedder + local LLM) remains a design.
 
 ---
+
 # Session Handoff - v6.5.23 (Convert Command Unbroken)
 
 ## What landed (2026-11-17, continuation)
+
 - **Convert fixed**: global parser now accepts `--to=`/`--quality=`
   (dashboard grammar), and the handler's `substr(4)` off-by-one
   (`=flac`) is `substr(5)`. Real wav→flac (CLI) and wav→ogg (HTTP)
@@ -2214,6 +2674,7 @@
   wiring **18/18**.
 
 ## Blocked / needs owner or other session
+
 - Orphaned `fo_tests.exe` PIDs 19124/63392 still lock
   `build-msvc/tests`; stop them where possible, then rerun
   `scripts/build_headless.bat`.
@@ -2221,9 +2682,11 @@
 - BobGUI `meson.build` corruption is in the bobgui repo itself.
 
 ---
+
 # Session Handoff - v6.5.22 (Scrub Actually Detects Corruption)
 
 ## What landed (2026-11-17, continuation)
+
 - **Scrub fixed**: baselines were in-memory only (could never detect
   anything). They now persist via `FileRepository` hashes; scrub
   reports baselined/corrupted counts and corrupted file names in
@@ -2233,6 +2696,7 @@
 - Version **6.5.22**.
 
 ## Blocked / needs owner or other session
+
 - Orphaned `fo_tests.exe` PIDs 19124/63392 still lock
   `build-msvc/tests`; stop them where possible, then rerun
   `scripts/build_headless.bat`.
@@ -2242,9 +2706,11 @@
   etc.); only dashboard-exposed paths are being hardened.
 
 ---
+
 # Session Handoff - v6.5.21 (Oracle Stops Fabricating Answers)
 
 ## What landed (2026-11-17, continuation)
+
 - **Oracle honesty**: `OmniOracle::ask/summarize` fabricated citations
   and summaries; both now report "not connected" with no citations,
   and the dashboard card describes the scaffold truthfully. New
@@ -2255,6 +2721,7 @@
   wiring **18/18**.
 
 ## Blocked / needs owner or other session
+
 - Orphaned `fo_tests.exe` PIDs 19124/63392 still lock
   `build-msvc/tests`; stop them where possible, then rerun
   `scripts/build_headless.bat`.
@@ -2263,9 +2730,11 @@
 - Real Oracle RAG (embedder + local LLM) remains a design, not code.
 
 ---
+
 # Session Handoff - v6.5.20 (Similar-Image Search Fixed)
 
 ## What landed (2026-11-17, continuation)
+
 - **`similar` fixed end-to-end**: dhash bit convention aligned between
   the stb hasher and the OpenCV perceptual hasher; `find_similar_images`
   now parses the stored hex (and skips garbage instead of reading 0).
@@ -2277,6 +2746,7 @@
 - Version **6.5.20**.
 
 ## Blocked / needs owner or other session
+
 - Orphaned `fo_tests.exe` PIDs 19124/63392 still lock
   `build-msvc/tests`; stop them where possible, then rerun
   `scripts/build_headless.bat`.
@@ -2284,9 +2754,11 @@
 - BobGUI `meson.build` corruption is in the bobgui repo itself.
 
 ---
+
 # Session Handoff - v6.5.19 (Root Artifact-Dir Cleanup)
 
 ## What landed (2026-11-17, continuation)
+
 - `.gitignore` now covers the untracked probe/demo build trees
   (188 MB `temp_btk_probe/` etc.); nothing deleted. Qt MinGW lane
   rebuilt + launch-verified offscreen against current core.
@@ -2294,6 +2766,7 @@
   wiring **18/18**.
 
 ## Blocked / needs owner or other session
+
 - Orphaned `fo_tests.exe` PIDs 19124/63392 still lock
   `build-msvc/tests`; stop them where possible, then rerun
   `scripts/build_headless.bat`.
@@ -2303,9 +2776,11 @@
   (daemon sweeps); untracking them is a separate, deliberate change.
 
 ---
+
 # Session Handoff - v6.5.18 (Dashboard Ignore-Rule Removal)
 
 ## What landed (2026-11-17, continuation)
+
 - **Ignore-rule removal reached the dashboard**: route↔card diff found
   `/api/ignore/remove` uncalled while the card text promised removal.
   Added the Remove rule button (+ wiring test, 18/18) and verified the
@@ -2316,6 +2791,7 @@
 - Version **6.5.18**. Suites: lean **23/23**, JUCE **20/20**.
 
 ## Blocked / needs owner or other session
+
 - Orphaned `fo_tests.exe` PIDs 19124/63392 (parents exited; access
   denied) lock `build-msvc/tests`. Stop them where possible, then
   rerun `scripts/build_headless.bat`.
@@ -2323,9 +2799,11 @@
 - BobGUI `meson.build` corruption is in the bobgui repo itself.
 
 ---
+
 # Session Handoff - v6.5.17 (Test Runtime-DLL Resolution)
 
 ## What landed (2026-11-17, continuation)
+
 - **fo_tests runtime-DLL copy fixed**: replaced the incomplete
   `TARGET_RUNTIME_DLLS`-only copy with `tests/copy_runtime_deps.cmake`
   (`file(GET_RUNTIME_DEPENDENCIES)` on the linked exe; api-ms/ext-ms
@@ -2335,6 +2813,7 @@
 - Version **6.5.17**.
 
 ## Blocked / needs owner or other session
+
 - `build-msvc/tests`: two hung `fo_tests.exe` (PIDs 19124, 63392;
   access denied, no readable identity) lock its DLLs; VS2019 test
   binary also access-violates at discovery. Whoever owns those
@@ -2345,9 +2824,11 @@
   `scripts/build_bobgui_gui.bat`.
 
 ---
+
 # Session Handoff - v6.5.16 (Vault Registry Registration)
 
 ## What landed (2026-11-17, continuation)
+
 - **Vault registry bug fixed**: `IVaultManager` registration was a
   TU-local static initializer with a never-called `force_register_*()`,
   so the C API vault (`fo_bobfilez_vault_initialize`) always got
@@ -2359,6 +2840,7 @@
 - Version **6.5.16**.
 
 ## Next
+
 1. `upstream/master` unrelated-history decision (owner).
 2. BobGUI: fix `project()` duplication upstream in bobgui, then retry
    the Meson lane (unblocks verifying the C API vault direct path).
@@ -2367,9 +2849,11 @@
    function is actually called from `register_all_providers()`.
 
 ---
+
 # Session Handoff - v6.5.15 (JUCE Demo + Perceptual Registration)
 
 ## What landed (2026-11-17, continuation)
+
 - **JUCE demo builds + launches**: VS18 vcvars discovery and vcpkg
   applocal PowerShell pinning in `scripts/build_juce_gui.bat`;
   `libs/JUCE` restored to recorded gitlink `762a87fc30`. Exe
@@ -2385,6 +2869,7 @@
 - Version **6.5.15**.
 
 ## Next
+
 1. `upstream/master` unrelated-history decision (owner).
 2. BobGUI: fix `project()` duplication upstream in bobgui, then retry
    the Meson lane (GTK4 wrap chain is the next hurdle).
@@ -2392,9 +2877,11 @@
    Qt MinGW and JUCE VS18 are the verified native demo paths.
 
 ---
+
 # Session Handoff - v6.5.14 (Qt Demo Aligned)
 
 ## What landed (2026-11-17, continuation)
+
 - **Qt demo builds + launches**: aligned `frontends/qt/src/main.cpp`
   with current core APIs; MinGW Qt 6.11 lane (`build-qt-mingw/`,
   w64devkit GCC) compiles clean and the exe stays alive offscreen.
@@ -2402,14 +2889,17 @@
 - Version **6.5.14**. Suites at last full run: ctest 21/21, wiring 17/17.
 
 ## Next
+
 1. `upstream/master` unrelated-history decision (owner).
 2. Other native demo lanes (BobUI/JUCE/BTK/BobGUI) still need their
    framework providers; Qt MinGW is the verified native path today.
 
 ---
+
 # Session Handoff - v6.5.13 (Scanner + Rename-Batch Fixes)
 
 ## What landed (2026-11-17, continuation)
+
 - **Scanner file roots** fixed in std/dirent/win32 (Hash/Metadata file
   inputs no longer return `[]`); **dirent directory-scan crash** fixed
   (vendored shim truncates the CRT find handle — Windows path now uses
@@ -2421,26 +2911,32 @@
   bit-rotted vs current core APIs → TODO `qt-demo-alignment`.
 
 ## Next
+
 1. Qt demo API alignment (or honest retirement).
 2. `upstream/master` unrelated-history decision (owner).
 
 ---
+
 # Session Handoff - v6.5.12 (Audit-Write Coverage)
 
 ## What landed (2026-11-17, continuation)
+
 - CLI integration tests now cover **applied** audit writes: organize
   move and delete-duplicates each append their ledger entry with a
   verified chain (16/16 ctest, 15/15 wiring, HTTP smoke all 200).
 - Version **6.5.12**.
 
 ## Next
+
 1. `upstream/master` unrelated-history decision (owner).
 2. Native GUI lanes remain blocked on Qt/BobUI provider surface (docs).
 
 ---
+
 # Session Handoff - v6.5.11 (CLI Integration Tests)
 
 ## What landed (2026-11-17, continuation)
+
 - **CLI-level integration tests**: `tests/test_cli_integration.cpp`
   drives the real `fo_cli.exe` (audit limit validation exits, fresh-DB
   audit JSON, vault byte-compare round-trip). ctest **14/14**, wiring
@@ -2450,14 +2946,17 @@
 - Version **6.5.11**.
 
 ## Next
+
 1. `upstream/master` unrelated-history decision (owner).
 2. Native GUI lanes remain blocked on Qt/BobUI provider surface (docs).
 3. Grow tests toward organize/delete audit-write integration at CLI level.
 
 ---
+
 # Session Handoff - v6.5.10 (Tracked Tests Restored + Browser Verification)
 
 ## What landed (2026-11-17, continuation)
+
 - **Tracked `tests/` tree restored**: 11 GTest cases (audit ledger incl.
   tamper detection, operation journal incl. rename undo, provider
   registry incl. FFmpeg/Chromaprint when compiled in). `ctest` in
@@ -2471,15 +2970,18 @@
   memory, workflows, repograph) healthy.
 
 ## Next
+
 1. `upstream/master` unrelated-history decision (owner).
 2. Native GUI lanes remain blocked on Qt/BobUI provider surface (docs).
 3. Grow `tests/` coverage toward CLI-level integration (audit --limit,
    vault round-trip) as the tree matures.
 
 ---
+
 # Session Handoff - v6.5.9 (Media Providers Live — Matrix Complete)
 
 ## What landed (2026-11-17, continuation)
+
 - **Video/audio providers live in both lanes**: prebuilt FFmpeg 9 shared
   release + Chromaprint 1.6 built against staged FFTW in `build-lean-deps`
   (vcpkg FFmpeg source build abandoned after fork-exhaustion and a
@@ -2491,14 +2993,17 @@
 - Version **6.5.9**. **Every provider row is populated in every lane.**
 
 ## Next
+
 1. Restore/recreate tracked C++ `tests/` tree.
 2. `upstream/master` unrelated-history decision (owner).
 3. Native GUI lanes remain blocked on Qt/BobUI provider surface (docs).
 
 ---
+
 # Session Handoff - v6.5.8 (Persistent Audit Query)
 
 ## What landed (2026-11-16, continuation)
+
 - **Audit is real end-to-end**: `make_audit_logger()` factory over the
   Engine's persistent DB, `fo_cli audit [--limit=N] [--format=json]` with
   full hash-chain verification, audit writes at applied organize-move /
@@ -2508,14 +3013,17 @@
 - Version **6.5.8** (both lane banners rebuilt and checked).
 
 ## Next
+
 1. Opt-in FFmpeg/Chromaprint `media-analysis` decision for vhash/audio.
 2. Restore/recreate tracked C++ `tests/` tree.
 3. `upstream/master` unrelated-history decision (owner).
 
 ---
+
 # Session Handoff - v6.5.7 (Manifest Parity + Coverage Completion)
 
 ## What landed (2026-11-16)
+
 - **Full manifest parity**: `scripts/build_headless.bat` completes and now
   supplements the vcpkg manifest with the verified lean provider prefix,
   sidecars its DLLs, and selects an installed PowerShell for vcpkg applocal.
@@ -2535,6 +3043,7 @@
   `dev_all.bat` now calls the maintained wiring test file explicitly.
 
 ## Blockers / next
+
 1. Implement persistent `audit` CLI query, then wire `/api/audit` for real.
 2. Decide on opt-in FFmpeg/Chromaprint `media-analysis` build for vhash/audio.
 3. Restore/recreate tracked C++ `tests/`; do not treat stale `fo_tests.exe`
@@ -2545,9 +3054,11 @@
    daemon has been sweeping and pushing local commits during this session.
 
 ---
+
 # Session Handoff - v6.5.5 (All Providers Live)
 
 ## What landed (2026-11-14, cron continuation)
+
 - **OCR live — provider matrix complete**: Tesseract 5.5.2 (vcpkg, 40 min)
   in `build-lean-deps`; real `recognize` implemented in the providers/
   Tesseract class (was placeholder), explicit registration, `::tesseract::`
@@ -2558,14 +3069,17 @@
 - Version **6.5.5**.
 
 ## Next
+
 1. Full manifest `build-msvc` rebuild only with ample disk + short vcpkg path.
 2. C++ `fo_tests` rebuild needs a restored `tests/` tree (absent here).
 3. Softmax DONE in v6.5.6 (confidences are probabilities now).
 
 ---
+
 # Session Handoff - v6.5.4 (Classify Provider Live)
 
 ## What landed (2026-11-14, cron continuation)
+
 - **Classify live**: prebuilt ONNX Runtime 1.20.1 + OpenCV 4.10.0 staged in
   `build-lean-deps` (vcpkg source chain abandoned at protobuf — ~10 obj/15min;
   abseil needed `VCPKG_MAX_CONCURRENCY=4`). Fixed the real registration bug:
@@ -2577,14 +3091,17 @@
 - Version **6.5.4**. Tray gained watcher-aware status (`7859d44bc`).
 
 ## Next
+
 1. OCR: Tesseract vcpkg chain (smaller than OpenCV was) or prebuilt.
 2. Full manifest `build-msvc` rebuild only with ample disk + short vcpkg path.
 3. Softmax in classifier postprocess (confidences are raw logits today).
 
 ---
+
 # Session Handoff - v6.5.3 (Queryable Watcher — Last 501 Closed)
 
 ## What landed (2026-11-14, cron continuation)
+
 - **Queryable watcher**: `watch` publishes a temp-dir heartbeat JSON every
   poll (events + last event); new `watch-status` CLI query + `/api/watch/status`
   bridge report fresh/stale/absent honestly (200, no 501). Live-verified:
@@ -2593,14 +3110,17 @@
   server picks it as newest. Tests 9/9, dashboard smoke all 200.
 
 ## Next
+
 1. Provider builds for OCR/Classifiers (Media cards badge their absence).
 2. Full manifest `build-msvc` rebuild only with ample disk + short vcpkg path.
 3. Tray custodian badge (IDEAS §6) — duplicate-space in the tray tooltip.
 
 ---
+
 # Session Handoff - v6.5.2 (Vault Proof + Lean MSVC Lane)
 
 ## What landed (2026-11-14, cron continuation)
+
 - **Vault proven end-to-end**: standalone OpenSSL 3.6.1 (`build-lean-deps/`,
   vcpkg classic mode, 1.5 h BelowNormal build) + lean MSVC lane (`build-lean/`,
   no manifest toolchain; all heavy deps are `find_package(QUIET)`-optional).
@@ -2614,14 +3134,17 @@
   (kept `openssl`) recovering ~7 GB. Never run two builds on one tree.
 
 ## Next
+
 1. `watch-status` queryable watcher (last honest-501 bridge).
 2. Provider builds for OCR/Classifiers (Media cards already badge absence).
 3. Full manifest `build-msvc` rebuild only with ample disk + short vcpkg path.
 
 ---
+
 # Session Handoff - v6.5.1 (Dashboard Wiring Fixes + Script Archive + Governance)
 
 ## What landed (2026-11-14, Muse Code / muse-wonder-1.0)
+
 - **Dashboard wiring fixes** (`bobui_web/`): History primary button no longer
   fires `/api/undo` on load; `api()` surfaces HTTP errors (501 vault/watch
   now render as errors, not OK); Clerk bridge runs real `clerk status`
@@ -2641,6 +3164,7 @@
   Version: `VERSION.md` + `version.hpp` → **6.5.1**.
 
 ## Verified this session
+
 - `node --test test/` in `bobui_web`: 6/6 pass (live server on :3199).
 - `build-msvc/cli/fo_cli.exe --help` exit 0 but banner **v6.3.0** (stale);
   `--modules`: Scanners gdrive/std/win32/dirent/s3/azure, Hashers
@@ -2649,6 +3173,7 @@
   `cli/fo_cli.cpp:2005/2027` has the dispatch — rebuild required).
 
 ## Open / next (in priority order)
+
 1. ~~`rebuild-cli`~~ DONE same session: MinGW lane rebuilt (`build-mingw/`,
    w64devkit gcc 15.2, BelowNormal) after restoring `libs/hash-library` +
    `libs/xxHash` pins; fresh CLI = v6.5.1, live smoke health/scan/clerk/
@@ -2660,9 +3185,11 @@
    commit explicit paths only.
 
 ---
+
 # Session Handoff - v6.5.0 (MinGW Lane + Exit-Crash Fix + Verified Bridges)
 
 ## What landed (2026-11-03, this turn)
+
 - Portable no-admin toolchain at `C:/tools` (cmake 4.4.5, ninja 1.13.2, winlibs gcc 16.2).
   `scripts/build_headless_mingw.bat` configures `build-mingw/`; full compile+link OK.
 - `build-mingw/cli/fo_cli.exe` runs; every CLI invocation previously crashed at exit
@@ -2677,6 +3204,7 @@
   flow-list/modules = 200; vault + watch/status = honest 501.
 
 ## Open (not started)
+
 - `vault-cli` (needs OpenSSL/MSVC host), `watch-status` query mode, `submodule-blake3`
   gitlink repair, `tests/` dir absent (FO_BUILD_TESTS defaults ON against nothing),
   model-dependent bridges unverified (ocr/similar/vhash/afingerprint/classify/oracle).
@@ -2684,38 +3212,45 @@
   reverted (test artifact, tracked).
 
 ## Next
+
 - Bump tested: VERSION.md + version.hpp = 6.5.0, CHANGELOG + TODO updated here.
 - `git add` explicit paths only, commit `feat:`/`fix:` prefix, push.
 
 ---# Session Handoff - v6.3.4 (Autonomous Coordination & Feedback)
 
 ## Executive Summary
+
 This session focused on maturing the **Autonomous Ecosystem** (Phase 10 of the Roadmap) by transitioning from a singleton-heavy architecture to an explicit **Dependency Injection (DI)** model for coordination services (`INexus`, `ISwarmEngine`, `IAutonomousSyncService`). This was critical to enable reliable integration testing where multiple `Engine` instances coexist without interfering with each other's state or database connections.
 
 ## Completed Milestones
+
 - **Architectural Refactoring (Ownership & DI)**: Services are now created as `shared_ptr` within the `Engine` and wired together using explicit setters (`set_swarm_engine`, `set_sync_service`).
 - **Registry Enhancements**: `Registry<T>` now supports `get_shared` and `clear_shared_instances` to manage singleton lifecycle during test teardown.
 - **Distributed Swarm Simulation**: The `SwarmHub` (process-local routing) allows independent nodes to broadcast file update notices, simulating a cluster environment.
 - **Autonomous Protocol Logic**:
-    - Mandatory checkpointing (automatic `upload_file`) before task execution in `AutonomousDevProtocolImpl`.
-    - Human-in-the-loop feedback mechanism (`provide_feedback`) for manual approval/rejection of autonomous tasks.
+  - Mandatory checkpointing (automatic `upload_file`) before task execution in `AutonomousDevProtocolImpl`.
+  - Human-in-the-loop feedback mechanism (`provide_feedback`) for manual approval/rejection of autonomous tasks.
 - **UI Integration**: Wired `activeSwarmPeers` and `lastCheckpointId` to `AutonomousMonitoringPanel.qml` through `FileModel`.
 - **Integration Test Stability**: All 22+ tests passing. Resolved DB lock contention and race conditions in file watchers by introducing stabilization delays and explicit DB pathing.
 
 ## Technical Notes
+
 - **DB Isolation**: Each test node now has its own `nodeN_sync.db` to prevent cross-contamination.
 - **Watcher Debounce**: CI environments required increasing watcher debounce to 500ms-1000ms to avoid overlapping event bursts during rapid file writes.
 - **Swarm Peer Discovery**: Currently simulated via `SwarmHub`. Real-world UDP/mDNS discovery is scaffolded in `swarm_engine.cpp` but not yet fully activated in the simulation layer.
 
 ## Outstanding Items (ROADMAP.md)
+
 - [ ] Transition `bob_shell` to use the new `AutonomousMonitoringPanel`.
 - [ ] Implement `io_uring` support for zero-copy file operations in `enhanced_fileops.cpp`.
 - [ ] Full BTK native surface refactoring for the Explorer UI.
 
 ## Environment & Build
+
 - **Branch**: `main`
 - **Version**: `6.3.4`
 - **Build Status**: Verified passing with `cmake -DFO_BUILD_GUI=OFF -DFO_BUILD_OMNI=OFF ..` and `./tests/fo_tests`.
 
 ## 2026-11-03 autonomous session (v6.4.0)
+
 - Unified dashboard + 13 API bridges + tray + script archive; server smoke-tested (health/unified/ocr-error/quit). Build impossible on this host (no MSVC/cmake/Qt). Pushed to origin/main. Next model: run scripts/dev_all.bat on a real dev host, then close TODO build-host.

@@ -13,6 +13,7 @@
 #include <fstream>
 #include <sqlite3.h>
 #include <algorithm>
+#include "fo/core/crt_compat.hpp"
 
 namespace fo::core {
 
@@ -94,7 +95,7 @@ public:
         if (db_) return;
 
         std::string db_path = storage_path_.empty() ? "sync.db" : storage_path_.string();
-        if (const char* env_db = std::getenv("BOBFILEZ_SYNC_DB")) {
+        if (const char* env_db = fo::core::env_lookup("BOBFILEZ_SYNC_DB")) {
             db_path = env_db;
         }
 
@@ -155,7 +156,7 @@ public:
         return true;
     }
 
-    bool download_file(const std::string& remote_path, const std::filesystem::path& local_dest) override {
+    bool download_file(const std::string& remote_path, const std::filesystem::path&) override {
         std::lock_guard<std::recursive_mutex> lock(mutex_);
         std::cerr << "[SyncService] download_file: " << remote_path << "\n";
         ensure_db_ready();
@@ -188,7 +189,7 @@ public:
         // to unconditionally report is_in_sync = true.
         if (!db_) {
             std::string db_path = storage_path_.empty() ? "sync.db" : storage_path_.string();
-            if (const char* env_db = std::getenv("BOBFILEZ_SYNC_DB")) db_path = env_db;
+            if (const char* env_db = fo::core::env_lookup("BOBFILEZ_SYNC_DB")) db_path = env_db;
             if (std::filesystem::exists(db_path)) ensure_db_ready();
         }
         SyncStatus status;
@@ -297,7 +298,7 @@ public:
 
             std::filesystem::remove(local_p);
             return true;
-        } catch (const std::exception& e) {
+        } catch (const std::exception&) {
             return false;
         }
     }

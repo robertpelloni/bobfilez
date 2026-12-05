@@ -174,7 +174,7 @@ TEST_F(CliFixture, OrganizeMoveWritesAuditEntry) {
 
     // Organize destinations are CWD-relative; contain them in the fixture.
     std::filesystem::current_path(dir);
-    auto org = run_cli("organize --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto org = run_cli("organize --apply --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(org.code, 0) << org.out;
 
     auto audit = run_cli("audit --format=json --db=" + db, dir);
@@ -192,7 +192,7 @@ TEST_F(CliFixture, OrganizeThenUndoRestoresFile) {
     auto db = (dir / "t.db").string();
 
     std::filesystem::current_path(dir);
-    auto org = run_cli("organize --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto org = run_cli("organize --apply --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(org.code, 0) << org.out;
     ASSERT_FALSE(std::filesystem::exists(inbox / "photo.txt")) << org.out;
 
@@ -213,7 +213,7 @@ TEST_F(CliFixture, OrganizeDestRootsRelativeDestinations) {
     { std::ofstream(inbox / "photo.txt") << "organize me"; }
     auto db = (dir / "t.db").string();
 
-    auto org = run_cli("organize --rule={extension}/{name} --dest=\"" + sorted.string() +
+    auto org = run_cli("organize --apply --rule={extension}/{name} --dest=\"" + sorted.string() +
                        "\" --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(org.code, 0) << org.out;
     EXPECT_TRUE(std::filesystem::exists(sorted / "txt" / "photo")) << org.out;
@@ -237,7 +237,7 @@ TEST_F(CliFixture, OrganizeReportsFailureWhenMovesFail) {
     auto db = (dir / "t.db").string();
 
     std::filesystem::current_path(dir);
-    auto r = run_cli("organize --rule=blocker/{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto r = run_cli("organize --apply --rule=blocker/{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
     EXPECT_NE(r.code, 0) << r.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt")) << r.out;
 }
@@ -251,7 +251,7 @@ TEST_F(CliFixture, OrganizeExtensionAliasExpands) {
     auto db = (dir / "t.db").string();
 
     std::filesystem::current_path(dir);
-    auto org = run_cli("organize --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto org = run_cli("organize --apply --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(org.code, 0) << org.out;
     EXPECT_TRUE(std::filesystem::exists(dir / "txt" / "photo")) << org.out;
     EXPECT_FALSE(std::filesystem::exists(dir / "{extension}")) << org.out;
@@ -275,10 +275,10 @@ TEST_F(CliFixture, DeleteDoesNotBlockUndoOfMove) {
     auto db = (dir / "t.db").string();
 
     std::filesystem::current_path(dir);
-    ASSERT_EQ(run_cli("organize --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
+    ASSERT_EQ(run_cli("organize --apply --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
     ASSERT_FALSE(std::filesystem::exists(inbox / "photo.txt"));
     ASSERT_EQ(run_cli("duplicates --db=" + db + " \"" + dups.string() + "\"", dir).code, 0);
-    ASSERT_EQ(run_cli("delete-duplicates --db=" + db + " \"" + dups.string() + "\"", dir).code, 0);
+    ASSERT_EQ(run_cli("delete-duplicates --apply --db=" + db + " \"" + dups.string() + "\"", dir).code, 0);
 
     auto undo = run_cli("undo --db=" + db, dir);
     EXPECT_NE(undo.code, 0) << undo.out;
@@ -305,9 +305,9 @@ TEST_F(CliFixture, UndoSkipsStaleRecords) {
     auto db = (dir / "t.db").string();
 
     std::filesystem::current_path(dir);
-    ASSERT_EQ(run_cli("organize --rule={extension}/{name} --db=" + db + " \"" + inbox_a.string() + "\"", dir).code, 0);
+    ASSERT_EQ(run_cli("organize --apply --rule={extension}/{name} --db=" + db + " \"" + inbox_a.string() + "\"", dir).code, 0);
     std::this_thread::sleep_for(std::chrono::milliseconds(1100));
-    ASSERT_EQ(run_cli("organize --rule={extension}/{name} --db=" + db + " \"" + inbox_b.string() + "\"", dir).code, 0);
+    ASSERT_EQ(run_cli("organize --apply --rule={extension}/{name} --db=" + db + " \"" + inbox_b.string() + "\"", dir).code, 0);
     ASSERT_TRUE(std::filesystem::exists(dir / "txt" / "first"));
     ASSERT_TRUE(std::filesystem::exists(dir / "txt" / "second"));
 
@@ -330,12 +330,12 @@ TEST_F(CliFixture, OrganizeLoadsPersonaExampleRules) {
 
     for (const char* file : {"rules.yaml", "rules_developer.yaml",
                              "rules_photographer.yaml", "rules_sysadmin.yaml"}) {
-        auto r = run_cli("organize --rules=\"" + (examples / file).string() +
+        auto r = run_cli("organize --apply --rules=\"" + (examples / file).string() +
                          "\" --dry-run --db=" + db + " \"" + inbox.string() + "\"", dir);
         ASSERT_EQ(r.code, 0) << file << ": " << r.out;
     }
 
-    auto photo = run_cli("organize --rules=\"" + (examples / "rules_photographer.yaml").string() +
+    auto photo = run_cli("organize --apply --rules=\"" + (examples / "rules_photographer.yaml").string() +
                          "\" --dry-run --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(photo.code, 0) << photo.out;
     EXPECT_NE(photo.out.find("Final_Exports"), std::string::npos) << photo.out;
@@ -389,6 +389,7 @@ static const std::string kMissingRootCmds[] = {
     "classify", "ocr", "similar", "vhash", "afingerprint",
     "delete-duplicates", "rename --pattern={name}_x",
     "rename-batch --find=a --replace=b", "scrub",
+    "replace --find=a --replace=b",
     "search needle", "convert --to=mp4",
 };
 
@@ -520,7 +521,7 @@ TEST_F(CliFixture, OrganizeCaseCollisionAndReservedNameFailSafely) {
     { std::ofstream(inbox / "y" / "report.txt") << "two"; }
     auto db = (dir / "t.db").string();
     std::filesystem::current_path(dir);
-    auto org = run_cli("organize --rule={filename} --format=json --db=" + db +
+    auto org = run_cli("organize --apply --rule={filename} --format=json --db=" + db +
                            " \"" + inbox.string() + "\"", dir);
     EXPECT_NE(org.out.find("\"failed\": 1"), std::string::npos) << org.out;
     EXPECT_TRUE(std::filesystem::exists(dir / "Report.txt") ||
@@ -530,7 +531,7 @@ TEST_F(CliFixture, OrganizeCaseCollisionAndReservedNameFailSafely) {
     EXPECT_EQ(remaining, 1) << org.out; // loser stays home, intact
 
     { std::ofstream(dir / "ok.txt") << "ok"; }
-    auto ren = run_cli("rename --pattern=CON --format=json --db=" + db +
+    auto ren = run_cli("rename --apply --pattern=CON --format=json --db=" + db +
                            " \"" + (dir / "ok.txt").string() + "\"", dir);
     EXPECT_NE(ren.out.find("\"failed\": 1"), std::string::npos) << ren.out;
     EXPECT_TRUE(std::filesystem::exists(dir / "ok.txt")) << ren.out;
@@ -663,20 +664,20 @@ TEST_F(CliFixture, MalformedTemplatesAndRegexAreUsageErrors) {
     auto db = (dir / "t.db").string();
     auto in = "\"" + inbox.string() + "\"";
 
-    auto unclosed = run_cli("rename --pattern=\"{name\" --db=" + db + " " + in, dir);
+    auto unclosed = run_cli("rename --apply --pattern=\"{name\" --db=" + db + " " + in, dir);
     EXPECT_NE(unclosed.code, 0) << unclosed.out;
     EXPECT_NE(unclosed.out.find("Invalid rename pattern"), std::string::npos) << unclosed.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt"));
 
-    auto unknown = run_cli("rename --pattern=\"{bogus}\" --db=" + db + " " + in, dir);
+    auto unknown = run_cli("rename --apply --pattern=\"{bogus}\" --db=" + db + " " + in, dir);
     EXPECT_NE(unknown.code, 0) << unknown.out;
     EXPECT_NE(unknown.out.find("Unknown placeholder"), std::string::npos) << unknown.out;
 
-    auto org = run_cli("organize --dry-run --rule=\"{bogus}/{filename}\" --db=" + db + " " + in, dir);
+    auto org = run_cli("organize --apply --dry-run --rule=\"{bogus}/{filename}\" --db=" + db + " " + in, dir);
     EXPECT_NE(org.code, 0) << org.out;
     EXPECT_NE(org.out.find("Unknown placeholder"), std::string::npos) << org.out;
 
-    auto rx = run_cli("rename-batch --find=\"([\" --replace=x --regex --db=" + db + " " + in, dir);
+    auto rx = run_cli("rename-batch --apply --find=\"([\" --replace=x --regex --db=" + db + " " + in, dir);
     EXPECT_NE(rx.code, 0) << rx.out;
     EXPECT_NE(rx.out.find("Invalid regex"), std::string::npos) << rx.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt"));
@@ -731,7 +732,7 @@ TEST_F(CliFixture, OrganizeRollsBackWhenJournalWriteFails) {
     sqlite3_close(h);
 
     std::filesystem::current_path(dir);
-    auto org = run_cli("organize --rule={ext}/{filename} --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto org = run_cli("organize --apply --rule={ext}/{filename} --db=" + db + " \"" + inbox.string() + "\"", dir);
     std::filesystem::current_path(original_cwd);
     EXPECT_NE(org.code, 0) << org.out;
     EXPECT_NE(org.out.find("intent"), std::string::npos) << org.out;
@@ -757,7 +758,7 @@ TEST_F(CliFixture, OrganizeCrashRecoveryAtEachCheckpoint) {
         auto db = (cdir / "t.db").string();
         std::filesystem::current_path(cdir); // organize dests are cwd-relative
         auto crash = run_cli_fault(
-            "organize --rule={ext}/{filename} --format=json --db=" + db +
+            "organize --apply --rule={ext}/{filename} --format=json --db=" + db +
                 " \"" + inbox.string() + "\"",
             cdir, point);
         EXPECT_NE(crash.code, 0) << point << ": fault point did not fire: " << crash.out;
@@ -797,7 +798,7 @@ TEST_F(CliFixture, UndoCrashRecoveryAtRenameCheckpoint) {
     { std::ofstream(inbox / "a.txt") << "undo-crash"; }
     auto db = (dir / "t.db").string();
     std::filesystem::current_path(dir);
-    ASSERT_EQ(run_cli("organize --rule={ext}/{filename} --format=json --db=" + db +
+    ASSERT_EQ(run_cli("organize --apply --rule={ext}/{filename} --format=json --db=" + db +
                           " \"" + inbox.string() + "\"",
                       dir).code, 0);
     ASSERT_TRUE(std::filesystem::exists(dir / "txt" / "a.txt"));
@@ -825,7 +826,7 @@ TEST_F(CliFixture, UndoToleratesTwoSecondMtimeRounding) {
     { std::ofstream(inbox / "a.txt") << "mtime-data"; }
     auto db = (dir / "t.db").string();
     std::filesystem::current_path(dir);
-    ASSERT_EQ(run_cli("organize --rule={ext}/{filename} --format=json --db=" + db +
+    ASSERT_EQ(run_cli("organize --apply --rule={ext}/{filename} --format=json --db=" + db +
                           " \"" + inbox.string() + "\"",
                       dir).code, 0);
     auto dst = dir / "txt" / "a.txt";
@@ -906,11 +907,11 @@ TEST_F(CliFixture, RenameBatchSurvivesOverLongPaths) {
     }
     { std::ofstream(std::filesystem::path("\\\\?\\" + (cur / "deep.txt").string())) << "deep"; }
     auto db = (dir / "t.db").string();
-    auto r = run_cli("rename-batch --find=old --replace=new --db=" + db +
+    auto r = run_cli("rename-batch --apply --find=old --replace=new --db=" + db +
                          " \"" + dir.string() + "\"", dir);
     EXPECT_EQ(r.code, 0) << r.out;
     EXPECT_TRUE(std::filesystem::exists(dir / "new-report.txt")) << r.out;
-    auto r2 = run_cli("rename-batch --find=a --replace=aa --db=" + db +
+    auto r2 = run_cli("rename-batch --apply --find=a --replace=aa --db=" + db +
                           " \"" + dir.string() + "\"", dir);
     EXPECT_EQ(r2.code, 0) << r2.out;
     // Exactly one expansion of the original name, never a
@@ -1102,7 +1103,7 @@ TEST_F(CliFixture, OrganizeDoesNotEscapeThroughJunction) {
     }
     auto db = (dir / "t.db").string();
     std::filesystem::current_path(dir);
-    auto org = run_cli("organize --rule={ext}/{filename} --format=json --db=" + db +
+    auto org = run_cli("organize --apply --rule={ext}/{filename} --format=json --db=" + db +
                            " \"" + inbox.string() + "\"", dir);
     EXPECT_EQ(org.code, 0) << org.out;
     EXPECT_TRUE(std::filesystem::exists(outside / "keep.txt")) << org.out;
@@ -1129,7 +1130,7 @@ TEST_F(CliFixture, DeleteDuplicatesKeepsRealFileOverSymlink) {
     ASSERT_EQ(run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
     // --keep=newest would pick the (newer) link without the
     // alias rule; the real file must survive either way.
-    auto del = run_cli("delete-duplicates --keep=newest --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto del = run_cli("delete-duplicates --apply --keep=newest --db=" + db + " \"" + inbox.string() + "\"", dir);
     EXPECT_EQ(del.code, 0) << del.out;
     ASSERT_TRUE(std::filesystem::exists(inbox / "real.bin")) << del.out;
     std::ifstream in(inbox / "real.bin");
@@ -1156,7 +1157,7 @@ TEST_F(CliFixture, OrganizeCrossVolumeMovesAndUndoRestores) {
     } cleanup{dest_root};
     auto db = (dir / "t.db").string();
     std::string rule = dest_root.generic_string() + "/{filename}";
-    auto org = run_cli("organize --rule=" + rule + " --format=json --db=" + db +
+    auto org = run_cli("organize --apply --rule=" + rule + " --format=json --db=" + db +
                            " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(org.code, 0) << org.out;
     ASSERT_TRUE(std::filesystem::exists(dest_root / "a.txt")) << org.out;
@@ -1182,7 +1183,7 @@ TEST_F(CliFixture, RecoverySurvivesCrashDuringRecoveryAndIsIdempotent) {
     { std::ofstream(inbox / "a.txt") << "recover-me"; }
     auto db = (dir / "t.db").string();
     std::filesystem::current_path(dir);
-    auto crash = run_cli_fault("organize --rule={ext}/{filename} --format=json --db=" + db +
+    auto crash = run_cli_fault("organize --apply --rule={ext}/{filename} --format=json --db=" + db +
                                    " \"" + inbox.string() + "\"",
                                dir, "organize.after-rename");
     ASSERT_NE(crash.code, 0) << crash.out;
@@ -1218,9 +1219,9 @@ TEST_F(CliFixture, ConcurrentOrganizesLoseNothing) {
     }
     auto db = (dir / "t.db").string();
     std::filesystem::current_path(dir);
-    std::thread t1([&] { run_cli("organize --rule={ext}/{filename} --format=json --db=" + db +
+    std::thread t1([&] { run_cli("organize --apply --rule={ext}/{filename} --format=json --db=" + db +
                                      " \"" + inbox.string() + "\"", dir); });
-    std::thread t2([&] { run_cli("organize --rule={ext}/{filename} --format=json --db=" + db +
+    std::thread t2([&] { run_cli("organize --apply --rule={ext}/{filename} --format=json --db=" + db +
                                      " \"" + inbox.string() + "\"", dir); });
     t1.join();
     t2.join();
@@ -1255,7 +1256,7 @@ TEST_F(CliFixture, DeleteDuplicatesCrashWindowsLoseNothing) {
     auto db = (dir / "t.db").string();
     ASSERT_EQ(run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
 
-    auto crash = run_cli_fault("delete-duplicates --format=json --db=" + db +
+    auto crash = run_cli_fault("delete-duplicates --apply --format=json --db=" + db +
                                    " \"" + inbox.string() + "\"",
                                dir, "delete.after-intent");
     EXPECT_NE(crash.code, 0) << "fault point did not fire: " << crash.out;
@@ -1265,7 +1266,7 @@ TEST_F(CliFixture, DeleteDuplicatesCrashWindowsLoseNothing) {
     auto hist = run_cli("history --format=json --db=" + db, dir);
     EXPECT_EQ(hist.out.find("pending"), std::string::npos) << hist.out;
 
-    auto crash2 = run_cli_fault("delete-duplicates --format=json --db=" + db +
+    auto crash2 = run_cli_fault("delete-duplicates --apply --format=json --db=" + db +
                                     " \"" + inbox.string() + "\"",
                                 dir, "delete.after-remove");
     EXPECT_NE(crash2.code, 0) << "fault point did not fire: " << crash2.out;
@@ -1276,7 +1277,7 @@ TEST_F(CliFixture, DeleteDuplicatesCrashWindowsLoseNothing) {
     auto hist2 = run_cli("history --format=json --db=" + db, dir);
     EXPECT_EQ(hist2.out.find("pending"), std::string::npos) << hist2.out;
 
-    auto fin = run_cli("delete-duplicates --format=json --db=" + db +
+    auto fin = run_cli("delete-duplicates --apply --format=json --db=" + db +
                            " \"" + inbox.string() + "\"", dir);
     EXPECT_EQ(fin.code, 0) << fin.out;
     int left = (std::filesystem::exists(inbox / "a.txt") ? 1 : 0) +
@@ -1297,13 +1298,13 @@ TEST_F(CliFixture, OrganizeRefusesTrailingDotSpaceSegments) {
     { std::ofstream(inbox / "a.txt") << "seg"; }
     auto db = (dir / "t.db").string();
     std::filesystem::current_path(dir);
-    auto org = run_cli("organize --rule=sub./{filename} --format=json --db=" + db +
+    auto org = run_cli("organize --apply --rule=sub./{filename} --format=json --db=" + db +
                            " \"" + inbox.string() + "\"", dir);
     EXPECT_NE(org.out.find("\"failed\": 1"), std::string::npos) << org.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt")) << org.out;
     EXPECT_FALSE(std::filesystem::exists(dir / "sub" / "a.txt")) << org.out;
     // A reserved DIRECTORY segment is refused the same way.
-    auto org2 = run_cli("organize --rule=CON/{filename} --format=json --db=" + db +
+    auto org2 = run_cli("organize --apply --rule=CON/{filename} --format=json --db=" + db +
                             " \"" + inbox.string() + "\"", dir);
     EXPECT_NE(org2.out.find("\"failed\": 1"), std::string::npos) << org2.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt")) << org2.out;
@@ -1323,7 +1324,7 @@ TEST_F(CliFixture, OrganizeRefusesIllegalAndAdsSegments) {
     { std::ofstream(inbox / "a.txt") << "ads"; }
     auto db = (dir / "t.db").string();
     std::filesystem::current_path(dir);
-    auto org = run_cli("organize --rule=bad:name/{filename} --format=json --db=" + db +
+    auto org = run_cli("organize --apply --rule=bad:name/{filename} --format=json --db=" + db +
                            " \"" + inbox.string() + "\"", dir);
     EXPECT_NE(org.out.find("\"failed\": 1"), std::string::npos) << org.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt")) << org.out;
@@ -1344,7 +1345,7 @@ TEST_F(CliFixture, OrganizeToDeepDestinationFailsSafely) {
     std::string rule;
     for (int i = 0; i < 6; ++i) rule += seg + "/";
     rule += "{filename}";
-    auto org = run_cli("organize --rule=" + rule + " --format=json --db=" + db +
+    auto org = run_cli("organize --apply --rule=" + rule + " --format=json --db=" + db +
                            " \"" + inbox.string() + "\"", dir);
     EXPECT_NE(org.code, 0) << org.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt")) << org.out;
@@ -1364,7 +1365,7 @@ TEST_F(CliFixture, ExternalDriftDuringRecoveryIsNotSilentlyCompleted) {
     { std::ofstream(inbox / "a.txt") << "original-bytes"; }
     auto db = (dir / "t.db").string();
     std::filesystem::current_path(dir);
-    auto crash = run_cli_fault("organize --rule={ext}/{filename} --format=json --db=" + db +
+    auto crash = run_cli_fault("organize --apply --rule={ext}/{filename} --format=json --db=" + db +
                                    " \"" + inbox.string() + "\"",
                                dir, "organize.after-rename");
     ASSERT_NE(crash.code, 0) << crash.out;
@@ -1395,7 +1396,7 @@ TEST_F(CliFixture, OrganizeUndoReplayIsIdempotent) {
     auto db = (dir / "t.db").string();
     std::filesystem::current_path(dir);
     for (int cycle = 0; cycle < 2; ++cycle) {
-        auto org = run_cli("organize --rule={ext}/{filename} --format=json --db=" + db +
+        auto org = run_cli("organize --apply --rule={ext}/{filename} --format=json --db=" + db +
                                " \"" + inbox.string() + "\"", dir);
         ASSERT_EQ(org.code, 0) << org.out;
         EXPECT_NE(org.out.find("\"moved\": 2"), std::string::npos) << org.out;
@@ -1429,7 +1430,7 @@ TEST_F(CliFixture, IndexFollowsMovesAndUndo) {
     }
     ASSERT_EQ(hashed.code, 0) << hashed.out;
     std::filesystem::current_path(dir);
-    ASSERT_EQ(run_cli("organize --rule={ext}/{filename} --format=json --db=" + db +
+    ASSERT_EQ(run_cli("organize --apply --rule={ext}/{filename} --format=json --db=" + db +
                           " \"" + inbox.string() + "\"", dir).code, 0);
     auto sim = run_cli("similar --db=" + db + " \"" + (dir / "bmp" / "imgA.bmp").string() + "\"", dir);
     if (sim.out.find("Perceptual hasher") != std::string::npos &&
@@ -1464,7 +1465,7 @@ TEST_F(CliFixture, SimilarDoesNotReportDeletedFiles) {
     }
     ASSERT_EQ(hashed.code, 0) << hashed.out;
     ASSERT_EQ(run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
-    auto del = run_cli("delete-duplicates --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto del = run_cli("delete-duplicates --apply --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(del.code, 0) << del.out;
     int remaining = (std::filesystem::exists(inbox / "imgA.bmp") ? 1 : 0) +
                     (std::filesystem::exists(inbox / "imgB.bmp") ? 1 : 0);
@@ -1494,7 +1495,7 @@ TEST_F(CliFixture, RecoveredMovesAppearInAuditLedger) {
     { std::ofstream(inbox / "a.txt") << "audit-me"; }
     auto db = (dir / "t.db").string();
     std::filesystem::current_path(dir);
-    auto crash = run_cli_fault("organize --rule={ext}/{filename} --format=json --db=" + db +
+    auto crash = run_cli_fault("organize --apply --rule={ext}/{filename} --format=json --db=" + db +
                                    " \"" + inbox.string() + "\"",
                                dir, "organize.after-rename");
     ASSERT_NE(crash.code, 0) << crash.out;
@@ -1523,7 +1524,7 @@ TEST_F(CliFixture, LockedFileAndReadOnlyDestFailCleanly) {
     HANDLE hold = CreateFileW((inbox / "locked.txt").c_str(), GENERIC_READ, 0,
                               nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
     ASSERT_NE(hold, INVALID_HANDLE_VALUE);
-    auto org = run_cli("organize --rule={ext}/{filename} --format=json --db=" + db +
+    auto org = run_cli("organize --apply --rule={ext}/{filename} --format=json --db=" + db +
                            " \"" + inbox.string() + "\"", dir);
     CloseHandle(hold);
     EXPECT_NE(org.out.find("locked.txt"), std::string::npos) << org.out;
@@ -1556,7 +1557,7 @@ TEST_F(CliFixture, LockedFileAndReadOnlyDestFailCleanly) {
     ASSERT_FALSE(who.empty());
     std::string deny = "icacls \"" + sealed.string() + "\" /deny " + who + ":(W) >nul 2>&1";
     ASSERT_EQ(std::system(deny.c_str()), 0);
-    auto org2 = run_cli("organize --rule=sealed/{filename} --format=json --db=" + db +
+    auto org2 = run_cli("organize --apply --rule=sealed/{filename} --format=json --db=" + db +
                             " \"" + inbox2.string() + "\"", dir);
     std::string allow = "icacls \"" + sealed.string() + "\" /remove:d " + who + " >nul 2>&1";
     std::system(allow.c_str());
@@ -1581,7 +1582,7 @@ TEST_F(CliFixture, ReadOnlySourceHandling) {
     auto db = (dir / "t.db").string();
     std::filesystem::current_path(dir);
     SetFileAttributesW((inbox / "ro.txt").c_str(), FILE_ATTRIBUTE_READONLY);
-    auto org = run_cli("organize --rule={ext}/{filename} --format=json --db=" + db +
+    auto org = run_cli("organize --apply --rule={ext}/{filename} --format=json --db=" + db +
                            " \"" + inbox.string() + "\"", dir);
     EXPECT_EQ(org.code, 0) << org.out;
     EXPECT_TRUE(std::filesystem::exists(dir / "txt" / "ro.txt")) << org.out;
@@ -1592,7 +1593,7 @@ TEST_F(CliFixture, ReadOnlySourceHandling) {
     std::filesystem::copy_file(inbox / "ro.txt", inbox / "twin.txt");
     SetFileAttributesW((inbox / "twin.txt").c_str(), FILE_ATTRIBUTE_READONLY);
     ASSERT_EQ(run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
-    auto del = run_cli("delete-duplicates --format=json --db=" + db +
+    auto del = run_cli("delete-duplicates --apply --format=json --db=" + db +
                            " \"" + inbox.string() + "\"", dir);
     SetFileAttributesW((inbox / "ro.txt").c_str(), FILE_ATTRIBUTE_NORMAL);
     SetFileAttributesW((inbox / "twin.txt").c_str(), FILE_ATTRIBUTE_NORMAL);
@@ -2028,7 +2029,7 @@ TEST_F(CliFixture, OrganizeUndoPreservesTreeExactly) {
     ASSERT_EQ(before.files.size(), 5u);
 
     std::filesystem::current_path(dir);
-    auto org = run_cli("organize --rule={ext}/{filename} --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto org = run_cli("organize --apply --rule={ext}/{filename} --db=" + db + " \"" + inbox.string() + "\"", dir);
     std::filesystem::current_path(original_cwd);
     ASSERT_EQ(org.code, 0) << org.out;
     ASSERT_FALSE(std::filesystem::exists(inbox / "a.txt")) << org.out;
@@ -2073,15 +2074,15 @@ TEST_F(CliFixture, UndoAfterDeleteDuplicatesRefusesThenDismisses) {
     { std::ofstream(inbox / "c.txt") << "unique"; }
     auto db = (dir / "t.db").string();
 
-    auto ren = run_cli("rename --pattern=\"{name}_v2.{ext}\" --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto ren = run_cli("rename --apply --pattern=\"{name}_v2.{ext}\" --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(ren.code, 0) << ren.out;
     ASSERT_TRUE(std::filesystem::exists(inbox / "a_v2.txt"));
 
     // delete-duplicates acts on groups persisted by `duplicates`.
     ASSERT_EQ(run_cli("duplicates --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
-    auto del = run_cli("delete-duplicates --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto del = run_cli("delete-duplicates --apply --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(del.code, 0) << del.out;
-    ASSERT_NE(del.out.find("Deleted 1"), std::string::npos) << del.out;
+    ASSERT_NE(del.out.find("Quarantined 1"), std::string::npos) << del.out;
 
     auto undo = run_cli("undo --db=" + db, dir);
     EXPECT_NE(undo.code, 0) << undo.out;
@@ -2110,7 +2111,7 @@ TEST_F(CliFixture, UndoReportsSkippedRecordsWithReasons) {
     { std::ofstream(inbox / "b.txt") << "b"; }
     auto db = (dir / "t.db").string();
 
-    auto ren = run_cli("rename --pattern=\"{name}_v2.{ext}\" --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto ren = run_cli("rename --apply --pattern=\"{name}_v2.{ext}\" --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(ren.code, 0) << ren.out;
     std::filesystem::remove(inbox / "b_v2.txt");
 
@@ -2131,7 +2132,7 @@ TEST_F(CliFixture, UndoRestoresWholeRenameBatch) {
     { std::ofstream(inbox / "b.txt") << "b"; }
     auto db = (dir / "t.db").string();
 
-    auto ren = run_cli("rename --pattern=\"{name}_v2.{ext}\" --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto ren = run_cli("rename --apply --pattern=\"{name}_v2.{ext}\" --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(ren.code, 0) << ren.out;
     ASSERT_TRUE(std::filesystem::exists(inbox / "a_v2.txt"));
 
@@ -2413,7 +2414,7 @@ TEST_F(CliFixture, UndoWorksFromDifferentCwd) {
     auto db = (dir / "t.db").string();
 
     std::filesystem::current_path(dir);
-    ASSERT_EQ(run_cli("organize --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
+    ASSERT_EQ(run_cli("organize --apply --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
     ASSERT_FALSE(std::filesystem::exists(inbox / "photo.txt"));
 
     // run_cli inherits this process's CWD, so really move elsewhere.
@@ -2432,7 +2433,7 @@ TEST_F(CliFixture, OrganizeSkipsOwnDatabaseFiles) {
     auto db = (inbox / "t.db").string();
 
     std::filesystem::current_path(dir);
-    auto r = run_cli("organize --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto r = run_cli("organize --apply --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(r.code, 0) << r.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "t.db")) << r.out;
     EXPECT_FALSE(std::filesystem::exists(inbox / "a.txt")) << r.out;
@@ -2446,10 +2447,13 @@ TEST_F(CliFixture, DeleteDuplicatesWritesAuditEntry) {
     auto db = (dir / "t.db").string();
 
     ASSERT_EQ(run_cli("duplicates --db=" + db + " \"" + dups.string() + "\"", dir).code, 0);
-    auto del = run_cli("delete-duplicates --db=" + db + " \"" + dups.string() + "\"", dir);
+    auto del = run_cli("delete-duplicates --apply --db=" + db + " \"" + dups.string() + "\"", dir);
     ASSERT_EQ(del.code, 0) << del.out;
-    // Exactly one of the duplicates survives an applied delete.
+    // Exactly one of the duplicates survives an applied quarantine
+    // (the other lives on in dups/to-delete, never hard-deleted).
     EXPECT_NE(std::filesystem::exists(dups / "a.txt"), std::filesystem::exists(dups / "b.txt"));
+    EXPECT_TRUE(std::filesystem::exists(dups / "to-delete" / "a.txt") ||
+                std::filesystem::exists(dups / "to-delete" / "b.txt")) << del.out;
 
     auto audit = run_cli("audit --format=json --db=" + db, dir);
     ASSERT_EQ(audit.code, 0) << audit.out;
@@ -2463,7 +2467,7 @@ TEST_F(CliFixture, RenameWritesAuditEntry) {
     { std::ofstream(inbox / "old.txt") << "rename me"; }
     auto db = (dir / "t.db").string();
 
-    auto ren = run_cli("rename --pattern=renamed-{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto ren = run_cli("rename --apply --pattern=renamed-{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(ren.code, 0) << ren.out;
     // RuleEngine {name} is the stem, so the extension is dropped by design.
     EXPECT_TRUE(std::filesystem::exists(inbox / "renamed-old"));
@@ -2518,7 +2522,7 @@ TEST_F(CliFixture, RenameBatchDryRunFindsMatches) {
     { std::ofstream(inbox / "IMG_002.txt") << "y"; }
     auto db = (dir / "t.db").string();
 
-    auto r = run_cli("rename-batch --find=IMG_ --replace=Photo_ --dry-run --db=" + db +
+    auto r = run_cli("rename-batch --apply --find=IMG_ --replace=Photo_ --dry-run --db=" + db +
                      " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(r.code, 0) << r.out;
     EXPECT_NE(r.out.find("IMG_001"), std::string::npos) << r.out;
@@ -2537,7 +2541,7 @@ TEST_F(CliFixture, RenameReportsFailureWhenDestDirMissing) {
     auto db = (dir / "t.db").string();
 
     std::filesystem::current_path(dir);
-    auto r = run_cli("rename --pattern=no-such-dir/{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto r = run_cli("rename --apply --pattern=no-such-dir/{name} --db=" + db + " \"" + inbox.string() + "\"", dir);
     EXPECT_NE(r.code, 0) << r.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "old.txt")) << r.out;
 }
@@ -2584,7 +2588,7 @@ TEST_F(CliFixture, RenameBatchReportsFailureOnCollision) {
     { std::ofstream(inbox / "Photo_1.txt") << "y"; }
     auto db = (dir / "t.db").string();
 
-    auto r = run_cli("rename-batch --find=IMG_ --replace=Photo_ --db=" + db +
+    auto r = run_cli("rename-batch --apply --find=IMG_ --replace=Photo_ --db=" + db +
                      " \"" + inbox.string() + "\"", dir);
     EXPECT_NE(r.code, 0) << r.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "IMG_1.txt")) << r.out;
@@ -2604,7 +2608,7 @@ TEST_F(CliFixture, RenameBatchJournalsAndUndoes) {
     { std::ofstream(inbox / "img_002.txt") << "b"; }
     auto db = (dir / "t.db").string();
 
-    auto r = run_cli("rename-batch --find=img_ --replace=photo_ --db=" + db +
+    auto r = run_cli("rename-batch --apply --find=img_ --replace=photo_ --db=" + db +
                      " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(r.code, 0) << r.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "photo_001.txt")) << r.out;
@@ -2663,11 +2667,132 @@ TEST_F(CliFixture, DeleteDuplicatesRechecksContentBeforeDeleting) {
     // b.txt stops being a duplicate (same length, different bytes).
     { std::ofstream(inbox / "b.txt") << "diff-content"; }
 
-    auto del = run_cli("delete-duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
+    auto del = run_cli("delete-duplicates --apply --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
     ASSERT_EQ(del.code, 0) << del.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt")) << del.out;
     EXPECT_TRUE(std::filesystem::exists(inbox / "b.txt")) << del.out;
     EXPECT_NE(del.out.find("\"skipped\": 1"), std::string::npos) << del.out;
+}
+
+TEST_F(CliFixture, DeleteDuplicatesNeverHardDeletes) {
+    // Consensus safety pass (2026-12-01): delete-duplicates must
+    // never hard-delete. Preview is the default; --apply moves
+    // duplicates into a to-delete/ quarantine folder whose bytes
+    // survive untouched. The engine has no code path that unlinks
+    // duplicate content — proof by construction and by inspection
+    // of the post-state here.
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "same-bytes"; }
+    { std::ofstream(inbox / "b.txt") << "same-bytes"; }
+    auto db = (dir / "t.db").string();
+
+    ASSERT_EQ(run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
+
+    // Default is preview: nothing moves without --apply.
+    auto prev = run_cli("delete-duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(prev.code, 0) << prev.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt")) << prev.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "b.txt")) << prev.out;
+    EXPECT_FALSE(std::filesystem::exists(inbox / "to-delete")) << prev.out;
+    EXPECT_NE(prev.out.find("\"dry_run\": true"), std::string::npos) << prev.out;
+
+    // --apply quarantines: one copy stays, the other's bytes live
+    // on in to-delete/ — never unlinked.
+    auto app = run_cli("delete-duplicates --apply --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(app.code, 0) << app.out;
+    int at_original = (std::filesystem::exists(inbox / "a.txt") ? 1 : 0) +
+                      (std::filesystem::exists(inbox / "b.txt") ? 1 : 0);
+    EXPECT_EQ(at_original, 1) << app.out;
+    auto qdir = inbox / "to-delete";
+    ASSERT_TRUE(std::filesystem::exists(qdir)) << app.out;
+    int quarantined = 0;
+    for (const auto& e : std::filesystem::directory_iterator(qdir)) {
+        std::ifstream in(e.path());
+        std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        EXPECT_EQ(content, "same-bytes") << e.path().string();
+        ++quarantined;
+    }
+    EXPECT_EQ(quarantined, 1) << app.out;
+}
+
+TEST_F(CliFixture, QuarantineFolderIsInvisibleToScans) {
+    // Trash must not re-enter the index: a to-delete/ folder is
+    // skipped by every scanner, so quarantined files can never
+    // re-form duplicate groups against their kept sibling.
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox / "to-delete");
+    { std::ofstream(inbox / "keep.txt") << "shared"; }
+    { std::ofstream(inbox / "to-delete" / "trash.txt") << "shared"; }
+    auto db = (dir / "t.db").string();
+
+    auto dup = run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(dup.code, 0) << dup.out;
+    // Only keep.txt is visible — no group can form.
+    EXPECT_EQ(dup.out.find("trash.txt"), std::string::npos) << dup.out;
+
+    auto scan = run_cli("scan --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(scan.code, 0) << scan.out;
+    EXPECT_EQ(scan.out.find("trash.txt"), std::string::npos) << scan.out;
+}
+
+TEST_F(CliFixture, MutatingCommandsPreviewByDefault) {
+    // Safety standard (release-exercise catch): every command
+    // that moves/renames/quarantines files is a preview unless
+    // --apply is passed. organize used to act by default — a
+    // release exercise ran it expecting a preview and files
+    // moved into the CWD. Pin the contract for all four.
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "twins"; }
+    { std::ofstream(inbox / "b.txt") << "twins"; }
+    auto db = (dir / "t.db").string();
+    std::filesystem::current_path(dir);
+
+    // organize: preview by default.
+    auto org = run_cli("organize --rule={ext}/{name} --format=json --db=" + db +
+                           " \"" + inbox.string() + "\"",
+                       dir);
+    ASSERT_EQ(org.code, 0) << org.out;
+    EXPECT_NE(org.out.find("\"dry_run\": true"), std::string::npos) << org.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt")) << org.out;
+    EXPECT_FALSE(std::filesystem::exists(dir / "txt" / "a")) << org.out;
+
+    // rename: preview by default.
+    auto ren = run_cli("rename --pattern=\"{name}_v2.{ext}\" --format=json --db=" + db +
+                           " \"" + inbox.string() + "\"",
+                       dir);
+    ASSERT_EQ(ren.code, 0) << ren.out;
+    EXPECT_NE(ren.out.find("\"dry_run\": true"), std::string::npos) << ren.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt")) << ren.out;
+    EXPECT_FALSE(std::filesystem::exists(inbox / "a_v2.txt")) << ren.out;
+
+    // rename-batch: preview by default (find/replace matches
+    // filenames, so "a" in a.txt/b.txt is the target).
+    auto rb = run_cli("rename-batch --find=a --replace=alpha --format=json --db=" + db +
+                          " \"" + inbox.string() + "\"",
+                      dir);
+    ASSERT_EQ(rb.code, 0) << rb.out;
+    EXPECT_NE(rb.out.find("\"dry_run\": true"), std::string::npos) << rb.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt")) << rb.out;
+    EXPECT_FALSE(std::filesystem::exists(inbox / "alpha.txt")) << rb.out;
+
+    // delete-duplicates: preview by default.
+    ASSERT_EQ(run_cli("duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
+    auto dd = run_cli("delete-duplicates --format=json --db=" + db + " \"" + inbox.string() + "\"", dir);
+    ASSERT_EQ(dd.code, 0) << dd.out;
+    EXPECT_NE(dd.out.find("\"dry_run\": true"), std::string::npos) << dd.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "a.txt")) << dd.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "b.txt")) << dd.out;
+
+    // --apply acts for real (organize moves).
+    auto org2 = run_cli("organize --apply --rule={ext}/{name} --format=json --db=" + db +
+                            " \"" + inbox.string() + "\"",
+                        dir);
+    ASSERT_EQ(org2.code, 0) << org2.out;
+    EXPECT_NE(org2.out.find("\"dry_run\": false"), std::string::npos) << org2.out;
+    EXPECT_FALSE(std::filesystem::exists(inbox / "a.txt")) << org2.out;
+    EXPECT_TRUE(std::filesystem::exists(dir / "txt" / "a")) << org2.out;
 }
 
 TEST_F(CliFixture, UndoDoesNotOverwriteRecreatedSource) {
@@ -2680,7 +2805,7 @@ TEST_F(CliFixture, UndoDoesNotOverwriteRecreatedSource) {
     auto db = (dir / "t.db").string();
 
     std::filesystem::current_path(dir);
-    ASSERT_EQ(run_cli("organize --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
+    ASSERT_EQ(run_cli("organize --apply --rule={extension}/{name} --db=" + db + " \"" + inbox.string() + "\"", dir).code, 0);
     ASSERT_FALSE(std::filesystem::exists(inbox / "photo.txt"));
     { std::ofstream(inbox / "photo.txt") << "recreated-externally"; }
 
@@ -2692,6 +2817,71 @@ TEST_F(CliFixture, UndoDoesNotOverwriteRecreatedSource) {
     EXPECT_EQ(ss.str(), "recreated-externally") << undo.out;
     // The moved original is still at its destination, not lost.
     EXPECT_TRUE(std::filesystem::exists(dir / "txt" / "photo")) << undo.out;
+}
+
+TEST_F(CliFixture, ReplacePreviewsByDefaultAndAppliesWithBackup) {
+    // Content find & replace follows the safety contract: preview
+    // by default, --apply writes, and every applied change leaves a
+    // .bak with the exact original bytes (the undo story for
+    // content edits — the journal only covers move/rename/delete).
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "alpha needle beta"; }
+    { std::ofstream(inbox / "b.txt") << "no hit here"; }
+
+    // Preview: counts reported, nothing written.
+    auto prev = run_cli("replace --find=needle --replace=thread --format=json --db=" +
+                            (dir / "t.db").string() + " \"" + inbox.string() + "\"",
+                        dir);
+    ASSERT_EQ(prev.code, 0) << prev.out;
+    EXPECT_NE(prev.out.find("\"dry_run\": true"), std::string::npos) << prev.out;
+    EXPECT_NE(prev.out.find("\"replacements\": 1"), std::string::npos) << prev.out;
+    {
+        std::ifstream in(inbox / "a.txt");
+        std::stringstream ss;
+        ss << in.rdbuf();
+        EXPECT_EQ(ss.str(), "alpha needle beta") << prev.out;
+    }
+    EXPECT_FALSE(std::filesystem::exists(inbox / "a.txt.bak")) << prev.out;
+
+    // Apply: content changed, backup holds the original.
+    auto app = run_cli("replace --apply --find=needle --replace=thread --format=json --db=" +
+                           (dir / "t.db").string() + " \"" + inbox.string() + "\"",
+                       dir);
+    ASSERT_EQ(app.code, 0) << app.out;
+    EXPECT_NE(app.out.find("\"dry_run\": false"), std::string::npos) << app.out;
+    {
+        std::ifstream in(inbox / "a.txt");
+        std::stringstream ss;
+        ss << in.rdbuf();
+        EXPECT_EQ(ss.str(), "alpha thread beta") << app.out;
+    }
+    {
+        std::ifstream in(inbox / "a.txt.bak");
+        std::stringstream ss;
+        ss << in.rdbuf();
+        EXPECT_EQ(ss.str(), "alpha needle beta") << app.out;
+    }
+}
+
+TEST_F(CliFixture, ReplaceRegexAndFirstOnly) {
+    // --regex uses regex replacement; --first-only replaces only
+    // the first occurrence per file.
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "a.txt") << "x1 x2 x3"; }
+
+    auto first = run_cli("replace --apply --regex --first-only --find=x. --replace=Y --format=json --db=" +
+                             (dir / "t.db").string() + " \"" + inbox.string() + "\"",
+                         dir);
+    ASSERT_EQ(first.code, 0) << first.out;
+    EXPECT_NE(first.out.find("\"replacements\": 1"), std::string::npos) << first.out;
+    {
+        std::ifstream in(inbox / "a.txt");
+        std::stringstream ss;
+        ss << in.rdbuf();
+        EXPECT_EQ(ss.str(), "Y x2 x3") << first.out;
+    }
 }
 
 TEST_F(CliFixture, DeleteDuplicatesScopedToGivenRoot) {
@@ -2710,7 +2900,7 @@ TEST_F(CliFixture, DeleteDuplicatesScopedToGivenRoot) {
     auto db = (dir / "t.db").string();
 
     ASSERT_EQ(run_cli("duplicates --db=" + db + " \"" + dir_a.string() + "\"", dir).code, 0);
-    auto del = run_cli("delete-duplicates --db=" + db + " \"" + dir_b.string() + "\"", dir);
+    auto del = run_cli("delete-duplicates --apply --db=" + db + " \"" + dir_b.string() + "\"", dir);
     ASSERT_EQ(del.code, 0) << del.out;
     // A's pair is out of scope and must be untouched.
     EXPECT_TRUE(std::filesystem::exists(dir_a / "x.txt")) << del.out;

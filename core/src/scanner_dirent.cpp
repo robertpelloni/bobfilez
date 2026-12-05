@@ -107,6 +107,8 @@ public:
                     struct stat lst{};
                     if (lstat(p.string().c_str(), &lst) == 0 && S_ISLNK(lst.st_mode)) continue;
 #endif
+                    // Quarantine (to-delete/) is trash, not content.
+                    if (is_quarantine_dir(p)) continue;
                     stack.push_back(p);
                 } else {
                     if (!accept_ext(p)) continue;

@@ -106,7 +106,7 @@ public:
         result.sample_rate = codecpar->sample_rate;
         result.channels = codecpar->ch_layout.nb_channels;
         result.codec = avcodec_get_name(codecpar->codec_id);
-        result.bitrate = codecpar->bit_rate;
+        result.bitrate = static_cast<int>(codecpar->bit_rate);
 
         if (stream->duration != AV_NOPTS_VALUE) {
             result.duration_sec = stream->duration * av_q2d(stream->time_base);

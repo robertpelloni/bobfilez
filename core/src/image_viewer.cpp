@@ -103,7 +103,7 @@ struct RGBHistogram {
     int luminance[256] = {};
 };
 
-static RGBHistogram compute_histogram(const uint8_t* pixels, int width, int height, int channels) {
+[[maybe_unused]] static RGBHistogram compute_histogram(const uint8_t* pixels, int width, int height, int channels) {
     RGBHistogram hist = {};
     int total_pixels = width * height;
 
@@ -138,7 +138,7 @@ static RGBHistogram compute_histogram(const uint8_t* pixels, int width, int heig
 /// @param contrast   [-100, 100] multiplicative scaling
 /// @param saturation [-100, 100] color intensity
 /// @param gamma      [0.1, 5.0] gamma correction exponent
-static void apply_color_adjustments(uint8_t* pixels, int count, int channels,
+[[maybe_unused]] static void apply_color_adjustments(uint8_t* pixels, int count, int channels,
                                      int brightness, int contrast, int saturation, double gamma) {
     // Precompute contrast factor: f = (259*(contrast+255)) / (255*(259-contrast))
     double c_factor = (259.0 * (contrast + 255.0)) / (255.0 * (259.0 - contrast));
@@ -194,7 +194,7 @@ static void apply_color_adjustments(uint8_t* pixels, int count, int channels,
 /// Extract basic EXIF tags from JPEG files by parsing the APP1 marker.
 /// Returns a map of tag names to string values.
 /// This is a simplified parser; for full EXIF support, use libexiv2.
-static std::unordered_map<std::string, std::string> read_basic_exif(const std::filesystem::path& path) {
+[[maybe_unused]] static std::unordered_map<std::string, std::string> read_basic_exif(const std::filesystem::path& path) {
     std::unordered_map<std::string, std::string> tags;
 
     std::ifstream f(path, std::ios::binary);

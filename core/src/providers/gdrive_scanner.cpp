@@ -5,6 +5,7 @@
 #ifdef FO_HAVE_CPR
 #include <cpr/cpr.h>
 #include <nlohmann/json.hpp>
+#include "fo/core/crt_compat.hpp"
 #endif
 
 namespace fo::core {
@@ -38,7 +39,7 @@ std::vector<FileInfo> GDriveScanner::scan(
     while (has_more) {
         // Google Drive REST API v3 — paginated file listing
         std::string base_url = "https://www.googleapis.com";
-        if (const char* env_base = std::getenv("GDRIVE_API_BASE")) {
+        if (const char* env_base = fo::core::env_lookup("GDRIVE_API_BASE")) {
             base_url = env_base;
         }
         std::string url = base_url + "/drive/v3/files"
@@ -79,7 +80,7 @@ std::vector<FileInfo> GDriveScanner::scan(
                         // Format: "2012-06-04T12:00:00.000Z"
                         std::string time_str = file["modifiedTime"];
                         std::tm tm = {};
-                        if (sscanf(time_str.c_str(), "%4d-%2d-%2dT%2d:%2d:%2d",
+                        if (fo_sscanf(time_str.c_str(), "%4d-%2d-%2dT%2d:%2d:%2d",
                                    &tm.tm_year, &tm.tm_mon, &tm.tm_mday,
                                    &tm.tm_hour, &tm.tm_min, &tm.tm_sec) == 6) {
                             tm.tm_year -= 1900;

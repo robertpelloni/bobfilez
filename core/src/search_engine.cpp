@@ -216,6 +216,57 @@ std::vector<ContentMatch> SearchEngine::search_content(const std::filesystem::pa
     return matches;
 }
 
+bool SearchEngine::should_ignore(const std::filesystem::path& path, const SearchOptions& opts) const {
+    // One chokepoint for the exclusion family (grepWin/dnGrep
+    // parity): exclude_patterns glob the entry NAME, exclude_dirs
+    // match any path component (pruning whole subtrees at the dir
+    // level), exclude_extensions match the extension, and
+    // include_dirs keeps only subtrees containing one of the listed
+    // directory names. Comparisons are case-insensitive so Windows
+    // paths behave like the rest of the engine.
+    const std::string name = path.filename().string();
+    std::string name_lc = name;
+    std::transform(name_lc.begin(), name_lc.end(), name_lc.begin(), ::tolower);
+
+    for (const auto& pat : opts.exclude_patterns) {
+        if (Impl::glob_match(pat, name_lc, false)) return true;
+    }
+
+    if (!opts.exclude_extensions.empty()) {
+        std::string ext = path.extension().string();
+        if (!ext.empty() && ext[0] == '.') ext = ext.substr(1);
+        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+        for (const auto& e : opts.exclude_extensions) {
+            std::string ee = e;
+            if (!ee.empty() && ee[0] == '.') ee = ee.substr(1);
+            std::transform(ee.begin(), ee.end(), ee.begin(), ::tolower);
+            if (ext == ee) return true;
+        }
+    }
+
+    auto any_component = [](const std::filesystem::path& p,
+                            const std::vector<std::string>& names) {
+        for (const auto& comp : p) {
+            std::string c = comp.string();
+            std::transform(c.begin(), c.end(), c.begin(), ::tolower);
+            for (const auto& n : names) {
+                std::string nn = n;
+                std::transform(nn.begin(), nn.end(), nn.begin(), ::tolower);
+                if (c == nn) return true;
+            }
+        }
+        return false;
+    };
+
+    if (!opts.exclude_dirs.empty() && any_component(path, opts.exclude_dirs))
+        return true;
+
+    if (!opts.include_dirs.empty() && !any_component(path, opts.include_dirs))
+        return true;
+
+    return false;
+}
+
 std::vector<SearchResult> SearchEngine::search(const SearchOptions& opts, SearchProgressCb progress_cb) {
     impl_ = std::make_unique<Impl>();
     impl_->compile_regexes(opts);
@@ -228,20 +279,25 @@ std::vector<SearchResult> SearchEngine::search(const SearchOptions& opts, Search
         } catch (...) {}
     }
 
-    // Queue for BFS directory traversal (Fall back to disk scan or if content search needed)
-    std::queue<std::filesystem::path> dirs;
+    // Queue for BFS directory traversal (fall back to disk scan or
+    // if content search needed). Entries carry their depth below
+    // the search root: contents of a root sit at depth 0, so
+    // max_depth=0 scans root-level entries only (find -maxdepth 1).
+    std::queue<std::pair<std::filesystem::path, int>> dirs;
     for (const auto& root : opts.search_roots) {
         std::error_code rec;
         if (std::filesystem::exists(root, rec) && !rec) {
-            if (std::filesystem::is_directory(root, rec)) dirs.push(root);
-            else if (matches_filename(root, opts) && matches_attributes(root, opts)) {
+            if (std::filesystem::is_directory(root, rec)) {
+                dirs.push({root, 0});
+            } else if (matches_filename(root, opts) && matches_attributes(root, opts) &&
+                       !should_ignore(root, opts)) {
                 SearchResult sr;
                 sr.path = root;
                 sr.size = std::filesystem::file_size(root, rec);
                 if (rec) continue;
                 if (opts.search_content) {
                     sr.matches = search_content(root, opts);
-                    sr.match_count = sr.matches.size();
+                    sr.match_count = static_cast<int>(sr.matches.size());
                     if (!sr.matches.empty()) impl_->all_results_.push_back(std::move(sr));
                 } else {
                     impl_->all_results_.push_back(std::move(sr));
@@ -251,8 +307,17 @@ std::vector<SearchResult> SearchEngine::search(const SearchOptions& opts, Search
         }
     }
 
+    // Attribute-filter shorthand: when the caller pinned
+    // is_directory, only directories become results (and files are
+    // skipped entirely); when pinned false, only non-directories.
+    // Unset keeps the historical behavior (regular files only).
+    const bool want_dirs =
+        opts.attr_filter.is_directory.has_value() && *opts.attr_filter.is_directory;
+    const bool want_files =
+        !opts.attr_filter.is_directory.has_value() || !*opts.attr_filter.is_directory;
+
     while (!dirs.empty() && !impl_->cancelled_) {
-        auto current_dir = dirs.front();
+        auto [current_dir, dir_depth] = dirs.front();
         dirs.pop();
         
         // Manual iterator with error codes: the range-for
@@ -268,13 +333,39 @@ std::vector<SearchResult> SearchEngine::search(const SearchOptions& opts, Search
 
             impl_->files_scanned_++;
             if (progress_cb && impl_->files_scanned_ % 100 == 0) {
-                progress_cb(impl_->files_scanned_, impl_->all_results_.size(), entry.path());
+                progress_cb(impl_->files_scanned_, static_cast<int>(impl_->all_results_.size()), entry.path());
             }
 
+            // Symlink policy: unless follow_symlinks is set, a
+            // symlinked entry is neither a result nor a recursion
+            // target (prevents cycles and double counting).
+            std::error_code sec;
+            const bool is_link = entry.is_symlink(sec) && !sec;
+            if (is_link && !opts.follow_symlinks) continue;
+            // attr_filter.is_symlink pins the attribute when set.
+            if (opts.attr_filter.is_symlink.has_value() &&
+                *opts.attr_filter.is_symlink != is_link) continue;
+
             std::error_code fec;
-            if (entry.is_directory(fec) && !fec && opts.recursive) {
-                dirs.push(entry.path());
+            if (entry.is_directory(fec) && !fec) {
+                if (should_ignore(entry.path(), opts)) continue; // prunes the subtree
+                if (want_dirs && matches_filename(entry.path(), opts) &&
+                    matches_attributes(entry.path(), opts)) {
+                    SearchResult sr;
+                    sr.path = entry.path();
+                    sr.is_directory = true;
+                    sr.size = 0;
+                    impl_->all_results_.push_back(std::move(sr));
+                }
+                // Depth gate: a directory one level below the
+                // current one is reachable only within max_depth.
+                if (opts.recursive &&
+                    (opts.max_depth < 0 || dir_depth + 1 <= opts.max_depth)) {
+                    dirs.push({entry.path(), dir_depth + 1});
+                }
             } else if (entry.is_regular_file(fec) && !fec) {
+                if (!want_files) continue;
+                if (should_ignore(entry.path(), opts)) continue;
                 if (matches_filename(entry.path(), opts) && matches_attributes(entry.path(), opts)) {
                     SearchResult sr;
                     sr.path = entry.path();
@@ -283,7 +374,7 @@ std::vector<SearchResult> SearchEngine::search(const SearchOptions& opts, Search
 
                     if (opts.search_content) {
                         sr.matches = search_content(entry.path(), opts);
-                        sr.match_count = sr.matches.size();
+                        sr.match_count = static_cast<int>(sr.matches.size());
                         if (!sr.matches.empty()) impl_->all_results_.push_back(std::move(sr));
                     } else {
                         impl_->all_results_.push_back(std::move(sr));
@@ -305,6 +396,183 @@ void SearchEngine::cancel() {
 
 bool SearchEngine::is_running() const {
     return impl_ && !impl_->cancelled_;
+}
+
+// ───────────────────────────── Find and replace ────────────────────────────//
+
+namespace {
+
+/// Apply find/replace to an in-memory buffer, honoring the same
+/// match-mode semantics as search (literal substring, regex, and
+/// whole-word boundaries; case-insensitive by default).
+///
+/// Whole-word uses the same alnum-boundary rule as
+/// SearchEngine::matches_filename so search hits and replace hits
+/// can never disagree on what "the same match" means.
+///
+/// @return number of replacements made (would be made in dry-run).
+int apply_replacements(std::string& text, const ReplaceOptions& opts) {
+    if (opts.find_pattern.empty()) return 0;
+
+    const bool replace_all = opts.replace_all_in_file;
+
+    if (opts.match_mode == SearchOptions::MatchMode::Regex) {
+        auto flags = std::regex_constants::ECMAScript;
+        if (!opts.case_sensitive) flags |= std::regex_constants::icase;
+        std::regex re(opts.find_pattern, flags);
+        if (replace_all) {
+            auto begin = std::sregex_iterator(text.begin(), text.end(), re);
+            auto end = std::sregex_iterator();
+            int count = static_cast<int>(std::distance(begin, end));
+            if (count > 0) {
+                text = std::regex_replace(text, re, opts.replace_with,
+                                          std::regex_constants::format_default);
+            }
+            return count;
+        }
+        std::smatch m;
+        if (std::regex_search(text, m, re)) {
+            text = m.prefix().str() + m.format(opts.replace_with) + m.suffix().str();
+            return 1;
+        }
+        return 0;
+    }
+
+    // Literal (Wildcard has no meaning for content matching — treat
+    // the pattern as a literal, same as search_content does).
+    std::string hay = text;
+    std::string needle = opts.find_pattern;
+    if (!opts.case_sensitive) {
+        std::transform(hay.begin(), hay.end(), hay.begin(), ::tolower);
+        std::transform(needle.begin(), needle.end(), needle.begin(), ::tolower);
+    }
+    if (needle.empty()) return 0;
+
+    std::string out;
+    out.reserve(text.size());
+    size_t pos = 0, last = 0;
+    int count = 0;
+    while ((pos = hay.find(needle, pos)) != std::string::npos) {
+        if (opts.whole_word) {
+            const bool left_ok =
+                (pos == 0 || !std::isalnum(static_cast<unsigned char>(hay[pos - 1])));
+            const bool right_ok =
+                (pos + needle.size() == hay.size() ||
+                 !std::isalnum(static_cast<unsigned char>(hay[pos + needle.size()])));
+            if (!(left_ok && right_ok)) {
+                pos += needle.size();
+                continue;
+            }
+        }
+        out.append(text, last, pos - last);
+        out.append(opts.replace_with);
+        pos += needle.size();
+        last = pos;
+        ++count;
+        if (!replace_all) break;
+    }
+    out.append(text, last, std::string::npos);
+    text.swap(out);
+    return count;
+}
+
+} // namespace
+
+std::vector<ReplaceResult> SearchEngine::replace_in_files(
+    const std::vector<SearchResult>& files,
+    const ReplaceOptions& opts,
+    std::function<void(int, int)> progress_cb)
+{
+    std::vector<ReplaceResult> results;
+    results.reserve(files.size());
+    const int total = static_cast<int>(files.size());
+    int done = 0;
+
+    for (const auto& f : files) {
+        ReplaceResult rr;
+        rr.path = f.path;
+
+        std::ifstream in(f.path, std::ios::binary);
+        if (!in) {
+            rr.error = "cannot open for reading";
+            results.push_back(std::move(rr));
+            if (progress_cb) progress_cb(++done, total);
+            continue;
+        }
+        std::string text((std::istreambuf_iterator<char>(in)),
+                         std::istreambuf_iterator<char>());
+        in.close();
+
+        rr.replacements_made = apply_replacements(text, opts);
+
+        // Preview only: report the count but never touch disk —
+        // no backup, no write. Same dry-run promise as the rest of
+        // the engine.
+        if (opts.dry_run) {
+            rr.success = true;
+            results.push_back(std::move(rr));
+            if (progress_cb) progress_cb(++done, total);
+            continue;
+        }
+
+        if (rr.replacements_made == 0) {
+            rr.success = true; // nothing to do is not a failure
+            results.push_back(std::move(rr));
+            if (progress_cb) progress_cb(++done, total);
+            continue;
+        }
+
+        // Backup BEFORE modifying: undo_replace must be able to
+        // restore the exact original bytes even if the write below
+        // is interrupted.
+        if (opts.backup_files) {
+            std::filesystem::path bak = f.path;
+            bak += opts.backup_extension;
+            std::error_code ec;
+            std::filesystem::copy_file(
+                f.path, bak,
+                std::filesystem::copy_options::overwrite_existing, ec);
+            if (ec) {
+                rr.error = "backup failed: " + ec.message();
+                results.push_back(std::move(rr));
+                if (progress_cb) progress_cb(++done, total);
+                continue;
+            }
+            rr.backup_path = bak;
+        }
+
+        std::ofstream out(f.path, std::ios::binary | std::ios::trunc);
+        if (!out) {
+            rr.error = "cannot open for writing";
+        } else {
+            out.write(text.data(), static_cast<std::streamsize>(text.size()));
+            rr.success = out.good();
+            if (!rr.success) rr.error = "write failed";
+        }
+        results.push_back(std::move(rr));
+        if (progress_cb) progress_cb(++done, total);
+    }
+    return results;
+}
+
+bool SearchEngine::undo_replace(const std::vector<ReplaceResult>& results) {
+    bool all_ok = true;
+    for (const auto& r : results) {
+        // Files with no backup were never modified (dry-run, zero
+        // matches, or backup disabled) — nothing to restore.
+        if (r.backup_path.empty()) continue;
+        std::error_code ec;
+        std::filesystem::copy_file(
+            r.backup_path, r.path,
+            std::filesystem::copy_options::overwrite_existing, ec);
+        if (ec) {
+            all_ok = false;
+            continue; // keep the backup so a retry can still restore
+        }
+        std::filesystem::remove(r.backup_path, ec);
+        if (ec) all_ok = false;
+    }
+    return all_ok;
 }
 
 } // namespace fo::core

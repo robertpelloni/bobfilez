@@ -4,6 +4,7 @@
 #ifdef FO_HAVE_S3
 #include "fo/core/providers/s3_scanner.hpp"
 #include <aws/core/Aws.h>
+#include "fo/core/crt_compat.hpp"
 #endif
 
 namespace fo::core {
@@ -11,8 +12,8 @@ namespace fo::core {
 void register_scanner_s3() {
 #ifdef FO_HAVE_S3
     Registry<IFileScanner>::instance().add("s3", []() {
-        const char* b = std::getenv("S3_BUCKET");
-        const char* p = std::getenv("S3_PREFIX");
+        const char* b = fo::core::env_lookup("S3_BUCKET");
+        const char* p = fo::core::env_lookup("S3_PREFIX");
         std::string bucket = b ? b : "";
         std::string prefix = p ? p : "";
         return std::make_unique<S3Scanner>(bucket, prefix); 

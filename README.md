@@ -1,6 +1,11 @@
 # bobfilez
 
 > **Status: ALPHA — version truth is `VERSION.md` (not pinned here; it changes too often to hardcode)**
+> **Direction (2026-12-01, three-model consensus: Muse + Gemini + ChatGPT):**
+> **web-first permanently.** `bobui_web` is the supported UI; native GUI lanes are
+> archived (`archive/gui-lanes-2026-12-01/`) with Qt6 frozen on paper as designated
+> successor. 30-day feature freeze: core engine + CLI/web parity + release
+> reliability. The Omni* suite is frozen. See `AGENTS.md` "Product Verdict & Direction".
 > **Scope cut, Nov 19, 2026:** bobfilez is a **file organizer**. That is the product.
 > It is not an operating system, not a Windows replacement, and not 39
 > professional applications in one. The "Grand Architecture" / OmniShell

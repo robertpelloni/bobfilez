@@ -1,4 +1,5 @@
-/// @file file_watcher.cpp
+/// @file file_watcher.cpp
+
 #include "fo/core/fs_walk.hpp"
 /// @brief Native file watcher implementation using ReadDirectoryChangesW (Windows) / inotify (Linux).
 ///

@@ -48,7 +48,7 @@ public:
         return {};
     }
 
-    bool restore_revision(const std::filesystem::path& file, const std::string& revision_id, const std::filesystem::path& dest_path) override {
+    bool restore_revision(const std::filesystem::path& file, const std::string& revision_id, const std::filesystem::path& ) override {
         std::cout << "[TimeMachine] Restoring " << file << " to revision " << revision_id << "\n";
         // Reconstruct file: 
         // Original File + Delta 1 + Delta 2 + ... + Target Delta

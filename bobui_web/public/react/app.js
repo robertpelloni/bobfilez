@@ -1,1415 +1,2996 @@
-import React, { useEffect, useMemo, useState } from 'https://esm.sh/react@18';
-import { createRoot } from 'https://esm.sh/react-dom@18/client';
+import React, { useEffect, useMemo, useState } from "https://esm.sh/react@18";
+import { createRoot } from "https://esm.sh/react-dom@18/client";
 
 function cardStyle() {
-  return {
-    background: 'rgba(15, 23, 42, 0.9)',
-    border: '1px solid rgba(148, 163, 184, 0.2)',
-    borderRadius: 16,
-    padding: 20,
-    boxShadow: '0 20px 60px rgba(0,0,0,0.35)'
-  };
+	return {
+		background: "rgba(15, 23, 42, 0.9)",
+		border: "1px solid rgba(148, 163, 184, 0.2)",
+		borderRadius: 16,
+		padding: 20,
+		boxShadow: "0 20px 60px rgba(0,0,0,0.35)",
+	};
 }
 
 function buttonStyle(active) {
-  return {
-    background: 'none',
-    border: 'none',
-    color: active ? '#38bdf8' : '#94a3b8',
-    cursor: 'pointer',
-    fontSize: 16,
-    fontWeight: active ? 700 : 400
-  };
+	return {
+		background: "none",
+		border: "none",
+		color: active ? "#38bdf8" : "#94a3b8",
+		cursor: "pointer",
+		fontSize: 16,
+		fontWeight: active ? 700 : 400,
+	};
 }
 
 function primaryButtonStyle(color, busy) {
-  return {
-    padding: '10px 24px',
-    borderRadius: 8,
-    background: color,
-    color: '#fff',
-    border: 'none',
-    cursor: busy ? 'wait' : 'pointer'
-  };
+	return {
+		padding: "10px 24px",
+		borderRadius: 8,
+		background: color,
+		color: "#fff",
+		border: "none",
+		cursor: busy ? "wait" : "pointer",
+	};
 }
 
 function textInputStyle() {
-  return {
-    flex: 1,
-    padding: '10px 14px',
-    borderRadius: 8,
-    border: '1px solid #334155',
-    background: '#0f172a',
-    color: '#fff'
-  };
+	return {
+		flex: 1,
+		padding: "10px 14px",
+		borderRadius: 8,
+		border: "1px solid #334155",
+		background: "#0f172a",
+		color: "#fff",
+	};
 }
 
 function tableShell(children) {
-  return React.createElement('div', {
-    style: {
-      maxHeight: 420,
-      overflowY: 'auto',
-      background: '#0f172a',
-      borderRadius: 8
-    }
-  }, children);
+	return React.createElement(
+		"div",
+		{
+			style: {
+				maxHeight: 420,
+				overflowY: "auto",
+				background: "#0f172a",
+				borderRadius: 8,
+			},
+		},
+		children,
+	);
 }
 
 function Card(props) {
-  return React.createElement('div', { style: cardStyle() }, [
-    React.createElement('h3', { key: 'title', style: { marginTop: 0 } }, props.title),
-    props.children
-  ]);
+	return React.createElement("div", { style: cardStyle() }, [
+		React.createElement(
+			"h3",
+			{ key: "title", style: { marginTop: 0 } },
+			props.title,
+		),
+		props.children,
+	]);
 }
 
 function StatusBadge(props) {
-  return React.createElement('div', {
-    style: {
-      color: props.color,
-      fontWeight: 600,
-      background: 'rgba(0,0,0,0.2)',
-      padding: '6px 12px',
-      borderRadius: 20
-    }
-  }, props.children);
+	return React.createElement(
+		"div",
+		{
+			style: {
+				color: props.color,
+				fontWeight: 600,
+				background: "rgba(0,0,0,0.2)",
+				padding: "6px 12px",
+				borderRadius: 20,
+			},
+		},
+		props.children,
+	);
 }
 
 function normalizeScanResults(data) {
-  if (!Array.isArray(data)) {
-    return [];
-  }
+	if (!Array.isArray(data)) {
+		return [];
+	}
 
-  return data.map(function (row) {
-    return {
-      path: row.path || row.filename || row.uri || '',
-      size: row.size || 0
-    };
-  });
+	return data.map((row) => ({
+		path: row.path || row.filename || row.uri || "",
+		size: row.size || 0,
+	}));
 }
 
 function normalizeDuplicateResults(data) {
-  if (!Array.isArray(data)) {
-    return [];
-  }
+	if (!Array.isArray(data)) {
+		return [];
+	}
 
-  return data.map(function (group) {
-    var files = Array.isArray(group.files) ? group.files.map(function (file) {
-      if (typeof file === 'string') {
-        return file;
-      }
-      return file.path || file.filename || file.uri || '';
-    }) : [];
+	return data.map((group) => {
+		var files = Array.isArray(group.files)
+			? group.files.map((file) => {
+					if (typeof file === "string") {
+						return file;
+					}
+					return file.path || file.filename || file.uri || "";
+				})
+			: [];
 
-    return {
-      hash: group.hash || group.fast64 || '',
-      size: group.size || 0,
-      files: files
-    };
-  });
+		return {
+			hash: group.hash || group.fast64 || "",
+			size: group.size || 0,
+			files: files,
+		};
+	});
 }
 
 function normalizeHashResults(data) {
-  if (!Array.isArray(data)) {
-    return [];
-  }
+	if (!Array.isArray(data)) {
+		return [];
+	}
 
-  return data.map(function (row) {
-    return {
-      path: row.path || row.filename || row.uri || '',
-      hash: row.hash || row.fast64 || ''
-    };
-  });
+	return data.map((row) => ({
+		path: row.path || row.filename || row.uri || "",
+		hash: row.hash || row.fast64 || "",
+	}));
 }
 
 function normalizeStats(data) {
-  if (!data || typeof data !== 'object') {
-    return null;
-  }
+	if (!data || typeof data !== "object") {
+		return null;
+	}
 
-  return {
-    totalFiles: data.total_files || 0,
-    totalDirectories: data.total_directories || 0,
-    totalSize: data.total_size || 0,
-    totalSizeHuman: data.total_size_human || '0 B',
-    extensions: Array.isArray(data.extensions) ? data.extensions : [],
-    sizeDistribution: data.size_distribution || {}
-  };
+	return {
+		totalFiles: data.total_files || 0,
+		totalDirectories: data.total_directories || 0,
+		totalSize: data.total_size || 0,
+		totalSizeHuman: data.total_size_human || "0 B",
+		extensions: Array.isArray(data.extensions) ? data.extensions : [],
+		sizeDistribution: data.size_distribution || {},
+	};
 }
 
 function normalizeMetadata(data) {
-  if (!Array.isArray(data)) {
-    return [];
-  }
+	if (!Array.isArray(data)) {
+		return [];
+	}
 
-  return data.map(function (row) {
-    return {
-      path: row.path || '',
-      taken: row.taken || 'n/a',
-      gps: row.gps_lat !== undefined && row.gps_lon !== undefined
-        ? row.gps_lat + ', ' + row.gps_lon
-        : 'n/a'
-    };
-  });
+	return data.map((row) => ({
+		path: row.path || "",
+		taken: row.taken || "n/a",
+		gps:
+			row.gps_lat !== undefined && row.gps_lon !== undefined
+				? `${row.gps_lat}, ${row.gps_lon}`
+				: "n/a",
+	}));
 }
 
 function normalizeLintResults(data) {
-  if (!Array.isArray(data)) {
-    return [];
-  }
+	if (!Array.isArray(data)) {
+		return [];
+	}
 
-  return data.map(function (row) {
-    return {
-      path: row.path || row.uri || '',
-      type: row.type || 'Unknown',
-      details: row.details || ''
-    };
-  });
+	return data.map((row) => ({
+		path: row.path || row.uri || "",
+		type: row.type || "Unknown",
+		details: row.details || "",
+	}));
 }
 
 function normalizeHistory(data) {
-  if (!Array.isArray(data)) {
-    return [];
-  }
+	if (!Array.isArray(data)) {
+		return [];
+	}
 
-  return data.map(function (row) {
-    return {
-      id: row.id || 0,
-      type: row.type || 'unknown',
-      source: row.source || '',
-      dest: row.dest || '',
-      timestamp: row.timestamp || '',
-      undone: Boolean(row.undone)
-    };
-  });
+	return data.map((row) => ({
+		id: row.id || 0,
+		type: row.type || "unknown",
+		source: row.source || "",
+		dest: row.dest || "",
+		timestamp: row.timestamp || "",
+		undone: Boolean(row.undone),
+	}));
 }
 
 function normalizeIgnoreRules(data) {
-  if (!Array.isArray(data)) {
-    return [];
-  }
+	if (!Array.isArray(data)) {
+		return [];
+	}
 
-  return data.map(function (row) {
-    return {
-      id: row.id || 0,
-      pattern: row.pattern || '',
-      reason: row.reason || ''
-    };
-  });
+	return data.map((row) => ({
+		id: row.id || 0,
+		pattern: row.pattern || "",
+		reason: row.reason || "",
+	}));
 }
 
 function unwrapItems(data) {
-  // Schema v2: array payloads arrive wrapped as
-  // {schema_version: 2, items: [...]}; hand callers the bare
-  // array they have always mapped over. Object payloads (and
-  // error envelopes) pass through untouched.
-  return (data && !Array.isArray(data) && Array.isArray(data.items)) ? data.items : data;
+	// Schema v2: array payloads arrive wrapped as
+	// {schema_version: 2, items: [...]}; hand callers the bare
+	// array they have always mapped over. Object payloads (and
+	// error envelopes) pass through untouched.
+	return data && !Array.isArray(data) && Array.isArray(data.items)
+		? data.items
+		: data;
 }
 
 function fetchJson(url, body) {
-  return fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
-  }).then(function (response) {
-    return response.json();
-  }).then(unwrapItems);
+	return fetch(url, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify(body),
+	})
+		.then((response) => response.json())
+		.then(unwrapItems);
 }
 
 function fetchGetJson(url) {
-  return fetch(url).then(function (response) {
-    return response.json();
-  }).then(unwrapItems);
+	return fetch(url)
+		.then((response) => response.json())
+		.then(unwrapItems);
 }
 
 function App() {
-  var _React$useState = useState('dashboard');
-  var activeTab = _React$useState[0];
-  var setActiveTab = _React$useState[1];
+	var _React$useState = useState("dashboard");
+	var activeTab = _React$useState[0];
+	var setActiveTab = _React$useState[1];
 
-  var _React$useState2 = useState('checking');
-  var apiStatus = _React$useState2[0];
-  var setApiStatus = _React$useState2[1];
+	var _React$useState2 = useState("checking");
+	var apiStatus = _React$useState2[0];
+	var setApiStatus = _React$useState2[1];
 
-  var _React$useState3 = useState('');
-  var scanPath = _React$useState3[0];
-  var setScanPath = _React$useState3[1];
-  var _React$useState4 = useState([]);
-  var scanResults = _React$useState4[0];
-  var setScanResults = _React$useState4[1];
-  var _React$useState5 = useState(null);
-  var scanError = _React$useState5[0];
-  var setScanError = _React$useState5[1];
-  var _React$useState6 = useState(false);
-  var isScanning = _React$useState6[0];
-  var setIsScanning = _React$useState6[1];
+	var _React$useState3 = useState("");
+	var scanPath = _React$useState3[0];
+	var setScanPath = _React$useState3[1];
+	var _React$useState4 = useState([]);
+	var scanResults = _React$useState4[0];
+	var setScanResults = _React$useState4[1];
+	var _React$useState5 = useState(null);
+	var scanError = _React$useState5[0];
+	var setScanError = _React$useState5[1];
+	var _React$useState6 = useState(false);
+	var isScanning = _React$useState6[0];
+	var setIsScanning = _React$useState6[1];
 
-  var _React$useState7 = useState('');
-  var dupePath = _React$useState7[0];
-  var setDupePath = _React$useState7[1];
-  var _React$useState8 = useState([]);
-  var dupeResults = _React$useState8[0];
-  var setDupeResults = _React$useState8[1];
-  var _React$useState9 = useState(null);
-  var dupeError = _React$useState9[0];
-  var setDupeError = _React$useState9[1];
-  var _React$useState10 = useState(false);
-  var isFindingDupes = _React$useState10[0];
-  var setIsFindingDupes = _React$useState10[1];
+	var _React$useState7 = useState("");
+	var dupePath = _React$useState7[0];
+	var setDupePath = _React$useState7[1];
+	var _React$useState8 = useState([]);
+	var dupeResults = _React$useState8[0];
+	var setDupeResults = _React$useState8[1];
+	var _React$useState9 = useState(null);
+	var dupeError = _React$useState9[0];
+	var setDupeError = _React$useState9[1];
+	var _React$useState10 = useState(false);
+	var isFindingDupes = _React$useState10[0];
+	var setIsFindingDupes = _React$useState10[1];
 
-  var _React$useState11 = useState('');
-  var statsPath = _React$useState11[0];
-  var setStatsPath = _React$useState11[1];
-  var _React$useState12 = useState(null);
-  var statsResults = _React$useState12[0];
-  var setStatsResults = _React$useState12[1];
-  var _React$useState13 = useState(null);
-  var statsError = _React$useState13[0];
-  var setStatsError = _React$useState13[1];
-  var _React$useState14 = useState(false);
-  var isFindingStats = _React$useState14[0];
-  var setIsFindingStats = _React$useState14[1];
+	var _React$useState11 = useState("");
+	var statsPath = _React$useState11[0];
+	var setStatsPath = _React$useState11[1];
+	var _React$useState12 = useState(null);
+	var statsResults = _React$useState12[0];
+	var setStatsResults = _React$useState12[1];
+	var _React$useState13 = useState(null);
+	var statsError = _React$useState13[0];
+	var setStatsError = _React$useState13[1];
+	var _React$useState14 = useState(false);
+	var isFindingStats = _React$useState14[0];
+	var setIsFindingStats = _React$useState14[1];
 
-  var _React$useState15 = useState('');
-  var hashPath = _React$useState15[0];
-  var setHashPath = _React$useState15[1];
-  var _React$useState16 = useState([]);
-  var hashResults = _React$useState16[0];
-  var setHashResults = _React$useState16[1];
-  var _React$useState17 = useState(null);
-  var hashError = _React$useState17[0];
-  var setHashError = _React$useState17[1];
-  var _React$useState18 = useState(false);
-  var isHashing = _React$useState18[0];
-  var setIsHashing = _React$useState18[1];
+	var _React$useState15 = useState("");
+	var hashPath = _React$useState15[0];
+	var setHashPath = _React$useState15[1];
+	var _React$useState16 = useState([]);
+	var hashResults = _React$useState16[0];
+	var setHashResults = _React$useState16[1];
+	var _React$useState17 = useState(null);
+	var hashError = _React$useState17[0];
+	var setHashError = _React$useState17[1];
+	var _React$useState18 = useState(false);
+	var isHashing = _React$useState18[0];
+	var setIsHashing = _React$useState18[1];
 
-  var _React$useState19 = useState('');
-  var metadataPath = _React$useState19[0];
-  var setMetadataPath = _React$useState19[1];
-  var _React$useState20 = useState([]);
-  var metadataResults = _React$useState20[0];
-  var setMetadataResults = _React$useState20[1];
-  var _React$useState21 = useState(null);
-  var metadataError = _React$useState21[0];
-  var setMetadataError = _React$useState21[1];
-  var _React$useState22 = useState(false);
-  var isReadingMetadata = _React$useState22[0];
-  var setIsReadingMetadata = _React$useState22[1];
+	var _React$useState19 = useState("");
+	var metadataPath = _React$useState19[0];
+	var setMetadataPath = _React$useState19[1];
+	var _React$useState20 = useState([]);
+	var metadataResults = _React$useState20[0];
+	var setMetadataResults = _React$useState20[1];
+	var _React$useState21 = useState(null);
+	var metadataError = _React$useState21[0];
+	var setMetadataError = _React$useState21[1];
+	var _React$useState22 = useState(false);
+	var isReadingMetadata = _React$useState22[0];
+	var setIsReadingMetadata = _React$useState22[1];
 
-  var _React$useState23 = useState('');
-  var lintPath = _React$useState23[0];
-  var setLintPath = _React$useState23[1];
-  var _React$useState24 = useState([]);
-  var lintResults = _React$useState24[0];
-  var setLintResults = _React$useState24[1];
-  var _React$useState25 = useState(null);
-  var lintError = _React$useState25[0];
-  var setLintError = _React$useState25[1];
-  var _React$useState26 = useState(false);
-  var isLinting = _React$useState26[0];
-  var setIsLinting = _React$useState26[1];
+	var _React$useState23 = useState("");
+	var lintPath = _React$useState23[0];
+	var setLintPath = _React$useState23[1];
+	var _React$useState24 = useState([]);
+	var lintResults = _React$useState24[0];
+	var setLintResults = _React$useState24[1];
+	var _React$useState25 = useState(null);
+	var lintError = _React$useState25[0];
+	var setLintError = _React$useState25[1];
+	var _React$useState26 = useState(false);
+	var isLinting = _React$useState26[0];
+	var setIsLinting = _React$useState26[1];
 
-  var _React$useState27 = useState([]);
-  var historyResults = _React$useState27[0];
-  var setHistoryResults = _React$useState27[1];
-  var _React$useState28 = useState(null);
-  var historyError = _React$useState28[0];
-  var setHistoryError = _React$useState28[1];
-  var _React$useState29 = useState(false);
-  var isLoadingHistory = _React$useState29[0];
-  var setIsLoadingHistory = _React$useState29[1];
+	var _React$useState27 = useState([]);
+	var historyResults = _React$useState27[0];
+	var setHistoryResults = _React$useState27[1];
+	var _React$useState28 = useState(null);
+	var historyError = _React$useState28[0];
+	var setHistoryError = _React$useState28[1];
+	var _React$useState29 = useState(false);
+	var isLoadingHistory = _React$useState29[0];
+	var setIsLoadingHistory = _React$useState29[1];
 
-  var _React$useState30 = useState([]);
-  var ignoreRules = _React$useState30[0];
-  var setIgnoreRules = _React$useState30[1];
-  var _React$useState31 = useState(null);
-  var ignoreError = _React$useState31[0];
-  var setIgnoreError = _React$useState31[1];
-  var _React$useState32 = useState(false);
-  var isLoadingIgnore = _React$useState32[0];
-  var setIsLoadingIgnore = _React$useState32[1];
-  var _React$useState33 = useState('');
-  var ignorePattern = _React$useState33[0];
-  var setIgnorePattern = _React$useState33[1];
-  var _React$useState34 = useState('');
-  var ignoreReason = _React$useState34[0];
-  var setIgnoreReason = _React$useState34[1];
-  var _React$useState35 = useState(false);
-  var isSavingIgnore = _React$useState35[0];
-  var setIsSavingIgnore = _React$useState35[1];
+	var _React$useState30 = useState([]);
+	var ignoreRules = _React$useState30[0];
+	var setIgnoreRules = _React$useState30[1];
+	var _React$useState31 = useState(null);
+	var ignoreError = _React$useState31[0];
+	var setIgnoreError = _React$useState31[1];
+	var _React$useState32 = useState(false);
+	var isLoadingIgnore = _React$useState32[0];
+	var setIsLoadingIgnore = _React$useState32[1];
+	var _React$useState33 = useState("");
+	var ignorePattern = _React$useState33[0];
+	var setIgnorePattern = _React$useState33[1];
+	var _React$useState34 = useState("");
+	var ignoreReason = _React$useState34[0];
+	var setIgnoreReason = _React$useState34[1];
+	var _React$useState35 = useState(false);
+	var isSavingIgnore = _React$useState35[0];
+	var setIsSavingIgnore = _React$useState35[1];
 
-  // Flow state
-  var _React$useState36 = useState([]);
-  var flowWorkflows = _React$useState36[0];
-  var setFlowWorkflows = _React$useState36[1];
-  var _React$useState37 = useState('');
-  var flowPayload = _React$useState37[0];
-  var setFlowPayload = _React$useState37[1];
-  var _React$useState38 = useState('');
-  var flowResult = _React$useState38[0];
-  var setFlowResult = _React$useState38[1];
+	// Flow state
+	var _React$useState36 = useState([]);
+	var flowWorkflows = _React$useState36[0];
+	var setFlowWorkflows = _React$useState36[1];
+	var _React$useState37 = useState("");
+	var flowPayload = _React$useState37[0];
+	var setFlowPayload = _React$useState37[1];
+	var _React$useState38 = useState("");
+	var flowResult = _React$useState38[0];
+	var setFlowResult = _React$useState38[1];
 
-  // Scrub state
-  var _React$useState39 = useState('');
-  var scrubPath = _React$useState39[0];
-  var setScrubPath = _React$useState39[1];
-  var _React$useState40 = useState('');
-  var scrubResult = _React$useState40[0];
-  var setScrubResult = _React$useState40[1];
+	// Scrub state
+	var _React$useState39 = useState("");
+	var scrubPath = _React$useState39[0];
+	var setScrubPath = _React$useState39[1];
+	var _React$useState40 = useState("");
+	var scrubResult = _React$useState40[0];
+	var setScrubResult = _React$useState40[1];
 
-  // Search state
-  var _React$useState41 = useState('');
-  var searchQuery = _React$useState41[0];
-  var setSearchQuery = _React$useState41[1];
-  var _React$useState42 = useState('');
-  var searchPath = _React$useState42[0];
-  var setSearchPath = _React$useState42[1];
-  var _React$useState43 = useState([]);
-  var searchResults = _React$useState43[0];
-  var setSearchResults = _React$useState43[1];
-  var _React$useState44 = useState(false);
-  var searchContent = _React$useState44[0];
-  var setSearchContent = _React$useState44[1];
+	// Search state
+	var _React$useState41 = useState("");
+	var searchQuery = _React$useState41[0];
+	var setSearchQuery = _React$useState41[1];
+	var _React$useState42 = useState("");
+	var searchPath = _React$useState42[0];
+	var setSearchPath = _React$useState42[1];
+	var _React$useState43 = useState([]);
+	var searchResults = _React$useState43[0];
+	var setSearchResults = _React$useState43[1];
+	var _React$useState44 = useState(false);
+	var searchContent = _React$useState44[0];
+	var setSearchContent = _React$useState44[1];
 
-  // Export state
-  var _React$useState45 = useState('json');
-  var exportFormat = _React$useState45[0];
-  var setExportFormat = _React$useState45[1];
-  var _React$useState46 = useState('');
-  var exportResult = _React$useState46[0];
-  var setExportResult = _React$useState46[1];
+	// Export state
+	var _React$useState45 = useState("json");
+	var exportFormat = _React$useState45[0];
+	var setExportFormat = _React$useState45[1];
+	var _React$useState46 = useState("");
+	var exportResult = _React$useState46[0];
+	var setExportResult = _React$useState46[1];
 
-  // Organize state
-  var _React$useState47 = useState('');
-  var organizePath = _React$useState47[0];
-  var setOrganizePath = _React$useState47[1];
-  var _React$useState48 = useState('{extension}/{year}/{name}');
-  var organizeRule = _React$useState48[0];
-  var setOrganizeRule = _React$useState48[1];
-  var _React$useState49 = useState('');
-  var organizeResult = _React$useState49[0];
-  var setOrganizeResult = _React$useState49[1];
+	// Organize state
+	var _React$useState47 = useState("");
+	var organizePath = _React$useState47[0];
+	var setOrganizePath = _React$useState47[1];
+	var _React$useState48 = useState("{extension}/{year}/{name}");
+	var organizeRule = _React$useState48[0];
+	var setOrganizeRule = _React$useState48[1];
+	var _React$useState49 = useState("");
+	var organizeResult = _React$useState49[0];
+	var setOrganizeResult = _React$useState49[1];
 
-  // Count state
-  var _React$useState50 = useState('');
-  var countPath = _React$useState50[0];
-  var setCountPath = _React$useState50[1];
-  var _React$useState51 = useState(null);
-  var countResult = _React$useState51[0];
-var _React$useState52 = React.useState(''),
-    deleteDupesPath = _React$useState52[0],
-    setDeleteDupesPath = _React$useState52[1];
-var _React$useState53 = React.useState(null),
-    deleteDupesResult = _React$useState53[0],
-    setDeleteDupesResult = _React$useState53[1];
-  var setCountResult = _React$useState51[1];
+	// Count state
+	var _React$useState50 = useState("");
+	var countPath = _React$useState50[0];
+	var setCountPath = _React$useState50[1];
+	var _React$useState51 = useState(null);
+	var countResult = _React$useState51[0];
+	var _React$useState52 = React.useState(""),
+		deleteDupesPath = _React$useState52[0],
+		setDeleteDupesPath = _React$useState52[1];
+	var _React$useState53 = React.useState(null),
+		deleteDupesResult = _React$useState53[0],
+		setDeleteDupesResult = _React$useState53[1];
+	var setCountResult = _React$useState51[1];
 
-  useEffect(function () {
-    fetch('/api/health')
-      .then(function (response) {
-        setApiStatus(response.ok ? 'online' : 'degraded');
-      })
-      .catch(function () {
-        setApiStatus('offline');
-      });
-  }, []);
+	useEffect(() => {
+		fetch("/api/health")
+			.then((response) => {
+				setApiStatus(response.ok ? "online" : "degraded");
+			})
+			.catch(() => {
+				setApiStatus("offline");
+			});
+	}, []);
 
-  var statusColor = useMemo(function () {
-    if (apiStatus === 'online') {
-      return '#34d399';
-    }
-    if (apiStatus === 'degraded') {
-      return '#fbbf24';
-    }
-    if (apiStatus === 'checking') {
-      return '#60a5fa';
-    }
-    return '#f87171';
-  }, [apiStatus]);
+	var statusColor = useMemo(() => {
+		if (apiStatus === "online") {
+			return "#34d399";
+		}
+		if (apiStatus === "degraded") {
+			return "#fbbf24";
+		}
+		if (apiStatus === "checking") {
+			return "#60a5fa";
+		}
+		return "#f87171";
+	}, [apiStatus]);
 
-  function handleScan(event) {
-    event.preventDefault();
-    if (!scanPath) {
-      return;
-    }
+	function handleScan(event) {
+		event.preventDefault();
+		if (!scanPath) {
+			return;
+		}
 
-    setIsScanning(true);
-    setScanError(null);
-    setScanResults([]);
+		setIsScanning(true);
+		setScanError(null);
+		setScanResults([]);
 
-    fetchJson('/api/scan', { paths: [scanPath], recursive: true })
-      .then(function (data) {
-        if (data.error) {
-          setScanError(data.error);
-          return;
-        }
-        setScanResults(normalizeScanResults(data));
-      })
-      .catch(function (error) {
-        setScanError(error.message);
-      })
-      .finally(function () {
-        setIsScanning(false);
-      });
-  }
+		fetchJson("/api/scan", { paths: [scanPath], recursive: true })
+			.then((data) => {
+				if (data.error) {
+					setScanError(data.error);
+					return;
+				}
+				setScanResults(normalizeScanResults(data));
+			})
+			.catch((error) => {
+				setScanError(error.message);
+			})
+			.finally(() => {
+				setIsScanning(false);
+			});
+	}
 
-  function handleDuplicates(event) {
-    event.preventDefault();
-    if (!dupePath) {
-      return;
-    }
+	function handleDuplicates(event) {
+		event.preventDefault();
+		if (!dupePath) {
+			return;
+		}
 
-    setIsFindingDupes(true);
-    setDupeError(null);
-    setDupeResults([]);
+		setIsFindingDupes(true);
+		setDupeError(null);
+		setDupeResults([]);
 
-    fetchJson('/api/duplicates', { paths: [dupePath], mode: 'fast', recursive: true })
-      .then(function (data) {
-        if (data.error) {
-          setDupeError(data.error);
-          return;
-        }
-        setDupeResults(normalizeDuplicateResults(data));
-      })
-      .catch(function (error) {
-        setDupeError(error.message);
-      })
-      .finally(function () {
-        setIsFindingDupes(false);
-      });
-  }
+		fetchJson("/api/duplicates", {
+			paths: [dupePath],
+			mode: "fast",
+			recursive: true,
+		})
+			.then((data) => {
+				if (data.error) {
+					setDupeError(data.error);
+					return;
+				}
+				setDupeResults(normalizeDuplicateResults(data));
+			})
+			.catch((error) => {
+				setDupeError(error.message);
+			})
+			.finally(() => {
+				setIsFindingDupes(false);
+			});
+	}
 
-  function handleStats(event) {
-    event.preventDefault();
-    if (!statsPath) {
-      return;
-    }
+	function handleStats(event) {
+		event.preventDefault();
+		if (!statsPath) {
+			return;
+		}
 
-    setIsFindingStats(true);
-    setStatsError(null);
-    setStatsResults(null);
+		setIsFindingStats(true);
+		setStatsError(null);
+		setStatsResults(null);
 
-    fetchJson('/api/stats', { paths: [statsPath] })
-      .then(function (data) {
-        if (data.error) {
-          setStatsError(data.error);
-          return;
-        }
-        setStatsResults(normalizeStats(data));
-      })
-      .catch(function (error) {
-        setStatsError(error.message);
-      })
-      .finally(function () {
-        setIsFindingStats(false);
-      });
-  }
+		fetchJson("/api/stats", { paths: [statsPath] })
+			.then((data) => {
+				if (data.error) {
+					setStatsError(data.error);
+					return;
+				}
+				setStatsResults(normalizeStats(data));
+			})
+			.catch((error) => {
+				setStatsError(error.message);
+			})
+			.finally(() => {
+				setIsFindingStats(false);
+			});
+	}
 
-  function handleHash(event) {
-    event.preventDefault();
-    if (!hashPath) {
-      return;
-    }
+	function handleHash(event) {
+		event.preventDefault();
+		if (!hashPath) {
+			return;
+		}
 
-    setIsHashing(true);
-    setHashError(null);
-    setHashResults([]);
+		setIsHashing(true);
+		setHashError(null);
+		setHashResults([]);
 
-    fetchJson('/api/hash', { paths: [hashPath], threads: 4 })
-      .then(function (data) {
-        if (data.error) {
-          setHashError(data.error);
-          return;
-        }
-        setHashResults(normalizeHashResults(data));
-      })
-      .catch(function (error) {
-        setHashError(error.message);
-      })
-      .finally(function () {
-        setIsHashing(false);
-      });
-  }
+		fetchJson("/api/hash", { paths: [hashPath], threads: 4 })
+			.then((data) => {
+				if (data.error) {
+					setHashError(data.error);
+					return;
+				}
+				setHashResults(normalizeHashResults(data));
+			})
+			.catch((error) => {
+				setHashError(error.message);
+			})
+			.finally(() => {
+				setIsHashing(false);
+			});
+	}
 
-  function handleMetadata(event) {
-    event.preventDefault();
-    if (!metadataPath) {
-      return;
-    }
+	function handleMetadata(event) {
+		event.preventDefault();
+		if (!metadataPath) {
+			return;
+		}
 
-    setIsReadingMetadata(true);
-    setMetadataError(null);
-    setMetadataResults([]);
+		setIsReadingMetadata(true);
+		setMetadataError(null);
+		setMetadataResults([]);
 
-    fetchJson('/api/metadata', { paths: [metadataPath] })
-      .then(function (data) {
-        if (data.error) {
-          setMetadataError(data.error);
-          return;
-        }
-        setMetadataResults(normalizeMetadata(data));
-      })
-      .catch(function (error) {
-        setMetadataError(error.message);
-      })
-      .finally(function () {
-        setIsReadingMetadata(false);
-      });
-  }
+		fetchJson("/api/metadata", { paths: [metadataPath] })
+			.then((data) => {
+				if (data.error) {
+					setMetadataError(data.error);
+					return;
+				}
+				setMetadataResults(normalizeMetadata(data));
+			})
+			.catch((error) => {
+				setMetadataError(error.message);
+			})
+			.finally(() => {
+				setIsReadingMetadata(false);
+			});
+	}
 
-  function handleLint(event) {
-    event.preventDefault();
-    if (!lintPath) {
-      return;
-    }
+	function handleLint(event) {
+		event.preventDefault();
+		if (!lintPath) {
+			return;
+		}
 
-    setIsLinting(true);
-    setLintError(null);
-    setLintResults([]);
+		setIsLinting(true);
+		setLintError(null);
+		setLintResults([]);
 
-    fetchJson('/api/lint', { paths: [lintPath] })
-      .then(function (data) {
-        if (data.error) {
-          setLintError(data.error);
-          return;
-        }
-        setLintResults(normalizeLintResults(data));
-      })
-      .catch(function (error) {
-        setLintError(error.message);
-      })
-      .finally(function () {
-        setIsLinting(false);
-      });
-  }
+		fetchJson("/api/lint", { paths: [lintPath] })
+			.then((data) => {
+				if (data.error) {
+					setLintError(data.error);
+					return;
+				}
+				setLintResults(normalizeLintResults(data));
+			})
+			.catch((error) => {
+				setLintError(error.message);
+			})
+			.finally(() => {
+				setIsLinting(false);
+			});
+	}
 
-  function loadHistory() {
-    setIsLoadingHistory(true);
-    setHistoryError(null);
+	function loadHistory() {
+		setIsLoadingHistory(true);
+		setHistoryError(null);
 
-    fetchGetJson('/api/history')
-      .then(function (data) {
-        if (data.error) {
-          setHistoryError(data.error);
-          return;
-        }
-        setHistoryResults(normalizeHistory(data));
-      })
-      .catch(function (error) {
-        setHistoryError(error.message);
-      })
-      .finally(function () {
-        setIsLoadingHistory(false);
-      });
-  }
+		fetchGetJson("/api/history")
+			.then((data) => {
+				if (data.error) {
+					setHistoryError(data.error);
+					return;
+				}
+				setHistoryResults(normalizeHistory(data));
+			})
+			.catch((error) => {
+				setHistoryError(error.message);
+			})
+			.finally(() => {
+				setIsLoadingHistory(false);
+			});
+	}
 
-  function loadIgnoreRules() {
-    setIsLoadingIgnore(true);
-    setIgnoreError(null);
+	function loadIgnoreRules() {
+		setIsLoadingIgnore(true);
+		setIgnoreError(null);
 
-    fetchGetJson('/api/ignore')
-      .then(function (data) {
-        if (data.error) {
-          setIgnoreError(data.error);
-          return;
-        }
-        setIgnoreRules(normalizeIgnoreRules(data));
-      })
-      .catch(function (error) {
-        setIgnoreError(error.message);
-      })
-      .finally(function () {
-        setIsLoadingIgnore(false);
-      });
-  }
+		fetchGetJson("/api/ignore")
+			.then((data) => {
+				if (data.error) {
+					setIgnoreError(data.error);
+					return;
+				}
+				setIgnoreRules(normalizeIgnoreRules(data));
+			})
+			.catch((error) => {
+				setIgnoreError(error.message);
+			})
+			.finally(() => {
+				setIsLoadingIgnore(false);
+			});
+	}
 
-  function handleIgnoreAdd(event) {
-    event.preventDefault();
-    if (!ignorePattern) {
-      return;
-    }
+	function handleIgnoreAdd(event) {
+		event.preventDefault();
+		if (!ignorePattern) {
+			return;
+		}
 
-    setIsSavingIgnore(true);
-    setIgnoreError(null);
+		setIsSavingIgnore(true);
+		setIgnoreError(null);
 
-    fetchJson('/api/ignore/add', { pattern: ignorePattern, reason: ignoreReason })
-      .then(function (data) {
-        if (data.error) {
-          setIgnoreError(data.error);
-          return;
-        }
-        setIgnorePattern('');
-        setIgnoreReason('');
-        loadIgnoreRules();
-      })
-      .catch(function (error) {
-        setIgnoreError(error.message);
-      })
-      .finally(function () {
-        setIsSavingIgnore(false);
-      });
-  }
+		fetchJson("/api/ignore/add", {
+			pattern: ignorePattern,
+			reason: ignoreReason,
+		})
+			.then((data) => {
+				if (data.error) {
+					setIgnoreError(data.error);
+					return;
+				}
+				setIgnorePattern("");
+				setIgnoreReason("");
+				loadIgnoreRules();
+			})
+			.catch((error) => {
+				setIgnoreError(error.message);
+			})
+			.finally(() => {
+				setIsSavingIgnore(false);
+			});
+	}
 
-  function handleIgnoreRemove(pattern) {
-    setIsSavingIgnore(true);
-    setIgnoreError(null);
+	function handleIgnoreRemove(pattern) {
+		setIsSavingIgnore(true);
+		setIgnoreError(null);
 
-    fetchJson('/api/ignore/remove', { pattern: pattern })
-      .then(function (data) {
-        if (data.error) {
-          setIgnoreError(data.error);
-          return;
-        }
-        loadIgnoreRules();
-      })
-      .catch(function (error) {
-        setIgnoreError(error.message);
-      })
-      .finally(function () {
-        setIsSavingIgnore(false);
-      });
-  }
+		fetchJson("/api/ignore/remove", { pattern: pattern })
+			.then((data) => {
+				if (data.error) {
+					setIgnoreError(data.error);
+					return;
+				}
+				loadIgnoreRules();
+			})
+			.catch((error) => {
+				setIgnoreError(error.message);
+			})
+			.finally(() => {
+				setIsSavingIgnore(false);
+			});
+	}
 
-  useEffect(function () {
-    if (activeTab === 'history' && historyResults.length === 0 && !isLoadingHistory && !historyError) {
-      loadHistory();
-    }
-  }, [activeTab, historyResults.length, isLoadingHistory, historyError]);
+	useEffect(() => {
+		if (
+			activeTab === "history" &&
+			historyResults.length === 0 &&
+			!isLoadingHistory &&
+			!historyError
+		) {
+			loadHistory();
+		}
+	}, [activeTab, historyResults.length, isLoadingHistory, historyError]);
 
-  useEffect(function () {
-    if (activeTab === 'ignore' && ignoreRules.length === 0 && !isLoadingIgnore && !ignoreError) {
-      loadIgnoreRules();
-    }
-  }, [activeTab, ignoreRules.length, isLoadingIgnore, ignoreError]);
+	useEffect(() => {
+		if (
+			activeTab === "ignore" &&
+			ignoreRules.length === 0 &&
+			!isLoadingIgnore &&
+			!ignoreError
+		) {
+			loadIgnoreRules();
+		}
+	}, [activeTab, ignoreRules.length, isLoadingIgnore, ignoreError]);
 
-  function renderDashboard() {
-    return React.createElement('div', {
-      style: { display: 'grid', gap: 24, gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))' }
-    }, [
-      React.createElement(Card, { key: 'qt', title: 'Qt / BobUI' }, React.createElement('p', null, 'Modern native shell path using Qt6 with BobUI Omni wiring and dedicated demo frontends.')),
-      React.createElement(Card, { key: 'juce', title: 'JUCE' }, React.createElement('p', null, 'Native lane with scanner, duplicate, statistics, metadata, and lint workflows driven directly from fo_core.')),
-      React.createElement(Card, { key: 'btk', title: 'BTK / CopperSpice' }, React.createElement('p', null, 'Research-native lane with a simplified widget demo and safer queued cross-thread result handoff across scan, duplicates, stats, hash, metadata, and lint.')),
-      React.createElement(Card, { key: 'web', title: 'React / Express' }, React.createElement('p', null, 'No-build SPA wired to fo_cli-backed JSON endpoints for scanning, duplicates, stats, hashing, metadata, lint, history, and ignore-rule management.'))
-    ]);
-  }
+	function renderDashboard() {
+		return React.createElement(
+			"div",
+			{
+				style: {
+					display: "grid",
+					gap: 24,
+					gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+				},
+			},
+			[
+				React.createElement(
+					Card,
+					{ key: "qt", title: "Qt / BobUI" },
+					React.createElement(
+						"p",
+						null,
+						"Modern native shell path using Qt6 with BobUI Omni wiring and dedicated demo frontends.",
+					),
+				),
+				React.createElement(
+					Card,
+					{ key: "juce", title: "JUCE" },
+					React.createElement(
+						"p",
+						null,
+						"Native lane with scanner, duplicate, statistics, metadata, and lint workflows driven directly from fo_core.",
+					),
+				),
+				React.createElement(
+					Card,
+					{ key: "btk", title: "BTK / CopperSpice" },
+					React.createElement(
+						"p",
+						null,
+						"Research-native lane with a simplified widget demo and safer queued cross-thread result handoff across scan, duplicates, stats, hash, metadata, and lint.",
+					),
+				),
+				React.createElement(
+					Card,
+					{ key: "web", title: "React / Express" },
+					React.createElement(
+						"p",
+						null,
+						"No-build SPA wired to fo_cli-backed JSON endpoints for scanning, duplicates, stats, hashing, metadata, lint, history, and ignore-rule management.",
+					),
+				),
+			],
+		);
+	}
 
-  function renderScan() {
-    return React.createElement(Card, { title: 'File Scanner' }, [
-      React.createElement('form', { key: 'form', onSubmit: handleScan, style: { display: 'flex', gap: 12, marginBottom: 20 } }, [
-        React.createElement('input', {
-          key: 'input',
-          type: 'text',
-          value: scanPath,
-          onChange: function (event) { setScanPath(event.target.value); },
-          placeholder: 'Enter absolute directory path (e.g. C:/Users/Public)',
-          style: textInputStyle()
-        }),
-        React.createElement('button', {
-          key: 'button',
-          type: 'submit',
-          disabled: isScanning,
-          style: primaryButtonStyle('#3b82f6', isScanning)
-        }, isScanning ? 'Scanning...' : 'Scan')
-      ]),
-      scanError && React.createElement('div', { key: 'error', style: { color: '#f87171' } }, scanError),
-      React.createElement('p', { key: 'count' }, 'Found ' + scanResults.length + ' items.'),
-      scanResults.length > 0 && tableShell(
-        React.createElement('table', { style: { width: '100%', textAlign: 'left', borderCollapse: 'collapse' } }, [
-          React.createElement('thead', { key: 'head' }, React.createElement('tr', null, [
-            React.createElement('th', { key: 'path', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Path'),
-            React.createElement('th', { key: 'size', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Size (bytes)')
-          ])),
-          React.createElement('tbody', { key: 'body' }, scanResults.slice(0, 100).map(function (row, index) {
-            return React.createElement('tr', { key: index }, [
-              React.createElement('td', { key: 'path', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b', wordBreak: 'break-all' } }, row.path),
-              React.createElement('td', { key: 'size', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b' } }, row.size)
-            ]);
-          }))
-        ])
-      ),
-      scanResults.length > 100 && React.createElement('p', { key: 'truncated', style: { color: '#94a3b8', fontSize: 13, marginTop: 8 } }, 'Showing first 100 items...')
-    ]);
-  }
+	function renderScan() {
+		return React.createElement(Card, { title: "File Scanner" }, [
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: handleScan,
+					style: { display: "flex", gap: 12, marginBottom: 20 },
+				},
+				[
+					React.createElement("input", {
+						key: "input",
+						type: "text",
+						value: scanPath,
+						onChange: (event) => {
+							setScanPath(event.target.value);
+						},
+						placeholder: "Enter absolute directory path (e.g. C:/Users/Public)",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"button",
+						{
+							key: "button",
+							type: "submit",
+							disabled: isScanning,
+							style: primaryButtonStyle("#3b82f6", isScanning),
+						},
+						isScanning ? "Scanning..." : "Scan",
+					),
+				],
+			),
+			scanError &&
+				React.createElement(
+					"div",
+					{ key: "error", style: { color: "#f87171" } },
+					scanError,
+				),
+			React.createElement(
+				"p",
+				{ key: "count" },
+				`Found ${scanResults.length} items.`,
+			),
+			scanResults.length > 0 &&
+				tableShell(
+					React.createElement(
+						"table",
+						{
+							style: {
+								width: "100%",
+								textAlign: "left",
+								borderCollapse: "collapse",
+							},
+						},
+						[
+							React.createElement(
+								"thead",
+								{ key: "head" },
+								React.createElement("tr", null, [
+									React.createElement(
+										"th",
+										{
+											key: "path",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Path",
+									),
+									React.createElement(
+										"th",
+										{
+											key: "size",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Size (bytes)",
+									),
+								]),
+							),
+							React.createElement(
+								"tbody",
+								{ key: "body" },
+								scanResults
+									.slice(0, 100)
+									.map((row, index) =>
+										React.createElement("tr", { key: index }, [
+											React.createElement(
+												"td",
+												{
+													key: "path",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+														wordBreak: "break-all",
+													},
+												},
+												row.path,
+											),
+											React.createElement(
+												"td",
+												{
+													key: "size",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+													},
+												},
+												row.size,
+											),
+										]),
+									),
+							),
+						],
+					),
+				),
+			scanResults.length > 100 &&
+				React.createElement(
+					"p",
+					{
+						key: "truncated",
+						style: { color: "#94a3b8", fontSize: 13, marginTop: 8 },
+					},
+					"Showing first 100 items...",
+				),
+		]);
+	}
 
-  function renderDuplicates() {
-    return React.createElement(Card, { title: 'Duplicate Finder' }, [
-      React.createElement('form', { key: 'form', onSubmit: handleDuplicates, style: { display: 'flex', gap: 12, marginBottom: 20 } }, [
-        React.createElement('input', {
-          key: 'input',
-          type: 'text',
-          value: dupePath,
-          onChange: function (event) { setDupePath(event.target.value); },
-          placeholder: 'Enter absolute directory path (e.g. C:/Users/Public)',
-          style: textInputStyle()
-        }),
-        React.createElement('button', {
-          key: 'button',
-          type: 'submit',
-          disabled: isFindingDupes,
-          style: primaryButtonStyle('#8b5cf6', isFindingDupes)
-        }, isFindingDupes ? 'Searching...' : 'Find Dupes')
-      ]),
-      dupeError && React.createElement('div', { key: 'error', style: { color: '#f87171' } }, dupeError),
-      React.createElement('p', { key: 'count' }, 'Found ' + dupeResults.length + ' duplicate groups.'),
-      dupeResults.length > 0 && React.createElement('div', { key: 'groups', style: { display: 'flex', flexDirection: 'column', gap: 16 } },
-        dupeResults.slice(0, 50).map(function (group, index) {
-          return React.createElement('div', {
-            key: index,
-            style: { background: '#0f172a', border: '1px solid #1e293b', borderRadius: 8, padding: 16 }
-          }, [
-            React.createElement('div', {
-              key: 'header',
-              style: { display: 'flex', justifyContent: 'space-between', color: '#94a3b8', fontSize: 13, marginBottom: 8 }
-            }, [
-              React.createElement('span', { key: 'hash' }, 'Hash: ' + group.hash),
-              React.createElement('span', { key: 'size' }, 'Size: ' + group.size + ' bytes')
-            ]),
-            React.createElement('ul', { key: 'files', style: { margin: 0, paddingLeft: 20 } },
-              group.files.map(function (file, fileIndex) {
-                return React.createElement('li', { key: fileIndex, style: { color: '#e2e8f0', wordBreak: 'break-all' } }, file);
-              })
-            )
-          ]);
-        })
-      ),
-      dupeResults.length > 50 && React.createElement('p', { key: 'truncated', style: { color: '#94a3b8', fontSize: 13, marginTop: 8 } }, 'Showing first 50 groups...')
-    ]);
-  }
+	function renderDuplicates() {
+		return React.createElement(Card, { title: "Duplicate Finder" }, [
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: handleDuplicates,
+					style: { display: "flex", gap: 12, marginBottom: 20 },
+				},
+				[
+					React.createElement("input", {
+						key: "input",
+						type: "text",
+						value: dupePath,
+						onChange: (event) => {
+							setDupePath(event.target.value);
+						},
+						placeholder: "Enter absolute directory path (e.g. C:/Users/Public)",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"button",
+						{
+							key: "button",
+							type: "submit",
+							disabled: isFindingDupes,
+							style: primaryButtonStyle("#8b5cf6", isFindingDupes),
+						},
+						isFindingDupes ? "Searching..." : "Find Dupes",
+					),
+				],
+			),
+			dupeError &&
+				React.createElement(
+					"div",
+					{ key: "error", style: { color: "#f87171" } },
+					dupeError,
+				),
+			React.createElement(
+				"p",
+				{ key: "count" },
+				`Found ${dupeResults.length} duplicate groups.`,
+			),
+			dupeResults.length > 0 &&
+				React.createElement(
+					"div",
+					{
+						key: "groups",
+						style: { display: "flex", flexDirection: "column", gap: 16 },
+					},
+					dupeResults.slice(0, 50).map((group, index) =>
+						React.createElement(
+							"div",
+							{
+								key: index,
+								style: {
+									background: "#0f172a",
+									border: "1px solid #1e293b",
+									borderRadius: 8,
+									padding: 16,
+								},
+							},
+							[
+								React.createElement(
+									"div",
+									{
+										key: "header",
+										style: {
+											display: "flex",
+											justifyContent: "space-between",
+											color: "#94a3b8",
+											fontSize: 13,
+											marginBottom: 8,
+										},
+									},
+									[
+										React.createElement(
+											"span",
+											{ key: "hash" },
+											`Hash: ${group.hash}`,
+										),
+										React.createElement(
+											"span",
+											{ key: "size" },
+											`Size: ${group.size} bytes`,
+										),
+									],
+								),
+								React.createElement(
+									"ul",
+									{ key: "files", style: { margin: 0, paddingLeft: 20 } },
+									group.files.map((file, fileIndex) =>
+										React.createElement(
+											"li",
+											{
+												key: fileIndex,
+												style: { color: "#e2e8f0", wordBreak: "break-all" },
+											},
+											file,
+										),
+									),
+								),
+							],
+						),
+					),
+				),
+			dupeResults.length > 50 &&
+				React.createElement(
+					"p",
+					{
+						key: "truncated",
+						style: { color: "#94a3b8", fontSize: 13, marginTop: 8 },
+					},
+					"Showing first 50 groups...",
+				),
+		]);
+	}
 
-  function renderStats() {
-    var stats = statsResults;
-    return React.createElement(Card, { title: 'Directory Statistics' }, [
-      React.createElement('form', { key: 'form', onSubmit: handleStats, style: { display: 'flex', gap: 12, marginBottom: 20 } }, [
-        React.createElement('input', {
-          key: 'input',
-          type: 'text',
-          value: statsPath,
-          onChange: function (event) { setStatsPath(event.target.value); },
-          placeholder: 'Enter absolute directory path (e.g. C:/Users/Public)',
-          style: textInputStyle()
-        }),
-        React.createElement('button', {
-          key: 'button',
-          type: 'submit',
-          disabled: isFindingStats,
-          style: primaryButtonStyle('#10b981', isFindingStats)
-        }, isFindingStats ? 'Calculating...' : 'Get Stats')
-      ]),
-      statsError && React.createElement('div', { key: 'error', style: { color: '#f87171' } }, statsError),
-      stats && React.createElement('div', { key: 'stats-grid', style: { display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' } }, [
-        React.createElement('div', { key: 'files', style: { background: '#0f172a', padding: 16, borderRadius: 8 } }, [
-          React.createElement('h4', { key: 'title', style: { margin: '0 0 8px 0', color: '#94a3b8' } }, 'Total Files'),
-          React.createElement('div', { key: 'value', style: { fontSize: 24, fontWeight: 'bold' } }, stats.totalFiles)
-        ]),
-        React.createElement('div', { key: 'dirs', style: { background: '#0f172a', padding: 16, borderRadius: 8 } }, [
-          React.createElement('h4', { key: 'title', style: { margin: '0 0 8px 0', color: '#94a3b8' } }, 'Directories'),
-          React.createElement('div', { key: 'value', style: { fontSize: 24, fontWeight: 'bold' } }, stats.totalDirectories)
-        ]),
-        React.createElement('div', { key: 'size', style: { background: '#0f172a', padding: 16, borderRadius: 8 } }, [
-          React.createElement('h4', { key: 'title', style: { margin: '0 0 8px 0', color: '#94a3b8' } }, 'Total Size'),
-          React.createElement('div', { key: 'value', style: { fontSize: 24, fontWeight: 'bold' } }, stats.totalSizeHuman)
-        ]),
-        React.createElement('div', { key: 'extensions', style: { background: '#0f172a', padding: 16, borderRadius: 8, gridColumn: '1 / -1' } }, [
-          React.createElement('h4', { key: 'title', style: { margin: '0 0 12px 0', color: '#94a3b8' } }, 'Top Extensions'),
-          React.createElement('div', { key: 'chips', style: { display: 'flex', flexWrap: 'wrap', gap: 8 } },
-            stats.extensions.slice(0, 20).map(function (entry) {
-              return React.createElement('div', {
-                key: entry.ext,
-                style: { background: '#1e293b', padding: '4px 10px', borderRadius: 12, fontSize: 13 }
-              }, (entry.ext || '(none)') + ': ' + entry.count);
-            })
-          )
-        ]),
-        React.createElement('div', { key: 'distribution', style: { background: '#0f172a', padding: 16, borderRadius: 8, gridColumn: '1 / -1' } }, [
-          React.createElement('h4', { key: 'title', style: { margin: '0 0 12px 0', color: '#94a3b8' } }, 'Size Distribution'),
-          React.createElement('div', { key: 'rows', style: { display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))' } },
-            Object.entries(stats.sizeDistribution).map(function (entry) {
-              return React.createElement('div', { key: entry[0], style: { background: '#111827', padding: 12, borderRadius: 8 } }, [
-                React.createElement('div', { key: 'bucket', style: { color: '#94a3b8', fontSize: 12 } }, entry[0]),
-                React.createElement('div', { key: 'count', style: { fontSize: 20, fontWeight: 'bold' } }, entry[1])
-              ]);
-            })
-          )
-        ])
-      ])
-    ]);
-  }
+	function renderStats() {
+		var stats = statsResults;
+		return React.createElement(Card, { title: "Directory Statistics" }, [
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: handleStats,
+					style: { display: "flex", gap: 12, marginBottom: 20 },
+				},
+				[
+					React.createElement("input", {
+						key: "input",
+						type: "text",
+						value: statsPath,
+						onChange: (event) => {
+							setStatsPath(event.target.value);
+						},
+						placeholder: "Enter absolute directory path (e.g. C:/Users/Public)",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"button",
+						{
+							key: "button",
+							type: "submit",
+							disabled: isFindingStats,
+							style: primaryButtonStyle("#10b981", isFindingStats),
+						},
+						isFindingStats ? "Calculating..." : "Get Stats",
+					),
+				],
+			),
+			statsError &&
+				React.createElement(
+					"div",
+					{ key: "error", style: { color: "#f87171" } },
+					statsError,
+				),
+			stats &&
+				React.createElement(
+					"div",
+					{
+						key: "stats-grid",
+						style: {
+							display: "grid",
+							gap: 16,
+							gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+						},
+					},
+					[
+						React.createElement(
+							"div",
+							{
+								key: "files",
+								style: { background: "#0f172a", padding: 16, borderRadius: 8 },
+							},
+							[
+								React.createElement(
+									"h4",
+									{
+										key: "title",
+										style: { margin: "0 0 8px 0", color: "#94a3b8" },
+									},
+									"Total Files",
+								),
+								React.createElement(
+									"div",
+									{ key: "value", style: { fontSize: 24, fontWeight: "bold" } },
+									stats.totalFiles,
+								),
+							],
+						),
+						React.createElement(
+							"div",
+							{
+								key: "dirs",
+								style: { background: "#0f172a", padding: 16, borderRadius: 8 },
+							},
+							[
+								React.createElement(
+									"h4",
+									{
+										key: "title",
+										style: { margin: "0 0 8px 0", color: "#94a3b8" },
+									},
+									"Directories",
+								),
+								React.createElement(
+									"div",
+									{ key: "value", style: { fontSize: 24, fontWeight: "bold" } },
+									stats.totalDirectories,
+								),
+							],
+						),
+						React.createElement(
+							"div",
+							{
+								key: "size",
+								style: { background: "#0f172a", padding: 16, borderRadius: 8 },
+							},
+							[
+								React.createElement(
+									"h4",
+									{
+										key: "title",
+										style: { margin: "0 0 8px 0", color: "#94a3b8" },
+									},
+									"Total Size",
+								),
+								React.createElement(
+									"div",
+									{ key: "value", style: { fontSize: 24, fontWeight: "bold" } },
+									stats.totalSizeHuman,
+								),
+							],
+						),
+						React.createElement(
+							"div",
+							{
+								key: "extensions",
+								style: {
+									background: "#0f172a",
+									padding: 16,
+									borderRadius: 8,
+									gridColumn: "1 / -1",
+								},
+							},
+							[
+								React.createElement(
+									"h4",
+									{
+										key: "title",
+										style: { margin: "0 0 12px 0", color: "#94a3b8" },
+									},
+									"Top Extensions",
+								),
+								React.createElement(
+									"div",
+									{
+										key: "chips",
+										style: { display: "flex", flexWrap: "wrap", gap: 8 },
+									},
+									stats.extensions.slice(0, 20).map((entry) =>
+										React.createElement(
+											"div",
+											{
+												key: entry.ext,
+												style: {
+													background: "#1e293b",
+													padding: "4px 10px",
+													borderRadius: 12,
+													fontSize: 13,
+												},
+											},
+											`${entry.ext || "(none)"}: ${entry.count}`,
+										),
+									),
+								),
+							],
+						),
+						React.createElement(
+							"div",
+							{
+								key: "distribution",
+								style: {
+									background: "#0f172a",
+									padding: 16,
+									borderRadius: 8,
+									gridColumn: "1 / -1",
+								},
+							},
+							[
+								React.createElement(
+									"h4",
+									{
+										key: "title",
+										style: { margin: "0 0 12px 0", color: "#94a3b8" },
+									},
+									"Size Distribution",
+								),
+								React.createElement(
+									"div",
+									{
+										key: "rows",
+										style: {
+											display: "grid",
+											gap: 8,
+											gridTemplateColumns:
+												"repeat(auto-fit, minmax(160px, 1fr))",
+										},
+									},
+									Object.entries(stats.sizeDistribution).map((entry) =>
+										React.createElement(
+											"div",
+											{
+												key: entry[0],
+												style: {
+													background: "#111827",
+													padding: 12,
+													borderRadius: 8,
+												},
+											},
+											[
+												React.createElement(
+													"div",
+													{
+														key: "bucket",
+														style: { color: "#94a3b8", fontSize: 12 },
+													},
+													entry[0],
+												),
+												React.createElement(
+													"div",
+													{
+														key: "count",
+														style: { fontSize: 20, fontWeight: "bold" },
+													},
+													entry[1],
+												),
+											],
+										),
+									),
+								),
+							],
+						),
+					],
+				),
+		]);
+	}
 
-  function renderHash() {
-    return React.createElement(Card, { title: 'Fast File Hasher' }, [
-      React.createElement('form', { key: 'form', onSubmit: handleHash, style: { display: 'flex', gap: 12, marginBottom: 20 } }, [
-        React.createElement('input', {
-          key: 'input',
-          type: 'text',
-          value: hashPath,
-          onChange: function (event) { setHashPath(event.target.value); },
-          placeholder: 'Enter absolute directory path (e.g. C:/Users/Public)',
-          style: textInputStyle()
-        }),
-        React.createElement('button', {
-          key: 'button',
-          type: 'submit',
-          disabled: isHashing,
-          style: primaryButtonStyle('#f59e0b', isHashing)
-        }, isHashing ? 'Hashing...' : 'Calculate Hash')
-      ]),
-      hashError && React.createElement('div', { key: 'error', style: { color: '#f87171' } }, hashError),
-      React.createElement('p', { key: 'count' }, 'Hashed ' + hashResults.length + ' files.'),
-      hashResults.length > 0 && tableShell(
-        React.createElement('table', { style: { width: '100%', textAlign: 'left', borderCollapse: 'collapse' } }, [
-          React.createElement('thead', { key: 'head' }, React.createElement('tr', null, [
-            React.createElement('th', { key: 'path', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Path'),
-            React.createElement('th', { key: 'hash', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Hash')
-          ])),
-          React.createElement('tbody', { key: 'body' }, hashResults.slice(0, 100).map(function (row, index) {
-            return React.createElement('tr', { key: index }, [
-              React.createElement('td', { key: 'path', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b', wordBreak: 'break-all' } }, row.path),
-              React.createElement('td', { key: 'hash', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b', fontFamily: 'monospace', color: '#fbbf24' } }, row.hash)
-            ]);
-          }))
-        ])
-      ),
-      hashResults.length > 100 && React.createElement('p', { key: 'truncated', style: { color: '#94a3b8', fontSize: 13, marginTop: 8 } }, 'Showing first 100 results...')
-    ]);
-  }
+	function renderHash() {
+		return React.createElement(Card, { title: "Fast File Hasher" }, [
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: handleHash,
+					style: { display: "flex", gap: 12, marginBottom: 20 },
+				},
+				[
+					React.createElement("input", {
+						key: "input",
+						type: "text",
+						value: hashPath,
+						onChange: (event) => {
+							setHashPath(event.target.value);
+						},
+						placeholder: "Enter absolute directory path (e.g. C:/Users/Public)",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"button",
+						{
+							key: "button",
+							type: "submit",
+							disabled: isHashing,
+							style: primaryButtonStyle("#f59e0b", isHashing),
+						},
+						isHashing ? "Hashing..." : "Calculate Hash",
+					),
+				],
+			),
+			hashError &&
+				React.createElement(
+					"div",
+					{ key: "error", style: { color: "#f87171" } },
+					hashError,
+				),
+			React.createElement(
+				"p",
+				{ key: "count" },
+				`Hashed ${hashResults.length} files.`,
+			),
+			hashResults.length > 0 &&
+				tableShell(
+					React.createElement(
+						"table",
+						{
+							style: {
+								width: "100%",
+								textAlign: "left",
+								borderCollapse: "collapse",
+							},
+						},
+						[
+							React.createElement(
+								"thead",
+								{ key: "head" },
+								React.createElement("tr", null, [
+									React.createElement(
+										"th",
+										{
+											key: "path",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Path",
+									),
+									React.createElement(
+										"th",
+										{
+											key: "hash",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Hash",
+									),
+								]),
+							),
+							React.createElement(
+								"tbody",
+								{ key: "body" },
+								hashResults
+									.slice(0, 100)
+									.map((row, index) =>
+										React.createElement("tr", { key: index }, [
+											React.createElement(
+												"td",
+												{
+													key: "path",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+														wordBreak: "break-all",
+													},
+												},
+												row.path,
+											),
+											React.createElement(
+												"td",
+												{
+													key: "hash",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+														fontFamily: "monospace",
+														color: "#fbbf24",
+													},
+												},
+												row.hash,
+											),
+										]),
+									),
+							),
+						],
+					),
+				),
+			hashResults.length > 100 &&
+				React.createElement(
+					"p",
+					{
+						key: "truncated",
+						style: { color: "#94a3b8", fontSize: 13, marginTop: 8 },
+					},
+					"Showing first 100 results...",
+				),
+		]);
+	}
 
-  function renderMetadata() {
-    return React.createElement(Card, { title: 'Image Metadata' }, [
-      React.createElement('form', { key: 'form', onSubmit: handleMetadata, style: { display: 'flex', gap: 12, marginBottom: 20 } }, [
-        React.createElement('input', {
-          key: 'input',
-          type: 'text',
-          value: metadataPath,
-          onChange: function (event) { setMetadataPath(event.target.value); },
-          placeholder: 'Enter directory path containing images',
-          style: textInputStyle()
-        }),
-        React.createElement('button', {
-          key: 'button',
-          type: 'submit',
-          disabled: isReadingMetadata,
-          style: primaryButtonStyle('#ec4899', isReadingMetadata)
-        }, isReadingMetadata ? 'Reading...' : 'Load Metadata')
-      ]),
-      metadataError && React.createElement('div', { key: 'error', style: { color: '#f87171' } }, metadataError),
-      React.createElement('p', { key: 'count' }, 'Loaded ' + metadataResults.length + ' metadata records.'),
-      metadataResults.length > 0 && tableShell(
-        React.createElement('table', { style: { width: '100%', textAlign: 'left', borderCollapse: 'collapse' } }, [
-          React.createElement('thead', { key: 'head' }, React.createElement('tr', null, [
-            React.createElement('th', { key: 'path', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Path'),
-            React.createElement('th', { key: 'taken', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Taken'),
-            React.createElement('th', { key: 'gps', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'GPS')
-          ])),
-          React.createElement('tbody', { key: 'body' }, metadataResults.slice(0, 100).map(function (row, index) {
-            return React.createElement('tr', { key: index }, [
-              React.createElement('td', { key: 'path', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b', wordBreak: 'break-all' } }, row.path),
-              React.createElement('td', { key: 'taken', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b' } }, row.taken),
-              React.createElement('td', { key: 'gps', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b' } }, row.gps)
-            ]);
-          }))
-        ])
-      )
-    ]);
-  }
+	function renderMetadata() {
+		return React.createElement(Card, { title: "Image Metadata" }, [
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: handleMetadata,
+					style: { display: "flex", gap: 12, marginBottom: 20 },
+				},
+				[
+					React.createElement("input", {
+						key: "input",
+						type: "text",
+						value: metadataPath,
+						onChange: (event) => {
+							setMetadataPath(event.target.value);
+						},
+						placeholder: "Enter directory path containing images",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"button",
+						{
+							key: "button",
+							type: "submit",
+							disabled: isReadingMetadata,
+							style: primaryButtonStyle("#ec4899", isReadingMetadata),
+						},
+						isReadingMetadata ? "Reading..." : "Load Metadata",
+					),
+				],
+			),
+			metadataError &&
+				React.createElement(
+					"div",
+					{ key: "error", style: { color: "#f87171" } },
+					metadataError,
+				),
+			React.createElement(
+				"p",
+				{ key: "count" },
+				`Loaded ${metadataResults.length} metadata records.`,
+			),
+			metadataResults.length > 0 &&
+				tableShell(
+					React.createElement(
+						"table",
+						{
+							style: {
+								width: "100%",
+								textAlign: "left",
+								borderCollapse: "collapse",
+							},
+						},
+						[
+							React.createElement(
+								"thead",
+								{ key: "head" },
+								React.createElement("tr", null, [
+									React.createElement(
+										"th",
+										{
+											key: "path",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Path",
+									),
+									React.createElement(
+										"th",
+										{
+											key: "taken",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Taken",
+									),
+									React.createElement(
+										"th",
+										{
+											key: "gps",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"GPS",
+									),
+								]),
+							),
+							React.createElement(
+								"tbody",
+								{ key: "body" },
+								metadataResults
+									.slice(0, 100)
+									.map((row, index) =>
+										React.createElement("tr", { key: index }, [
+											React.createElement(
+												"td",
+												{
+													key: "path",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+														wordBreak: "break-all",
+													},
+												},
+												row.path,
+											),
+											React.createElement(
+												"td",
+												{
+													key: "taken",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+													},
+												},
+												row.taken,
+											),
+											React.createElement(
+												"td",
+												{
+													key: "gps",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+													},
+												},
+												row.gps,
+											),
+										]),
+									),
+							),
+						],
+					),
+				),
+		]);
+	}
 
-  function renderLint() {
-    return React.createElement(Card, { title: 'Filesystem Lint' }, [
-      React.createElement('form', { key: 'form', onSubmit: handleLint, style: { display: 'flex', gap: 12, marginBottom: 20 } }, [
-        React.createElement('input', {
-          key: 'input',
-          type: 'text',
-          value: lintPath,
-          onChange: function (event) { setLintPath(event.target.value); },
-          placeholder: 'Enter absolute directory path to lint',
-          style: textInputStyle()
-        }),
-        React.createElement('button', {
-          key: 'button',
-          type: 'submit',
-          disabled: isLinting,
-          style: primaryButtonStyle('#ef4444', isLinting)
-        }, isLinting ? 'Linting...' : 'Run Lint')
-      ]),
-      lintError && React.createElement('div', { key: 'error', style: { color: '#f87171' } }, lintError),
-      React.createElement('p', { key: 'count' }, 'Found ' + lintResults.length + ' lint issues.'),
-      lintResults.length > 0 && tableShell(
-        React.createElement('table', { style: { width: '100%', textAlign: 'left', borderCollapse: 'collapse' } }, [
-          React.createElement('thead', { key: 'head' }, React.createElement('tr', null, [
-            React.createElement('th', { key: 'path', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Path'),
-            React.createElement('th', { key: 'type', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Type'),
-            React.createElement('th', { key: 'details', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Details')
-          ])),
-          React.createElement('tbody', { key: 'body' }, lintResults.slice(0, 100).map(function (row, index) {
-            return React.createElement('tr', { key: index }, [
-              React.createElement('td', { key: 'path', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b', wordBreak: 'break-all' } }, row.path),
-              React.createElement('td', { key: 'type', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b', color: '#fca5a5', fontWeight: 'bold' } }, row.type),
-              React.createElement('td', { key: 'details', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b' } }, row.details)
-            ]);
-          }))
-        ])
-      ),
-      lintResults.length > 100 && React.createElement('p', { key: 'truncated', style: { color: '#94a3b8', fontSize: 13, marginTop: 8 } }, 'Showing first 100 lint issues...')
-    ]);
-  }
+	function renderLint() {
+		return React.createElement(Card, { title: "Filesystem Lint" }, [
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: handleLint,
+					style: { display: "flex", gap: 12, marginBottom: 20 },
+				},
+				[
+					React.createElement("input", {
+						key: "input",
+						type: "text",
+						value: lintPath,
+						onChange: (event) => {
+							setLintPath(event.target.value);
+						},
+						placeholder: "Enter absolute directory path to lint",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"button",
+						{
+							key: "button",
+							type: "submit",
+							disabled: isLinting,
+							style: primaryButtonStyle("#ef4444", isLinting),
+						},
+						isLinting ? "Linting..." : "Run Lint",
+					),
+				],
+			),
+			lintError &&
+				React.createElement(
+					"div",
+					{ key: "error", style: { color: "#f87171" } },
+					lintError,
+				),
+			React.createElement(
+				"p",
+				{ key: "count" },
+				`Found ${lintResults.length} lint issues.`,
+			),
+			lintResults.length > 0 &&
+				tableShell(
+					React.createElement(
+						"table",
+						{
+							style: {
+								width: "100%",
+								textAlign: "left",
+								borderCollapse: "collapse",
+							},
+						},
+						[
+							React.createElement(
+								"thead",
+								{ key: "head" },
+								React.createElement("tr", null, [
+									React.createElement(
+										"th",
+										{
+											key: "path",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Path",
+									),
+									React.createElement(
+										"th",
+										{
+											key: "type",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Type",
+									),
+									React.createElement(
+										"th",
+										{
+											key: "details",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Details",
+									),
+								]),
+							),
+							React.createElement(
+								"tbody",
+								{ key: "body" },
+								lintResults
+									.slice(0, 100)
+									.map((row, index) =>
+										React.createElement("tr", { key: index }, [
+											React.createElement(
+												"td",
+												{
+													key: "path",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+														wordBreak: "break-all",
+													},
+												},
+												row.path,
+											),
+											React.createElement(
+												"td",
+												{
+													key: "type",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+														color: "#fca5a5",
+														fontWeight: "bold",
+													},
+												},
+												row.type,
+											),
+											React.createElement(
+												"td",
+												{
+													key: "details",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+													},
+												},
+												row.details,
+											),
+										]),
+									),
+							),
+						],
+					),
+				),
+			lintResults.length > 100 &&
+				React.createElement(
+					"p",
+					{
+						key: "truncated",
+						style: { color: "#94a3b8", fontSize: 13, marginTop: 8 },
+					},
+					"Showing first 100 lint issues...",
+				),
+		]);
+	}
 
-  function renderHistory() {
-    return React.createElement(Card, { title: 'Operation History' }, [
-      React.createElement('div', { key: 'actions', style: { display: 'flex', gap: 12, marginBottom: 20 } }, [
-        React.createElement('button', {
-          key: 'button',
-          type: 'button',
-          disabled: isLoadingHistory,
-          onClick: loadHistory,
-          style: primaryButtonStyle('#6366f1', isLoadingHistory)
-        }, isLoadingHistory ? 'Loading...' : 'Refresh History')
-      ]),
-      historyError && React.createElement('div', { key: 'error', style: { color: '#f87171' } }, historyError),
-      React.createElement('p', { key: 'count' }, 'Loaded ' + historyResults.length + ' operations.'),
-      historyResults.length > 0 && tableShell(
-        React.createElement('table', { style: { width: '100%', textAlign: 'left', borderCollapse: 'collapse' } }, [
-          React.createElement('thead', { key: 'head' }, React.createElement('tr', null, [
-            React.createElement('th', { key: 'time', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Timestamp'),
-            React.createElement('th', { key: 'type', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Type'),
-            React.createElement('th', { key: 'source', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Source'),
-            React.createElement('th', { key: 'dest', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Destination')
-          ])),
-          React.createElement('tbody', { key: 'body' }, historyResults.slice(0, 100).map(function (row, index) {
-            return React.createElement('tr', { key: row.id || index }, [
-              React.createElement('td', { key: 'time', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b' } }, row.timestamp + (row.undone ? ' (undone)' : '')),
-              React.createElement('td', { key: 'type', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b', textTransform: 'uppercase', color: '#a5b4fc' } }, row.type),
-              React.createElement('td', { key: 'source', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b', wordBreak: 'break-all' } }, row.source),
-              React.createElement('td', { key: 'dest', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b', wordBreak: 'break-all' } }, row.dest || '—')
-            ]);
-          }))
-        ])
-      )
-    ]);
-  }
+	function renderHistory() {
+		return React.createElement(Card, { title: "Operation History" }, [
+			React.createElement(
+				"div",
+				{
+					key: "actions",
+					style: { display: "flex", gap: 12, marginBottom: 20 },
+				},
+				[
+					React.createElement(
+						"button",
+						{
+							key: "button",
+							type: "button",
+							disabled: isLoadingHistory,
+							onClick: loadHistory,
+							style: primaryButtonStyle("#6366f1", isLoadingHistory),
+						},
+						isLoadingHistory ? "Loading..." : "Refresh History",
+					),
+				],
+			),
+			historyError &&
+				React.createElement(
+					"div",
+					{ key: "error", style: { color: "#f87171" } },
+					historyError,
+				),
+			React.createElement(
+				"p",
+				{ key: "count" },
+				`Loaded ${historyResults.length} operations.`,
+			),
+			historyResults.length > 0 &&
+				tableShell(
+					React.createElement(
+						"table",
+						{
+							style: {
+								width: "100%",
+								textAlign: "left",
+								borderCollapse: "collapse",
+							},
+						},
+						[
+							React.createElement(
+								"thead",
+								{ key: "head" },
+								React.createElement("tr", null, [
+									React.createElement(
+										"th",
+										{
+											key: "time",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Timestamp",
+									),
+									React.createElement(
+										"th",
+										{
+											key: "type",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Type",
+									),
+									React.createElement(
+										"th",
+										{
+											key: "source",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Source",
+									),
+									React.createElement(
+										"th",
+										{
+											key: "dest",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Destination",
+									),
+								]),
+							),
+							React.createElement(
+								"tbody",
+								{ key: "body" },
+								historyResults
+									.slice(0, 100)
+									.map((row, index) =>
+										React.createElement("tr", { key: row.id || index }, [
+											React.createElement(
+												"td",
+												{
+													key: "time",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+													},
+												},
+												row.timestamp + (row.undone ? " (undone)" : ""),
+											),
+											React.createElement(
+												"td",
+												{
+													key: "type",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+														textTransform: "uppercase",
+														color: "#a5b4fc",
+													},
+												},
+												row.type,
+											),
+											React.createElement(
+												"td",
+												{
+													key: "source",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+														wordBreak: "break-all",
+													},
+												},
+												row.source,
+											),
+											React.createElement(
+												"td",
+												{
+													key: "dest",
+													style: {
+														padding: "8px 12px",
+														borderBottom: "1px solid #1e293b",
+														wordBreak: "break-all",
+													},
+												},
+												row.dest || "—",
+											),
+										]),
+									),
+							),
+						],
+					),
+				),
+		]);
+	}
 
-  function renderIgnoreRules() {
-    return React.createElement(Card, { title: 'Ignore Rules' }, [
-      React.createElement('form', { key: 'form', onSubmit: handleIgnoreAdd, style: { display: 'grid', gap: 12, gridTemplateColumns: '2fr 2fr auto', marginBottom: 20 } }, [
-        React.createElement('input', {
-          key: 'pattern',
-          type: 'text',
-          value: ignorePattern,
-          onChange: function (event) { setIgnorePattern(event.target.value); },
-          placeholder: 'Pattern (e.g. thumbs.db)',
-          style: textInputStyle()
-        }),
-        React.createElement('input', {
-          key: 'reason',
-          type: 'text',
-          value: ignoreReason,
-          onChange: function (event) { setIgnoreReason(event.target.value); },
-          placeholder: 'Reason (optional)',
-          style: textInputStyle()
-        }),
-        React.createElement('button', {
-          key: 'add',
-          type: 'submit',
-          disabled: isSavingIgnore,
-          style: primaryButtonStyle('#14b8a6', isSavingIgnore)
-        }, isSavingIgnore ? 'Saving...' : 'Add Rule')
-      ]),
-      React.createElement('div', { key: 'toolbar', style: { display: 'flex', gap: 12, marginBottom: 20 } }, [
-        React.createElement('button', {
-          key: 'refresh',
-          type: 'button',
-          disabled: isLoadingIgnore,
-          onClick: loadIgnoreRules,
-          style: primaryButtonStyle('#0ea5e9', isLoadingIgnore)
-        }, isLoadingIgnore ? 'Refreshing...' : 'Refresh Rules')
-      ]),
-      ignoreError && React.createElement('div', { key: 'error', style: { color: '#f87171' } }, ignoreError),
-      React.createElement('p', { key: 'count' }, 'Loaded ' + ignoreRules.length + ' ignore rules.'),
-      ignoreRules.length > 0 && tableShell(
-        React.createElement('table', { style: { width: '100%', textAlign: 'left', borderCollapse: 'collapse' } }, [
-          React.createElement('thead', { key: 'head' }, React.createElement('tr', null, [
-            React.createElement('th', { key: 'pattern', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Pattern'),
-            React.createElement('th', { key: 'reason', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Reason'),
-            React.createElement('th', { key: 'action', style: { padding: 12, borderBottom: '1px solid #1e293b' } }, 'Action')
-          ])),
-          React.createElement('tbody', { key: 'body' }, ignoreRules.map(function (row, index) {
-            return React.createElement('tr', { key: row.id || index }, [
-              React.createElement('td', { key: 'pattern', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b', fontFamily: 'monospace' } }, row.pattern),
-              React.createElement('td', { key: 'reason', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b' } }, row.reason || '—'),
-              React.createElement('td', { key: 'action', style: { padding: '8px 12px', borderBottom: '1px solid #1e293b' } },
-                React.createElement('button', {
-                  type: 'button',
-                  disabled: isSavingIgnore,
-                  onClick: function () { handleIgnoreRemove(row.pattern); },
-                  style: primaryButtonStyle('#f97316', isSavingIgnore)
-                }, isSavingIgnore ? 'Working...' : 'Remove')
-              )
-            ]);
-          }))
-        ])
-      )
-    ]);
-  }
+	function renderIgnoreRules() {
+		return React.createElement(Card, { title: "Ignore Rules" }, [
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: handleIgnoreAdd,
+					style: {
+						display: "grid",
+						gap: 12,
+						gridTemplateColumns: "2fr 2fr auto",
+						marginBottom: 20,
+					},
+				},
+				[
+					React.createElement("input", {
+						key: "pattern",
+						type: "text",
+						value: ignorePattern,
+						onChange: (event) => {
+							setIgnorePattern(event.target.value);
+						},
+						placeholder: "Pattern (e.g. thumbs.db)",
+						style: textInputStyle(),
+					}),
+					React.createElement("input", {
+						key: "reason",
+						type: "text",
+						value: ignoreReason,
+						onChange: (event) => {
+							setIgnoreReason(event.target.value);
+						},
+						placeholder: "Reason (optional)",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"button",
+						{
+							key: "add",
+							type: "submit",
+							disabled: isSavingIgnore,
+							style: primaryButtonStyle("#14b8a6", isSavingIgnore),
+						},
+						isSavingIgnore ? "Saving..." : "Add Rule",
+					),
+				],
+			),
+			React.createElement(
+				"div",
+				{
+					key: "toolbar",
+					style: { display: "flex", gap: 12, marginBottom: 20 },
+				},
+				[
+					React.createElement(
+						"button",
+						{
+							key: "refresh",
+							type: "button",
+							disabled: isLoadingIgnore,
+							onClick: loadIgnoreRules,
+							style: primaryButtonStyle("#0ea5e9", isLoadingIgnore),
+						},
+						isLoadingIgnore ? "Refreshing..." : "Refresh Rules",
+					),
+				],
+			),
+			ignoreError &&
+				React.createElement(
+					"div",
+					{ key: "error", style: { color: "#f87171" } },
+					ignoreError,
+				),
+			React.createElement(
+				"p",
+				{ key: "count" },
+				`Loaded ${ignoreRules.length} ignore rules.`,
+			),
+			ignoreRules.length > 0 &&
+				tableShell(
+					React.createElement(
+						"table",
+						{
+							style: {
+								width: "100%",
+								textAlign: "left",
+								borderCollapse: "collapse",
+							},
+						},
+						[
+							React.createElement(
+								"thead",
+								{ key: "head" },
+								React.createElement("tr", null, [
+									React.createElement(
+										"th",
+										{
+											key: "pattern",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Pattern",
+									),
+									React.createElement(
+										"th",
+										{
+											key: "reason",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Reason",
+									),
+									React.createElement(
+										"th",
+										{
+											key: "action",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"Action",
+									),
+								]),
+							),
+							React.createElement(
+								"tbody",
+								{ key: "body" },
+								ignoreRules.map((row, index) =>
+									React.createElement("tr", { key: row.id || index }, [
+										React.createElement(
+											"td",
+											{
+												key: "pattern",
+												style: {
+													padding: "8px 12px",
+													borderBottom: "1px solid #1e293b",
+													fontFamily: "monospace",
+												},
+											},
+											row.pattern,
+										),
+										React.createElement(
+											"td",
+											{
+												key: "reason",
+												style: {
+													padding: "8px 12px",
+													borderBottom: "1px solid #1e293b",
+												},
+											},
+											row.reason || "—",
+										),
+										React.createElement(
+											"td",
+											{
+												key: "action",
+												style: {
+													padding: "8px 12px",
+													borderBottom: "1px solid #1e293b",
+												},
+											},
+											React.createElement(
+												"button",
+												{
+													type: "button",
+													disabled: isSavingIgnore,
+													onClick: () => {
+														handleIgnoreRemove(row.pattern);
+													},
+													style: primaryButtonStyle("#f97316", isSavingIgnore),
+												},
+												isSavingIgnore ? "Working..." : "Remove",
+											),
+										),
+									]),
+								),
+							),
+						],
+					),
+				),
+		]);
+	}
 
-  var content = renderDashboard();
-  function renderFlow() {
-    return React.createElement(Card, { title: 'OmniFlow Automation' }, [
-      React.createElement('div', { key: 'desc', style: { marginBottom: 16, color: '#94a3b8' } }, 'Manage and execute visual automation workflows.'),
-      React.createElement('div', { key: 'run', style: { display: 'grid', gap: 12, gridTemplateColumns: '2fr auto', marginBottom: 16 } }, [
-        React.createElement('input', {
-          key: 'payload',
-          type: 'text',
-          value: flowPayload,
-          onChange: function (e) { setFlowPayload(e.target.value); },
-          placeholder: 'Payload file path...',
-          style: textInputStyle()
-        }),
-        React.createElement('button', {
-          onClick: function () {
-            fetch('/api/flow/list').then(function (r) { return r.json(); }).then(function (data) {
-              setFlowWorkflows(data.workflows || []);
-            });
-          },
-          style: buttonStyle()
-        }, 'Refresh Workflows')
-      ]),
-      React.createElement('div', { key: 'wflist', style: { marginBottom: 16 } },
-        flowWorkflows.length === 0
-          ? React.createElement('div', { style: { color: '#64748b' } }, 'Click Refresh to load workflows.')
-          : flowWorkflows.map(function (wf, i) {
-              return React.createElement('div', {
-                key: i,
-                style: { background: '#1e293b', borderRadius: 8, padding: 12, marginBottom: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }
-              }, [
-                React.createElement('div', { key: 'info' }, [
-                  React.createElement('span', { style: { fontWeight: 600 } }, wf.name || wf.id),
-                  React.createElement('span', { style: { color: '#64748b', marginLeft: 12 } }, wf.nodes + ' nodes, ' + wf.connections + ' connections'),
-                  wf.active ? React.createElement('span', { style: { color: '#22c55e', marginLeft: 8 } }, '\u25CF Active') : null
-                ]),
-                React.createElement('button', {
-                  key: 'run',
-                  onClick: function () {
-                    fetch('/api/flow/run', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({ workflow_id: wf.id, payload_path: flowPayload })
-                    }).then(function (r) { return r.json(); }).then(function (data) {
-                      setFlowResult(JSON.stringify(data, null, 2));
-                    });
-                  },
-                  style: Object.assign({}, buttonStyle(), { background: '#7c3aed' }),
-                  disabled: !flowPayload
-                }, 'Run')
-              ]);
-            })
-      ),
-      flowResult ? React.createElement('pre', { key: 'result', style: { background: '#0f172a', borderRadius: 8, padding: 16, color: '#e2e8f0', overflow: 'auto', maxHeight: 300, fontSize: 13 } }, flowResult) : null
-    ]);
-  }
+	var content = renderDashboard();
+	function renderFlow() {
+		return React.createElement(Card, { title: "OmniFlow Automation" }, [
+			React.createElement(
+				"div",
+				{ key: "desc", style: { marginBottom: 16, color: "#94a3b8" } },
+				"Manage and execute visual automation workflows.",
+			),
+			React.createElement(
+				"div",
+				{
+					key: "run",
+					style: {
+						display: "grid",
+						gap: 12,
+						gridTemplateColumns: "2fr auto",
+						marginBottom: 16,
+					},
+				},
+				[
+					React.createElement("input", {
+						key: "payload",
+						type: "text",
+						value: flowPayload,
+						onChange: (e) => {
+							setFlowPayload(e.target.value);
+						},
+						placeholder: "Payload file path...",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"button",
+						{
+							onClick: () => {
+								fetch("/api/flow/list")
+									.then((r) => r.json())
+									.then((data) => {
+										setFlowWorkflows(data.workflows || []);
+									});
+							},
+							style: buttonStyle(),
+						},
+						"Refresh Workflows",
+					),
+				],
+			),
+			React.createElement(
+				"div",
+				{ key: "wflist", style: { marginBottom: 16 } },
+				flowWorkflows.length === 0
+					? React.createElement(
+							"div",
+							{ style: { color: "#64748b" } },
+							"Click Refresh to load workflows.",
+						)
+					: flowWorkflows.map((wf, i) =>
+							React.createElement(
+								"div",
+								{
+									key: i,
+									style: {
+										background: "#1e293b",
+										borderRadius: 8,
+										padding: 12,
+										marginBottom: 8,
+										display: "flex",
+										justifyContent: "space-between",
+										alignItems: "center",
+									},
+								},
+								[
+									React.createElement("div", { key: "info" }, [
+										React.createElement(
+											"span",
+											{ style: { fontWeight: 600 } },
+											wf.name || wf.id,
+										),
+										React.createElement(
+											"span",
+											{ style: { color: "#64748b", marginLeft: 12 } },
+											`${wf.nodes} nodes, ${wf.connections} connections`,
+										),
+										wf.active
+											? React.createElement(
+													"span",
+													{ style: { color: "#22c55e", marginLeft: 8 } },
+													"\u25CF Active",
+												)
+											: null,
+									]),
+									React.createElement(
+										"button",
+										{
+											key: "run",
+											onClick: () => {
+												fetch("/api/flow/run", {
+													method: "POST",
+													headers: { "Content-Type": "application/json" },
+													body: JSON.stringify({
+														workflow_id: wf.id,
+														payload_path: flowPayload,
+													}),
+												})
+													.then((r) => r.json())
+													.then((data) => {
+														setFlowResult(JSON.stringify(data, null, 2));
+													});
+											},
+											style: Object.assign({}, buttonStyle(), {
+												background: "#7c3aed",
+											}),
+											disabled: !flowPayload,
+										},
+										"Run",
+									),
+								],
+							),
+						),
+			),
+			flowResult
+				? React.createElement(
+						"pre",
+						{
+							key: "result",
+							style: {
+								background: "#0f172a",
+								borderRadius: 8,
+								padding: 16,
+								color: "#e2e8f0",
+								overflow: "auto",
+								maxHeight: 300,
+								fontSize: 13,
+							},
+						},
+						flowResult,
+					)
+				: null,
+		]);
+	}
 
-  function renderScrub() {
-    return React.createElement(Card, { title: 'Integrity Scrub' }, [
-      React.createElement('div', { key: 'desc', style: { marginBottom: 16, color: '#94a3b8' } }, 'Establish file integrity baselines and detect silent corruption.'),
-      React.createElement('form', {
-        key: 'form',
-        onSubmit: function (e) {
-          e.preventDefault();
-          setScrubResult('Scanning...');
-          fetch('/api/scrub', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paths: [scrubPath] })
-          }).then(function (r) { return r.json(); }).then(function (data) {
-            setScrubResult(JSON.stringify(data, null, 2));
-          }).catch(function (err) { setScrubResult('Error: ' + err.message); });
-        },
-        style: { display: 'grid', gap: 12, gridTemplateColumns: '3fr auto', marginBottom: 16 }
-      }, [
-        React.createElement('input', {
-          key: 'path',
-          type: 'text',
-          value: scrubPath,
-          onChange: function (e) { setScrubPath(e.target.value); },
-          placeholder: 'Directory path to scrub...',
-          style: textInputStyle()
-        }),
-        React.createElement('button', { key: 'btn', type: 'submit', style: buttonStyle() }, 'Scrub')
-      ]),
-      scrubResult ? React.createElement('pre', { key: 'result', style: { background: '#0f172a', borderRadius: 8, padding: 16, color: '#e2e8f0', overflow: 'auto', maxHeight: 300, fontSize: 13 } }, scrubResult) : null
-    ]);
-  }
+	function renderScrub() {
+		return React.createElement(Card, { title: "Integrity Scrub" }, [
+			React.createElement(
+				"div",
+				{ key: "desc", style: { marginBottom: 16, color: "#94a3b8" } },
+				"Establish file integrity baselines and detect silent corruption.",
+			),
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: (e) => {
+						e.preventDefault();
+						setScrubResult("Scanning...");
+						fetch("/api/scrub", {
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({ paths: [scrubPath] }),
+						})
+							.then((r) => r.json())
+							.then((data) => {
+								setScrubResult(JSON.stringify(data, null, 2));
+							})
+							.catch((err) => {
+								setScrubResult(`Error: ${err.message}`);
+							});
+					},
+					style: {
+						display: "grid",
+						gap: 12,
+						gridTemplateColumns: "3fr auto",
+						marginBottom: 16,
+					},
+				},
+				[
+					React.createElement("input", {
+						key: "path",
+						type: "text",
+						value: scrubPath,
+						onChange: (e) => {
+							setScrubPath(e.target.value);
+						},
+						placeholder: "Directory path to scrub...",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"button",
+						{ key: "btn", type: "submit", style: buttonStyle() },
+						"Scrub",
+					),
+				],
+			),
+			scrubResult
+				? React.createElement(
+						"pre",
+						{
+							key: "result",
+							style: {
+								background: "#0f172a",
+								borderRadius: 8,
+								padding: 16,
+								color: "#e2e8f0",
+								overflow: "auto",
+								maxHeight: 300,
+								fontSize: 13,
+							},
+						},
+						scrubResult,
+					)
+				: null,
+		]);
+	}
 
-  function renderSearch() {
-    return React.createElement(Card, { title: 'Search' }, [
-      React.createElement('div', { key: 'desc', style: { marginBottom: 16, color: '#94a3b8' } }, 'Search files by name or content.'),
-      React.createElement('form', {
-        key: 'form',
-        onSubmit: function (e) {
-          e.preventDefault();
-          fetch('/api/search', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ query: searchQuery, paths: searchPath ? [searchPath] : [], content: searchContent })
-          }).then(function (r) { return r.json(); }).then(function (data) {
-            setSearchResults(data.results || data.files || []);
-          }).catch(function () { setSearchResults([]); });
-        },
-        style: { display: 'grid', gap: 12, gridTemplateColumns: '2fr 2fr auto', marginBottom: 16 }
-      }, [
-        React.createElement('input', {
-          key: 'query',
-          type: 'text',
-          value: searchQuery,
-          onChange: function (e) { setSearchQuery(e.target.value); },
-          placeholder: 'Search query...',
-          style: textInputStyle()
-        }),
-        React.createElement('input', {
-          key: 'path',
-          type: 'text',
-          value: searchPath,
-          onChange: function (e) { setSearchPath(e.target.value); },
-          placeholder: 'Search root (optional)',
-          style: textInputStyle()
-        }),
-        React.createElement('button', { key: 'btn', type: 'submit', style: buttonStyle() }, 'Search')
-      ]),
-      React.createElement('label', { key: 'content-toggle', style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16, color: '#94a3b8', cursor: 'pointer' } }, [
-        React.createElement('input', { type: 'checkbox', checked: searchContent, onChange: function (e) { setSearchContent(e.target.checked); } }),
-        'Search file contents'
-      ]),
-      searchResults.length > 0
-        ? React.createElement('div', { key: 'results', style: { maxHeight: 300, overflow: 'auto' } },
-            searchResults.map(function (r, i) {
-              return React.createElement('div', {
-                key: i,
-                style: { background: '#1e293b', borderRadius: 6, padding: 10, marginBottom: 4, fontFamily: 'monospace', fontSize: 13 }
-              }, typeof r === 'string' ? r : (r.path || r.uri || JSON.stringify(r)));
-            })
-          )
-        : React.createElement('div', { key: 'empty', style: { color: '#64748b' } }, 'No results yet.')
-    ]);
-  }
+	function renderSearch() {
+		return React.createElement(Card, { title: "Search" }, [
+			React.createElement(
+				"div",
+				{ key: "desc", style: { marginBottom: 16, color: "#94a3b8" } },
+				"Search files by name or content.",
+			),
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: (e) => {
+						e.preventDefault();
+						fetch("/api/search", {
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({
+								query: searchQuery,
+								paths: searchPath ? [searchPath] : [],
+								content: searchContent,
+							}),
+						})
+							.then((r) => r.json())
+							.then((data) => {
+								setSearchResults(data.results || data.files || []);
+							})
+							.catch(() => {
+								setSearchResults([]);
+							});
+					},
+					style: {
+						display: "grid",
+						gap: 12,
+						gridTemplateColumns: "2fr 2fr auto",
+						marginBottom: 16,
+					},
+				},
+				[
+					React.createElement("input", {
+						key: "query",
+						type: "text",
+						value: searchQuery,
+						onChange: (e) => {
+							setSearchQuery(e.target.value);
+						},
+						placeholder: "Search query...",
+						style: textInputStyle(),
+					}),
+					React.createElement("input", {
+						key: "path",
+						type: "text",
+						value: searchPath,
+						onChange: (e) => {
+							setSearchPath(e.target.value);
+						},
+						placeholder: "Search root (optional)",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"button",
+						{ key: "btn", type: "submit", style: buttonStyle() },
+						"Search",
+					),
+				],
+			),
+			React.createElement(
+				"label",
+				{
+					key: "content-toggle",
+					style: {
+						display: "flex",
+						alignItems: "center",
+						gap: 8,
+						marginBottom: 16,
+						color: "#94a3b8",
+						cursor: "pointer",
+					},
+				},
+				[
+					React.createElement("input", {
+						type: "checkbox",
+						checked: searchContent,
+						onChange: (e) => {
+							setSearchContent(e.target.checked);
+						},
+					}),
+					"Search file contents",
+				],
+			),
+			searchResults.length > 0
+				? React.createElement(
+						"div",
+						{ key: "results", style: { maxHeight: 300, overflow: "auto" } },
+						searchResults.map((r, i) =>
+							React.createElement(
+								"div",
+								{
+									key: i,
+									style: {
+										background: "#1e293b",
+										borderRadius: 6,
+										padding: 10,
+										marginBottom: 4,
+										fontFamily: "monospace",
+										fontSize: 13,
+									},
+								},
+								typeof r === "string"
+									? r
+									: r.path || r.uri || JSON.stringify(r),
+							),
+						),
+					)
+				: React.createElement(
+						"div",
+						{ key: "empty", style: { color: "#64748b" } },
+						"No results yet.",
+					),
+		]);
+	}
 
-  function renderExport() {
-    return React.createElement(Card, { title: 'Export' }, [
-      React.createElement('div', { key: 'desc', style: { marginBottom: 16, color: '#94a3b8' } }, 'Export scan results as JSON, CSV, or HTML.'),
-      React.createElement('form', {
-        key: 'form',
-        onSubmit: function (e) {
-          e.preventDefault();
-          setExportResult('Exporting...');
-          var format = exportFormat;
-          fetch('/api/export', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paths: [exportResult.split('\n')[0] || '.'], format: format })
-          }).then(function (r) { return r.text(); }).then(function (text) {
-            setExportResult(text);
-          }).catch(function (err) { setExportResult('Error: ' + err.message); });
-        },
-        style: { display: 'grid', gap: 12, gridTemplateColumns: '2fr 1fr auto', marginBottom: 16 }
-      }, [
-        React.createElement('input', {
-          key: 'path',
-          type: 'text',
-          value: exportPath,
-          onChange: function (e) { setExportPath(e.target.value); },
-          placeholder: 'Directory to scan and export...',
-          style: textInputStyle()
-        }),
-        React.createElement('select', {
-          key: 'format',
-          value: exportFormat,
-          onChange: function (e) { setExportFormat(e.target.value); },
-          style: Object.assign({}, textInputStyle(), { cursor: 'pointer' })
-        }, [
-          React.createElement('option', { key: 'json', value: 'json' }, 'JSON'),
-          React.createElement('option', { key: 'csv', value: 'csv' }, 'CSV'),
-          React.createElement('option', { key: 'html', value: 'html' }, 'HTML')
-        ]),
-        React.createElement('button', { key: 'btn', type: 'submit', style: buttonStyle() }, 'Export')
-      ]),
-      exportResult && exportResult !== 'Exporting...' ? React.createElement('pre', { key: 'result', style: { background: '#0f172a', borderRadius: 8, padding: 16, color: '#e2e8f0', overflow: 'auto', maxHeight: 400, fontSize: 12 } }, exportResult) : null
-    ]);
-  }
+	function renderExport() {
+		return React.createElement(Card, { title: "Export" }, [
+			React.createElement(
+				"div",
+				{ key: "desc", style: { marginBottom: 16, color: "#94a3b8" } },
+				"Export scan results as JSON, CSV, or HTML.",
+			),
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: (e) => {
+						e.preventDefault();
+						setExportResult("Exporting...");
+						var format = exportFormat;
+						fetch("/api/export", {
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({
+								paths: [exportResult.split("\n")[0] || "."],
+								format: format,
+							}),
+						})
+							.then((r) => r.text())
+							.then((text) => {
+								setExportResult(text);
+							})
+							.catch((err) => {
+								setExportResult(`Error: ${err.message}`);
+							});
+					},
+					style: {
+						display: "grid",
+						gap: 12,
+						gridTemplateColumns: "2fr 1fr auto",
+						marginBottom: 16,
+					},
+				},
+				[
+					React.createElement("input", {
+						key: "path",
+						type: "text",
+						value: exportPath,
+						onChange: (e) => {
+							setExportPath(e.target.value);
+						},
+						placeholder: "Directory to scan and export...",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"select",
+						{
+							key: "format",
+							value: exportFormat,
+							onChange: (e) => {
+								setExportFormat(e.target.value);
+							},
+							style: Object.assign({}, textInputStyle(), { cursor: "pointer" }),
+						},
+						[
+							React.createElement(
+								"option",
+								{ key: "json", value: "json" },
+								"JSON",
+							),
+							React.createElement(
+								"option",
+								{ key: "csv", value: "csv" },
+								"CSV",
+							),
+							React.createElement(
+								"option",
+								{ key: "html", value: "html" },
+								"HTML",
+							),
+						],
+					),
+					React.createElement(
+						"button",
+						{ key: "btn", type: "submit", style: buttonStyle() },
+						"Export",
+					),
+				],
+			),
+			exportResult && exportResult !== "Exporting..."
+				? React.createElement(
+						"pre",
+						{
+							key: "result",
+							style: {
+								background: "#0f172a",
+								borderRadius: 8,
+								padding: 16,
+								color: "#e2e8f0",
+								overflow: "auto",
+								maxHeight: 400,
+								fontSize: 12,
+							},
+						},
+						exportResult,
+					)
+				: null,
+		]);
+	}
 
-  function renderOrganize() {
-    return React.createElement(Card, { title: 'Organize (Dry Run)' }, [
-      React.createElement('div', { key: 'desc', style: { marginBottom: 16, color: '#94a3b8' } }, 'Preview file organization moves without executing them.'),
-      React.createElement('form', {
-        key: 'form',
-        onSubmit: function (e) {
-          e.preventDefault();
-          setOrganizeResult('Analyzing...');
-          fetch('/api/organize', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paths: [organizePath], rule: organizeRule })
-          }).then(function (r) { return r.json(); }).then(function (data) {
-            setOrganizeResult(JSON.stringify(data, null, 2));
-          }).catch(function (err) { setOrganizeResult('Error: ' + err.message); });
-        },
-        style: { display: 'grid', gap: 12, gridTemplateColumns: '2fr 2fr auto', marginBottom: 16 }
-      }, [
-        React.createElement('input', {
-          key: 'path',
-          type: 'text',
-          value: organizePath,
-          onChange: function (e) { setOrganizePath(e.target.value); },
-          placeholder: 'Directory to organize...',
-          style: textInputStyle()
-        }),
-        React.createElement('input', {
-          key: 'rule',
-          type: 'text',
-          value: organizeRule,
-          onChange: function (e) { setOrganizeRule(e.target.value); },
-          placeholder: '{extension}/{year}/{name}',
-          style: textInputStyle()
-        }),
-        React.createElement('button', { key: 'btn', type: 'submit', style: buttonStyle() }, 'Preview')
-      ]),
-      organizeResult ? React.createElement('pre', { key: 'result', style: { background: '#0f172a', borderRadius: 8, padding: 16, color: '#e2e8f0', overflow: 'auto', maxHeight: 300, fontSize: 13 } }, organizeResult) : null
-    ]);
-  }
+	function renderOrganize() {
+		return React.createElement(Card, { title: "Organize (Dry Run)" }, [
+			React.createElement(
+				"div",
+				{ key: "desc", style: { marginBottom: 16, color: "#94a3b8" } },
+				"Preview file organization moves without executing them.",
+			),
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: (e) => {
+						e.preventDefault();
+						setOrganizeResult("Analyzing...");
+						fetch("/api/organize", {
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({
+								paths: [organizePath],
+								rule: organizeRule,
+							}),
+						})
+							.then((r) => r.json())
+							.then((data) => {
+								setOrganizeResult(JSON.stringify(data, null, 2));
+							})
+							.catch((err) => {
+								setOrganizeResult(`Error: ${err.message}`);
+							});
+					},
+					style: {
+						display: "grid",
+						gap: 12,
+						gridTemplateColumns: "2fr 2fr auto",
+						marginBottom: 16,
+					},
+				},
+				[
+					React.createElement("input", {
+						key: "path",
+						type: "text",
+						value: organizePath,
+						onChange: (e) => {
+							setOrganizePath(e.target.value);
+						},
+						placeholder: "Directory to organize...",
+						style: textInputStyle(),
+					}),
+					React.createElement("input", {
+						key: "rule",
+						type: "text",
+						value: organizeRule,
+						onChange: (e) => {
+							setOrganizeRule(e.target.value);
+						},
+						placeholder: "{extension}/{year}/{name}",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"button",
+						{ key: "btn", type: "submit", style: buttonStyle() },
+						"Preview",
+					),
+				],
+			),
+			organizeResult
+				? React.createElement(
+						"pre",
+						{
+							key: "result",
+							style: {
+								background: "#0f172a",
+								borderRadius: 8,
+								padding: 16,
+								color: "#e2e8f0",
+								overflow: "auto",
+								maxHeight: 300,
+								fontSize: 13,
+							},
+						},
+						organizeResult,
+					)
+				: null,
+		]);
+	}
 
-  
-function renderDeleteDupes() {
-  return React.createElement(Card, { title: 'Delete Duplicates' }, [
-    React.createElement('div', { key: 'desc', style: { marginBottom: 16, color: '#94a3b8' } }, 'Find and remove duplicate files, keeping one copy of each.'),
-    React.createElement('form', { key: 'form', onSubmit: function (e) {
-      e.preventDefault();
-      fetch('/api/delete-duplicates', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: deleteDupesPath, dryRun: true })
-      }).then(function (r) { return r.json(); }).then(function (data) {
-        setDeleteDupesResult(data);
-      }).catch(function () { setDeleteDupesResult(null); });
-    }, style: { display: 'grid', gap: 12, gridTemplateColumns: '3fr auto', marginBottom: 16 } }, [
-      React.createElement('input', { key: 'path', type: 'text', value: deleteDupesPath,
-        onChange: function (e) { setDeleteDupesPath(e.target.value); },
-        placeholder: 'Directory to deduplicate...', style: textInputStyle() }),
-      React.createElement('button', { key: 'btn', type: 'submit', style: buttonStyle() }, 'Preview Dupes')
-    ]),
-    deleteDupesResult !== null ? React.createElement('pre', { key: 'result',
-      style: { background: '#0f172a', borderRadius: 8, padding: 16, color: '#e2e8f0', overflow: 'auto', maxHeight: 400, fontSize: 13 } },
-      JSON.stringify(deleteDupesResult, null, 2)) : null
-  ]);
+	function renderDeleteDupes() {
+		return React.createElement(Card, { title: "Delete Duplicates" }, [
+			React.createElement(
+				"div",
+				{ key: "desc", style: { marginBottom: 16, color: "#94a3b8" } },
+				"Find duplicate files and quarantine them into a to-delete/ folder (never hard-deleted), keeping one copy of each.",
+			),
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: (e) => {
+						e.preventDefault();
+						fetch("/api/delete-duplicates", {
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({ path: deleteDupesPath, dryRun: true }),
+						})
+							.then((r) => r.json())
+							.then((data) => {
+								setDeleteDupesResult(data);
+							})
+							.catch(() => {
+								setDeleteDupesResult(null);
+							});
+					},
+					style: {
+						display: "grid",
+						gap: 12,
+						gridTemplateColumns: "3fr auto",
+						marginBottom: 16,
+					},
+				},
+				[
+					React.createElement("input", {
+						key: "path",
+						type: "text",
+						value: deleteDupesPath,
+						onChange: (e) => {
+							setDeleteDupesPath(e.target.value);
+						},
+						placeholder: "Directory to deduplicate...",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"button",
+						{ key: "btn", type: "submit", style: buttonStyle() },
+						"Preview Dupes",
+					),
+				],
+			),
+			deleteDupesResult !== null
+				? React.createElement(
+						"pre",
+						{
+							key: "result",
+							style: {
+								background: "#0f172a",
+								borderRadius: 8,
+								padding: 16,
+								color: "#e2e8f0",
+								overflow: "auto",
+								maxHeight: 400,
+								fontSize: 13,
+							},
+						},
+						JSON.stringify(deleteDupesResult, null, 2),
+					)
+				: null,
+		]);
+	}
+
+	function renderCount() {
+		return React.createElement(Card, { title: "File Count" }, [
+			React.createElement(
+				"div",
+				{ key: "desc", style: { marginBottom: 16, color: "#94a3b8" } },
+				"Quick file, duplicate, and wasted-space count.",
+			),
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: (e) => {
+						e.preventDefault();
+						fetch("/api/count", {
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({ paths: [countPath] }),
+						})
+							.then((r) => r.json())
+							.then((data) => {
+								setCountResult(data);
+							})
+							.catch(() => {
+								setCountResult(null);
+							});
+					},
+					style: {
+						display: "grid",
+						gap: 12,
+						gridTemplateColumns: "3fr auto",
+						marginBottom: 16,
+					},
+				},
+				[
+					React.createElement("input", {
+						key: "path",
+						type: "text",
+						value: countPath,
+						onChange: (e) => {
+							setCountPath(e.target.value);
+						},
+						placeholder: "Directory to count...",
+						style: textInputStyle(),
+					}),
+					React.createElement(
+						"button",
+						{ key: "btn", type: "submit", style: buttonStyle() },
+						"Count",
+					),
+				],
+			),
+			countResult !== null
+				? React.createElement(
+						"div",
+						{
+							key: "stats",
+							style: {
+								display: "grid",
+								gridTemplateColumns: "1fr 1fr 1fr",
+								gap: 16,
+							},
+						},
+						[
+							React.createElement(
+								"div",
+								{
+									key: "files",
+									style: {
+										background: "#1e293b",
+										borderRadius: 12,
+										padding: 20,
+										textAlign: "center",
+									},
+								},
+								[
+									React.createElement(
+										"div",
+										{
+											style: {
+												fontSize: 32,
+												fontWeight: 700,
+												color: "#7dd3fc",
+											},
+										},
+										countResult.count || "0",
+									),
+									React.createElement(
+										"div",
+										{ style: { color: "#94a3b8", marginTop: 4 } },
+										"Files",
+									),
+								],
+							),
+							React.createElement(
+								"div",
+								{
+									key: "dupes",
+									style: {
+										background: "#1e293b",
+										borderRadius: 12,
+										padding: 20,
+										textAlign: "center",
+									},
+								},
+								[
+									React.createElement(
+										"div",
+										{
+											style: {
+												fontSize: 32,
+												fontWeight: 700,
+												color: "#f472b6",
+											},
+										},
+										countResult.duplicates || "0",
+									),
+									React.createElement(
+										"div",
+										{ style: { color: "#94a3b8", marginTop: 4 } },
+										"Duplicate Groups",
+									),
+								],
+							),
+							React.createElement(
+								"div",
+								{
+									key: "waste",
+									style: {
+										background: "#1e293b",
+										borderRadius: 12,
+										padding: 20,
+										textAlign: "center",
+									},
+								},
+								[
+									React.createElement(
+										"div",
+										{
+											style: {
+												fontSize: 32,
+												fontWeight: 700,
+												color: "#fbbf24",
+											},
+										},
+										countResult.wasted_mb || "0",
+									),
+									React.createElement(
+										"div",
+										{ style: { color: "#94a3b8", marginTop: 4 } },
+										"Wasted MB",
+									),
+								],
+							),
+						],
+					)
+				: React.createElement(
+						"div",
+						{ key: "empty", style: { color: "#64748b" } },
+						"Enter a path and click Count.",
+					),
+		]);
+	}
+
+	if (activeTab === "scanner") {
+		content = renderScan();
+	} else if (activeTab === "duplicates") {
+		content = renderDuplicates();
+	} else if (activeTab === "stats") {
+		content = renderStats();
+	} else if (activeTab === "hash") {
+		content = renderHash();
+	} else if (activeTab === "metadata") {
+		content = renderMetadata();
+	} else if (activeTab === "lint") {
+		content = renderLint();
+	} else if (activeTab === "history") {
+		content = renderHistory();
+	} else if (activeTab === "ignore") {
+		content = renderIgnoreRules();
+	} else if (activeTab === "flow") {
+		content = renderFlow();
+	} else if (activeTab === "scrub") {
+		content = renderScrub();
+	} else if (activeTab === "export") {
+		content = renderExport();
+	} else if (activeTab === "organize") {
+		content = renderOrganize();
+	} else if (activeTab === "count") {
+		content = renderCount();
+	} else if (activeTab === "delete-dupes") {
+		content = renderDeleteDupes();
+	} else if (activeTab === "search") {
+		content = renderSearch();
+	}
+
+	return React.createElement(
+		"div",
+		{
+			style: {
+				minHeight: "100vh",
+				padding: 32,
+				background: "radial-gradient(circle at top, #16213a 0%, #0b1220 60%)",
+				color: "#e2e8f0",
+			},
+		},
+		React.createElement(
+			"div",
+			{
+				style: { maxWidth: 1240, margin: "0 auto", display: "grid", gap: 24 },
+			},
+			[
+				React.createElement(
+					"div",
+					{
+						key: "header",
+						style: {
+							display: "flex",
+							justifyContent: "space-between",
+							alignItems: "center",
+						},
+					},
+					[
+						React.createElement(
+							"h1",
+							{
+								key: "title",
+								style: { margin: 0, fontSize: 28, color: "#f8fafc" },
+							},
+							"bobfilez React Web UI",
+						),
+						React.createElement(
+							StatusBadge,
+							{ key: "status", color: statusColor },
+							`API: ${apiStatus}`,
+						),
+					],
+				),
+				React.createElement(
+					"div",
+					{
+						key: "nav",
+						style: {
+							display: "flex",
+							gap: 16,
+							borderBottom: "1px solid rgba(148, 163, 184, 0.2)",
+							paddingBottom: 16,
+							flexWrap: "wrap",
+						},
+					},
+					[
+						React.createElement(
+							"button",
+							{
+								key: "dashboard",
+								onClick: () => {
+									setActiveTab("dashboard");
+								},
+								style: buttonStyle(activeTab === "dashboard"),
+							},
+							"Dashboard",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "scanner",
+								onClick: () => {
+									setActiveTab("scanner");
+								},
+								style: buttonStyle(activeTab === "scanner"),
+							},
+							"Scanner",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "duplicates",
+								onClick: () => {
+									setActiveTab("duplicates");
+								},
+								style: buttonStyle(activeTab === "duplicates"),
+							},
+							"Duplicates",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "stats",
+								onClick: () => {
+									setActiveTab("stats");
+								},
+								style: buttonStyle(activeTab === "stats"),
+							},
+							"Statistics",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "hash",
+								onClick: () => {
+									setActiveTab("hash");
+								},
+								style: buttonStyle(activeTab === "hash"),
+							},
+							"Hasher",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "metadata",
+								onClick: () => {
+									setActiveTab("metadata");
+								},
+								style: buttonStyle(activeTab === "metadata"),
+							},
+							"Metadata",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "lint",
+								onClick: () => {
+									setActiveTab("lint");
+								},
+								style: buttonStyle(activeTab === "lint"),
+							},
+							"Lint",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "history",
+								onClick: () => {
+									setActiveTab("history");
+								},
+								style: buttonStyle(activeTab === "history"),
+							},
+							"History",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "ignore",
+								onClick: () => {
+									setActiveTab("ignore");
+								},
+								style: buttonStyle(activeTab === "ignore"),
+							},
+							"Ignore Rules",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "search",
+								onClick: () => {
+									setActiveTab("search");
+								},
+								style: buttonStyle(activeTab === "search"),
+							},
+							"Search",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "flow",
+								onClick: () => {
+									setActiveTab("flow");
+								},
+								style: buttonStyle(activeTab === "flow"),
+							},
+							"Flow",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "scrub",
+								onClick: () => {
+									setActiveTab("scrub");
+								},
+								style: buttonStyle(activeTab === "scrub"),
+							},
+							"Scrub",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "export",
+								onClick: () => {
+									setActiveTab("export");
+								},
+								style: buttonStyle(activeTab === "export"),
+							},
+							"Export",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "organize",
+								onClick: () => {
+									setActiveTab("organize");
+								},
+								style: buttonStyle(activeTab === "organize"),
+							},
+							"Organize",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "count",
+								onClick: () => {
+									setActiveTab("count");
+								},
+								style: buttonStyle(activeTab === "count"),
+							},
+							"Count",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "delete-dupes",
+								onClick: () => {
+									setActiveTab("delete-dupes");
+								},
+								style: buttonStyle(activeTab === "delete-dupes"),
+							},
+							"Delete Dupes",
+						),
+					],
+				),
+				content,
+			],
+		),
+	);
 }
 
-function renderCount() {
-    return React.createElement(Card, { title: 'File Count' }, [
-      React.createElement('div', { key: 'desc', style: { marginBottom: 16, color: '#94a3b8' } }, 'Quick file, duplicate, and wasted-space count.'),
-      React.createElement('form', {
-        key: 'form',
-        onSubmit: function (e) {
-          e.preventDefault();
-          fetch('/api/count', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ paths: [countPath] })
-          }).then(function (r) { return r.json(); }).then(function (data) {
-            setCountResult(data);
-          }).catch(function () { setCountResult(null); });
-        },
-        style: { display: 'grid', gap: 12, gridTemplateColumns: '3fr auto', marginBottom: 16 }
-      }, [
-        React.createElement('input', {
-          key: 'path',
-          type: 'text',
-          value: countPath,
-          onChange: function (e) { setCountPath(e.target.value); },
-          placeholder: 'Directory to count...',
-          style: textInputStyle()
-        }),
-        React.createElement('button', { key: 'btn', type: 'submit', style: buttonStyle() }, 'Count')
-      ]),
-      countResult !== null ? React.createElement('div', { key: 'stats', style: { display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 } }, [
-        React.createElement('div', { key: 'files', style: { background: '#1e293b', borderRadius: 12, padding: 20, textAlign: 'center' } }, [
-          React.createElement('div', { style: { fontSize: 32, fontWeight: 700, color: '#7dd3fc' } }, countResult.count || '0'),
-          React.createElement('div', { style: { color: '#94a3b8', marginTop: 4 } }, 'Files')
-        ]),
-        React.createElement('div', { key: 'dupes', style: { background: '#1e293b', borderRadius: 12, padding: 20, textAlign: 'center' } }, [
-          React.createElement('div', { style: { fontSize: 32, fontWeight: 700, color: '#f472b6' } }, countResult.duplicates || '0'),
-          React.createElement('div', { style: { color: '#94a3b8', marginTop: 4 } }, 'Duplicate Groups')
-        ]),
-        React.createElement('div', { key: 'waste', style: { background: '#1e293b', borderRadius: 12, padding: 20, textAlign: 'center' } }, [
-          React.createElement('div', { style: { fontSize: 32, fontWeight: 700, color: '#fbbf24' } }, countResult.wasted_mb || '0'),
-          React.createElement('div', { style: { color: '#94a3b8', marginTop: 4 } }, 'Wasted MB')
-        ])
-      ]) : React.createElement('div', { key: 'empty', style: { color: '#64748b' } }, 'Enter a path and click Count.')
-    ]);
-  }
-
-  if (activeTab === 'scanner') {
-    content = renderScan();
-  } else if (activeTab === 'duplicates') {
-    content = renderDuplicates();
-  } else if (activeTab === 'stats') {
-    content = renderStats();
-  } else if (activeTab === 'hash') {
-    content = renderHash();
-  } else if (activeTab === 'metadata') {
-    content = renderMetadata();
-  } else if (activeTab === 'lint') {
-    content = renderLint();
-  } else if (activeTab === 'history') {
-    content = renderHistory();
-  } else if (activeTab === 'ignore') {
-    content = renderIgnoreRules();
-  } else if (activeTab === 'flow') {
-    content = renderFlow();
-  } else if (activeTab === 'scrub') {
-    content = renderScrub();
-  } else if (activeTab === 'export') {
-    content = renderExport();
-  } else if (activeTab === 'organize') {
-    content = renderOrganize();
-  } else if (activeTab === 'count') {
-    content = renderCount();
-} else if (activeTab === 'delete-dupes') {
-    content = renderDeleteDupes();
-} else if (activeTab === 'delete-dupes') {
-    content = renderDeleteDupes();
-}
-
-  } else if (activeTab === 'search') {
-    content = renderSearch();
-  }
-
-  return React.createElement('div', {
-    style: {
-      minHeight: '100vh',
-      padding: 32,
-      background: 'radial-gradient(circle at top, #16213a 0%, #0b1220 60%)',
-      color: '#e2e8f0'
-    }
-  }, React.createElement('div', {
-    style: { maxWidth: 1240, margin: '0 auto', display: 'grid', gap: 24 }
-  }, [
-    React.createElement('div', { key: 'header', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } }, [
-      React.createElement('h1', { key: 'title', style: { margin: 0, fontSize: 28, color: '#f8fafc' } }, 'bobfilez React Web UI'),
-      React.createElement(StatusBadge, { key: 'status', color: statusColor }, 'API: ' + apiStatus)
-    ]),
-    React.createElement('div', { key: 'nav', style: { display: 'flex', gap: 16, borderBottom: '1px solid rgba(148, 163, 184, 0.2)', paddingBottom: 16, flexWrap: 'wrap' } }, [
-      React.createElement('button', { key: 'dashboard', onClick: function () { setActiveTab('dashboard'); }, style: buttonStyle(activeTab === 'dashboard') }, 'Dashboard'),
-      React.createElement('button', { key: 'scanner', onClick: function () { setActiveTab('scanner'); }, style: buttonStyle(activeTab === 'scanner') }, 'Scanner'),
-      React.createElement('button', { key: 'duplicates', onClick: function () { setActiveTab('duplicates'); }, style: buttonStyle(activeTab === 'duplicates') }, 'Duplicates'),
-      React.createElement('button', { key: 'stats', onClick: function () { setActiveTab('stats'); }, style: buttonStyle(activeTab === 'stats') }, 'Statistics'),
-      React.createElement('button', { key: 'hash', onClick: function () { setActiveTab('hash'); }, style: buttonStyle(activeTab === 'hash') }, 'Hasher'),
-      React.createElement('button', { key: 'metadata', onClick: function () { setActiveTab('metadata'); }, style: buttonStyle(activeTab === 'metadata') }, 'Metadata'),
-      React.createElement('button', { key: 'lint', onClick: function () { setActiveTab('lint'); }, style: buttonStyle(activeTab === 'lint') }, 'Lint'),
-      React.createElement('button', { key: 'history', onClick: function () { setActiveTab('history'); }, style: buttonStyle(activeTab === 'history') }, 'History'),
-      React.createElement('button', { key: 'ignore', onClick: function () { setActiveTab('ignore'); }, style: buttonStyle(activeTab === 'ignore') }, 'Ignore Rules'),
-      React.createElement('button', { key: 'search', onClick: function () { setActiveTab('search'); }, style: buttonStyle(activeTab === 'search') }, 'Search'),
-      React.createElement('button', { key: 'flow', onClick: function () { setActiveTab('flow'); }, style: buttonStyle(activeTab === 'flow') }, 'Flow'),
-      React.createElement('button', { key: 'scrub', onClick: function () { setActiveTab('scrub'); }, style: buttonStyle(activeTab === 'scrub') }, 'Scrub'),
-      React.createElement('button', { key: 'export', onClick: function () { setActiveTab('export'); }, style: buttonStyle(activeTab === 'export') }, 'Export'),
-      React.createElement('button', { key: 'organize', onClick: function () { setActiveTab('organize'); }, style: buttonStyle(activeTab === 'organize') }, 'Organize'),
-      React.createElement('button', { key: 'count', onClick: function () { setActiveTab('count'); }, style: buttonStyle(activeTab === 'count') }, 'Count'),
-      React.createElement('button', { key: 'delete-dupes', onClick: function () { setActiveTab('delete-dupes'); }, style: buttonStyle(activeTab === 'delete-dupes') }, 'Delete Dupes')
-    ]),
-    content
-  ]));
-}
-
-createRoot(document.getElementById('root')).render(React.createElement(App));
+createRoot(document.getElementById("root")).render(React.createElement(App));

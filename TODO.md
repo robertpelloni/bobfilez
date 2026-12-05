@@ -33,6 +33,7 @@
   `/api/delete-duplicates`, pinned by `wiring.test.js`.
 
 ## Immediate (Short Term)
+
 - [x] **Autonomous Sync**: Implement real-time file synchronization across nodes.
 - [x] **Distributed Coordination**: Integrate version tracking into the core Engine.
 - [x] **Robust Error Handling**: retry mechanism implemented for file operations.
@@ -54,6 +55,7 @@
 - [x] **Vector-Semantic Search**: Integrate local Clip/BERT for AI-driven file discovery in Explorer.
 
 ## In Progress
+
 - [x] **Advanced Media Analysis**: Video Perceptual Hashing and Audio Fingerprinting implemented.
 - [x] **Real-time File Watcher (Shadow Sorter)**: Kernel-level directory monitoring with debounce.
 - [ ] **Shell Replacement (`bob_shell`)**: PARKED (scope cut —
@@ -66,10 +68,12 @@
   hosts — owner infrastructure, not scheduled here.)
 
 ## Bug Fixes
+
 - [ ] Resolve any remaining linker issues with `vcpkg` and cloud SDKs in non-standard environments.
-- [ ] Compile and configure `btk`, `bobui`, and `ultimatepp` successfully so they can be consumed by the frontend target apps.
+- [ ] ~~Compile and configure `btk`, `bobui`, and `ultimatepp` for frontend targets~~ PARKED (scope cut 2026-12-01): native GUI lanes archived to `archive/gui-lanes-2026-12-01/`; Qt6 frozen. No toolkit work without an owner decision.
 
 ## Low Priority
+
 - [ ] Web GUI (`bobui_web`) polish and additional REST API endpoints.
 - [x] Example `rules.yaml` files for various user personas (Photographer, SysAdmin).
 

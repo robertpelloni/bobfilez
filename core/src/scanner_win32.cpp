@@ -8,6 +8,7 @@
 
 #include "fo/core/interfaces.hpp"
 #include "fo/core/registry.hpp"
+#include "fo/core/fs_walk.hpp"
 
 namespace fo::core {
 
@@ -95,6 +96,8 @@ public:
                     // junction makes the walk re-scan the same
                     // subtree until path-length failure, and the
                     // phantom copies pollute the file index.
+                    // Quarantine (to-delete/) is trash, not content.
+                    if (fo::core::is_quarantine_dir(p)) continue;
                     bool reparse = (ffd.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0;
                     if (!reparse || follow_symlinks) stack.push_back(p);
                 } else {

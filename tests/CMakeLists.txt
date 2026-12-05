@@ -23,6 +23,8 @@ add_executable(fo_tests
     test_scanners.cpp
     test_deep_walks.cpp
     test_thread_containment.cpp
+    test_search_engine.cpp
+    test_vault_manager.cpp
 )
 target_link_libraries(fo_tests PRIVATE fo_core GTest::gtest_main)
 if(TARGET fo_c_api)

@@ -56,7 +56,7 @@ static std::pair<int, std::string> run_cmd(const std::string& cmd) {
 }
 
 /// Check whether a tool is available on PATH
-static bool tool_available(const std::string& name) {
+[[maybe_unused]] static bool tool_available(const std::string& name) {
 #ifdef _WIN32
     auto [rc, out] = run_cmd("where " + name + " 2>nul");
 #else
@@ -550,7 +550,7 @@ public:
     std::vector<std::string> supported_input_extensions() const override { return {"pdf"}; }
     std::vector<std::string> supported_output_extensions(const std::string&) const override { return {"png","jpg","txt","html"}; }
     std::vector<ConvertOption> available_options(const std::string&, const std::string&) const override { return {}; }
-    ConversionResult convert(const std::filesystem::path& in, const std::filesystem::path& out, const std::map<std::string, std::string>& opts) override {
+    ConversionResult convert(const std::filesystem::path& in, const std::filesystem::path& out, const std::map<std::string, std::string>& ) override {
         std::string target = out.extension().string();
         std::transform(target.begin(), target.end(), target.begin(), ::tolower);
         std::string cmd;
@@ -574,7 +574,7 @@ public:
     std::vector<std::string> supported_input_extensions() const override { return {"html","htm"}; }
     std::vector<std::string> supported_output_extensions(const std::string&) const override { return {"pdf","png","jpg"}; }
     std::vector<ConvertOption> available_options(const std::string&, const std::string&) const override { return {}; }
-    ConversionResult convert(const std::filesystem::path& in, const std::filesystem::path& out, const std::map<std::string, std::string>& opts) override {
+    ConversionResult convert(const std::filesystem::path& in, const std::filesystem::path& out, const std::map<std::string, std::string>& ) override {
         std::string target = out.extension().string();
         std::string tool = (target == ".pdf") ? "wkhtmltopdf" : "wkhtmltoimage";
         std::string cmd = tool + " \"" + in.string() + "\" \"" + out.string() + "\"";
@@ -596,7 +596,7 @@ public:
     std::vector<std::string> supported_input_extensions() const override { return {"svg","pdf","eps","ai"}; }
     std::vector<std::string> supported_output_extensions(const std::string&) const override { return {"png","jpg","pdf","svg","eps"}; }
     std::vector<ConvertOption> available_options(const std::string&, const std::string&) const override { return {}; }
-    ConversionResult convert(const std::filesystem::path& in, const std::filesystem::path& out, const std::map<std::string, std::string>& opts) override {
+    ConversionResult convert(const std::filesystem::path& in, const std::filesystem::path& out, const std::map<std::string, std::string>& ) override {
         std::string cmd = "inkscape \"" + in.string() + "\" --export-filename=\"" + out.string() + "\"";
         auto t0 = std::chrono::steady_clock::now();
         auto [rc, out_str] = run_cmd(cmd);
@@ -616,7 +616,7 @@ public:
     std::vector<std::string> supported_input_extensions() const override { return {"wav","mp3","flac","ogg","aiff"}; }
     std::vector<std::string> supported_output_extensions(const std::string&) const override { return {"wav","mp3","flac","ogg","aiff"}; }
     std::vector<ConvertOption> available_options(const std::string&, const std::string&) const override { return {}; }
-    ConversionResult convert(const std::filesystem::path& in, const std::filesystem::path& out, const std::map<std::string, std::string>& opts) override {
+    ConversionResult convert(const std::filesystem::path& in, const std::filesystem::path& out, const std::map<std::string, std::string>& ) override {
         std::string cmd = "sox \"" + in.string() + "\" \"" + out.string() + "\"";
         auto t0 = std::chrono::steady_clock::now();
         auto [rc, out_str] = run_cmd(cmd);
@@ -636,7 +636,7 @@ public:
     std::vector<std::string> supported_input_extensions() const override { return {"zip","7z","tar","gz","rar"}; }
     std::vector<std::string> supported_output_extensions(const std::string&) const override { return {"zip","7z","tar","gz"}; }
     std::vector<ConvertOption> available_options(const std::string&, const std::string&) const override { return {}; }
-    ConversionResult convert(const std::filesystem::path& in, const std::filesystem::path& out, const std::map<std::string, std::string>& opts) override {
+    ConversionResult convert(const std::filesystem::path& in, const std::filesystem::path& out, const std::map<std::string, std::string>& ) override {
         std::filesystem::path tmp = std::filesystem::temp_directory_path() / ("fo_conv_" + std::to_string(std::hash<std::string>{}(in.string())));
         std::filesystem::create_directories(tmp);
         std::system(("7z x \"" + in.string() + "\" -o\"" + tmp.string() + "\" -y").c_str());

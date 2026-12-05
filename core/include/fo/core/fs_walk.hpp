@@ -35,6 +35,26 @@ inline bool is_link_like(const std::filesystem::path& p) {
     return false;
 }
 
+// Quarantine folder (dedupe safety pass, 2026-12-01): applied
+// delete-duplicates moves duplicates into a `to-delete/` folder
+// instead of unlinking them. Quarantined files are pending
+// deletion, not content: walkers skip the folder on descent so
+// trash can never re-form duplicate groups, get re-hashed into
+// the index, or be organized back into the tree. An explicitly
+// named to-delete root still scans (recovery visibility).
+inline bool is_quarantine_dir(const std::filesystem::path& p) {
+    return p.filename() == "to-delete";
+}
+
+// True when any PARENT directory of the file is a quarantine
+// folder (the file itself may be named anything).
+inline bool in_quarantine(const std::filesystem::path& file) {
+    for (const auto& part : file.parent_path()) {
+        if (part == "to-delete") return true;
+    }
+    return false;
+}
+
 // Collect every regular file under `root` with a manual stack
 // DFS (per-level directory_iterator, error codes only).
 //
@@ -163,7 +183,8 @@ inline std::vector<std::filesystem::path> collect_regular_files(
             if (dec) { dec.clear(); break; }
             std::error_code fec;
             if (it->is_directory(fec) && !fec) {
-                if (follow_dir_symlinks || !is_link_like(it->path())) {
+                if (!is_quarantine_dir(it->path()) &&
+                    (follow_dir_symlinks || !is_link_like(it->path()))) {
                     stack.push_back(it->path());
                 }
                 continue;

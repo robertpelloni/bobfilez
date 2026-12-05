@@ -4,7 +4,7 @@
 
 # AGENTS.md
 
-**Generated:** 2026-04-08 | **Commit:** pending | **Branch:** main | **Version:** 6.0.73
+**Generated:** 2026-12-01 | **Commit:** `3dbac7594` | **Branch:** main | **Version:** 6.5.147
 
 > Full guidelines: [docs/UNIVERSAL_LLM_INSTRUCTIONS.md](docs/UNIVERSAL_LLM_INSTRUCTIONS.md)
 
@@ -18,9 +18,11 @@
 bobfilez/
 ├── core/           # fo_core static library (interfaces, providers, engine, DB)
 ├── cli/            # fo_cli executable (15+ commands)
-├── gui/            # fo_gui / fo_omni native UI targets (BobUI/Qt6 active path)
-├── bobui_web/      # Web-based dashboard (legacy name retained)
-├── tests/          # GTest unit/integration tests (63 tests)
+├── gui/            # fo_gui / fo_omni QML shell (PARKED — not a supported UI, see Product Verdict)
+├── frontends/qt/   # Qt6 demo lane (FROZEN designated successor on paper only)
+├── archive/        # Archived GUI lanes (bobui/juce/btk/bobgui_app) + historical cleanup
+├── bobui_web/      # Web dashboard — THE supported UI (web-first, see Product Verdict)
+├── tests/          # GTest unit/integration tests (158 tests)
 ├── benchmarks/     # Google Benchmark harness
 ├── libs/           # 130+ git submodules (DO NOT modify directly)
 ├── docs/           # Documentation (ROADMAP, SUBMODULES, LLM_INSTRUCTIONS)
@@ -104,7 +106,64 @@ git submodule status                         # Check status
 python scripts/generate_dashboard.py         # Update dashboard
 ```
 
-## Current Status (v6.0.73)
+## Product Verdict & Direction (2026-12-01 three-model consensus)
+
+> **Consensus:** Muse (Bobbi) + Gemini + ChatGPT, independently briefed and unanimous.
+> Full record: `scripts/archive/consensus-2026-12-01.md`.
+>
+> **Banner: "the engine is real, the empire is not — thirty days making the engine
+> undeniable and the docs honest, and the empire waits."**
+
+**What bobfilez is:** a research monorepo wrapped around ONE real product core — a
+C++20 file organization/deduplication engine. **Functional beta approaching
+productization; not a shipping product.** The milestone that matters: an independent
+user can install it, organize real files safely, recover from failures, and understand
+the results unaided.
+
+**UI direction — web-first PERMANENTLY (unanimous).** `bobui_web` is the supported UI.
+The four non-Qt native demo lanes (BobUI, JUCE, BTK, BobGUI) are **archived** in
+`archive/gui-lanes-2026-12-01/`. Qt6 survives **only as a frozen designated successor
+on paper** (standard toolchain; the plausible path if native is ever truly needed) —
+never as an active lane. Do not relitigate this decision.
+
+**Scope — 30-day feature freeze (unanimous).** Focus: core engine + CLI/web parity +
+release reliability. The Omni*suite (OmniCrypt/Vision/Audio/Cluster/TimeMachine/…)
+is **frozen full stop** — separate products pretending to be features. No new Omni*
+scaffolding, no new native GUI frameworks, no new submodules, no big rewrites while
+integrations are unfinished. New features only by completing/integrating/improving
+existing functionality.
+
+### Subsystem maturity matrix (verdict pass)
+
+| Subsystem | Verdict | Evidence |
+|-----------|---------|----------|
+| fo_core engine (scan/hash/dedupe/organize/lint/search/audit/vault) | **SHIPPED** | 158/158 CTest, 0 warnings MSVC |
+| fo_cli (15+ commands) | **SHIPPED** | exercised by CliFixture integration tests |
+| bobui_web dashboard + Express bridge | **SHIPPED** | 41/41 Node wiring tests, ~100% CLI parity |
+| fo_c_api (C ABI) | **SHIPPED** | c_api_smoke.c + gtest coverage |
+| SearchEngine (engine + CLI + C API) | **SHIPPED** | 15 engine tests + CLI wiring |
+| Oracle RAG | **PARTIAL** | Phase-1 search/score/citations; honesty-tested; no local LLM synthesis yet |
+| Clerk / Watch daemons | **PARTIAL** | background start/stop wired; not production-hardened |
+| Enhanced file ops / batch rename / conversion / metadata / OCR | **PARTIAL** | real providers, tested basics; not all edge paths proven |
+| OmniCrypt, OmniVision, OmniAudio, OmniCluster, OmniMount, OmniGit, OmniPeek, OmniSec, OmniClerk, OmniTerminal, OmniShare, OmniGraph, OmniFlow, OmniVerse, TimeMachine, OmniOracle (beyond Phase-1) | **SCAFFOLD** | feature claims + partial code/tests; frozen — do not build on them |
+| Native GUI lanes (BobUI/JUCE/BTK/BobGUI) | **ARCHIVED** | none build end-to-end; frozen out per consensus |
+| Qt6 demo lane | **FROZEN (paper)** | designated successor only; not active |
+| QML OmniShell (gui/, gui/omni) | **PARKED** | ~10k lines QML, blocked on toolchains; not a supported UI |
+
+**Prohibitions (30 days):** no new native GUI frameworks; no new Omni* scaffolding;
+no new submodules (existing ones untouched per Robert); no architectural rewrites
+while integrations are unfinished.
+
+## Current Status (v6.5.147)
+
+> Historical changelog-style entries below. Claims predating the 2026-12-01
+> verdict pass are historical records — the **Product Verdict & Direction**
+> section above is the source of truth for what is shipped/partial/scaffold.
+
+- ✅ **Safety Standard**: `organize`/`rename`/`rename-batch`/`delete-duplicates` are preview-by-default (`--apply` to act, `--dry-run` always wins); delete-duplicates quarantines into `to-delete/` and never hard-deletes; quarantine invisible to all scanners.
+- ✅ **Multi-Model Consensus Execution**: 3-leg consensus (muse.ai sidechat + Gemini + ChatGPT via Edge CDP) drove the honesty pass (AGENTS.md Product Verdict + maturity matrix), GUI-lane archival (`archive/gui-lanes-2026-12-01/`, Qt6 frozen), and roadmap rewrite.
+- ✅ **C API Export Tested + Missing-Root Rejection**: export json/csv/html covered (last untested C API family); `collect_files` rejects missing roots at all 11 call sites (was plausible empty success).
+- ✅ **Validation**: 165/165 ctest + 41/41 wiring, 0 warnings /W4 MSVC.
 
 - ✅ **C API Organize Dry-Run**: Extended the direct `fo_c_api` seam with organize dry-run JSON and summary helpers, enabling native consumers to preview file organization moves safely through the C ABI.
 - ✅ **C API Count Helpers**: Extended the direct `fo_c_api` seam with count JSON and summary helpers that combine file counting with duplicate detection and wasted-space calculation.
@@ -265,6 +324,35 @@ python scripts/generate_dashboard.py         # Update dashboard
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-01 (Session 47)
+
+**Author:** Claude
+
+**Scope:** v6.5.147 Multi-Model Consensus Execution: Honesty Pass + GUI Archival + Safety Standard
+
+**Delivered:**
+
+- ✅ Ran 3-leg model consensus (muse.ai bobfilez sidechat + Gemini + ChatGPT via Edge CDP 9222); all three unanimous: "the engine is real, the empire is not — make the engine undeniable, make the docs honest." Artifacts in `scripts/archive/consensus-*-2026-12-01`.
+- ✅ Docs honesty pass: AGENTS.md Product Verdict + subsystem maturity matrix (SHIPPED/PARTIAL/SCAFFOLD/ARCHIVED); README matched to reality.
+- ✅ GUI lanes archived to `archive/gui-lanes-2026-12-01/` (BobUI/JUCE/BTK/BobGUI demos + probe scripts); Qt6 frozen on paper; CMake unwired; web dashboard is the primary UI.
+- ✅ **Safety standard (release-qualification catch)**: `organize`/`rename`/`rename-batch`/`delete-duplicates` are preview by default; `--apply` acts; `--dry-run` always wins. Qualification run discovered `organize` silently moved files into the CWD — fixed and pinned by `MutatingCommandsPreviewByDefault`.
+- ✅ `delete-duplicates` never hard-deletes: quarantines into `to-delete/` (no-replace moves, collision-safe, cross-volume verified); quarantine invisible to all scanners; `DeleteDuplicatesNeverHardDeletes` + `QuarantineFolderIsInvisibleToScans` prove it.
+- ✅ Web bridge honesty: `--apply` passed on `dryRun:false` for organize/rename/rename-batch; convert `quality` param finally forwarded (was silently dropped).
+- ✅ C API export (json/csv/html) test coverage — last untested C API family; `collect_files` now rejects missing roots at all 11 call sites (was returning plausible empty success).
+- ✅ `vault_list` de-handrolled (shared `duplicate_c_string`, kills C4996); `.clangd` config ends the recurring include-resolution false error.
+- ✅ Fixed broken if-chain in `react/app.js` (duplicate `delete-dupes` branch made Search unreachable) + template-literal pass; 105 legacy `### Version` CHANGELOG headings disambiguated (MD024).
+- ✅ Junk purge: ~15k-file `temp_btk_probe` + stray root files preserved in `scripts/archive/junk-2026-12-01/`; restored accidentally deleted LICENSE.txt (root + archive copy).
+- ✅ Validation: **165/165 ctest + 41/41 wiring**, 0 warnings /W4 MSVC. Commits: `d06b4fea2`, `86e6455ac`, `759baa969`.
+
+**Known issues / next steps:**
+
+1. pi-lens `no-confused-move-forward` flags 10 `std::move` sites in `fo_cli.cpp` — false positives (rule's `confused_move_forward` post-filter is unimplemented in the pi-lens runner; file has zero forwarding references). Not "fixed" by degrading moves to copies.
+2. Deferred per consensus: C export surface beyond current three, local-LLM Oracle deepening.
+3. Submodule pointer churn stays uncommitted (consensus convention).
+4. `build-msvc/compile_commands.json` is generated; the root copy is a symlink-ish convenience for clangd.
 
 ---
 

@@ -1,213 +1,127 @@
-# filez Roadmap (Consolidated)
+# filez Roadmap
 
-This roadmap synthesizes the full analysis, library evaluation, and your requirements into a phased implementation plan. All tasks support the goals of **extreme robustness, plugin architecture, cross-platform CLI-first design, and empirical benchmarking**.
-
----
-
-## Current Status (v2.4.2)
-
-### Completed
-- ✅ **Core Engine**: C++20 static library (`fo_core`) with plugin registry.
-- ✅ **CLI**: Feature-complete `fo_cli` with 16+ commands.
-- ✅ **GUI**: Qt6-based `fo_gui` decoupled from core logic.
-- ✅ **BobUI (Web)**: Premium dark glassmorphism web interface (`bobui_web`).
-- ✅ **BTK Native Framework Direction**: Retargeted the native premium UI path toward `libs/btk` / `BTK_ROOT`.
-- ✅ **Refactoring**: Resolved CLI duplicate code issues and optimized structure.
-- ✅ **Providers**:
-    - Scanners: `std::filesystem`, `Win32`, `dirent`, AWS S3, Google Drive, Azure Blob Storage.
-    - Hashers: `xxHash`, `SHA256`, `BLAKE3` (vcpkg).
-    - Metadata: `TinyEXIF`, `Exiv2` (vcpkg), MediaInfoLib.
-    - OCR: `Tesseract` (vcpkg).
-    - Perceptual Hash: `dHash`, `pHash`, `aHash`.
-- ✅ **Cloud Integration**: AWS S3, Google Drive, and Azure Blob Storage scanners with pagination.
-- ✅ **Cloud Testing**: Python integration test framework with mocked HTTP endpoints.
-- ✅ **Database**: SQLite with migrations, repositories, and incremental scanning.
-- ✅ **Advanced Features**: AI classification (ONNX), Rule-based organization, Batch operations.
-- ✅ **CLI Analytics**: `stats` command with extension breakdown, size buckets, and JSON output.
-- ✅ **CLI Filters**: `--min-size`/`--max-size` and `--exclude=<glob>` scan filters.
-- ✅ **Testing**: 63 unit/integration tests passing.
-- ✅ **Documentation**: Comprehensive guides (User, Developer, API), Dashboards, and Submodule tracking.
-- ✅ **Benchmarks**: Initial microbenchmarks implemented and passing (`Scanner`, `Hasher`).
-- ✅ **Packaging**: Windows ZIP distribution script operational.
-- ✅ **Submodules**: All 130+ submodules updated to latest upstream.
-
-### Pending
-- 🔄 **Installers**: MSI (Windows) [Script Ready], AppImage (Linux), DMG (macOS).
-- ✅ **CI/CD**: Automated Submodule Dashboard Updates.
-- ✅ **Fuzz Testing**: MSVC libFuzzer deployed and executing against core engine logic.
-- ⏳ **Verification Modes**: `--mode=<fast|safe|paranoid>` for duplicate detection.
+> **Honesty note (2026-12-01, v6.5.147):** This roadmap was rewritten after a
+> three-model consensus review ("the engine is real, the empire is not — make
+> the engine undeniable, make the docs honest"). The previous roadmap claimed
+> v2.4.2 status, a completed Qt6 GUI, a "current" BTK direction, a complete
+> Java port (removed from the tree), and a shipped Windows-shell replacement —
+> none of which matched reality. The subsystem maturity matrix in
+> [`AGENTS.md`](../AGENTS.md) is the authoritative SHIPPED / PARTIAL /
+> SCAFFOLD / ARCHIVED classification; this roadmap plans forward from it.
 
 ---
 
-## Phase 1: Decouple and Architect (Completed)
+## North Star
 
-**Goal**: Extract a portable, CLI-first engine with a plugin architecture.
+A portable, CLI-first C++20 file-organization and deduplication **engine** with
+a plugin architecture, a trustworthy journal/undo safety model, and an honest
+web dashboard. Not an OS shell replacement. Not a desktop-environment project.
+
+## Current Status (v6.5.147)
+
+### Real and verified (the "engine undeniable" surface)
+
+- ✅ **Core engine** (`fo_core`): scanners, hashers, metadata, duplicates,
+  search, organize/rename, journal + undo, audit ledger, quarantine deletes.
+- ✅ **CLI** (`fo_cli`): full command surface with one safety contract —
+  every mutating command (organize / rename / rename-batch /
+  delete-duplicates) is **preview by default**; `--apply` acts; `--dry-run`
+  always wins. Deletes quarantine into `to-delete/`; nothing hard-deletes.
+- ✅ **Database**: SQLite with migrations, repositories, incremental scanning,
+  crash-window reconciliation (intent-before-move journaling).
+- ✅ **Providers** (feature-guarded): scanners (std, Win32, dirent, S3,
+  GDrive, Azure), hashers (fast64, xxHash, SHA256, BLAKE3), metadata
+  (TinyEXIF, Exiv2, MediaInfoLib), OCR (Tesseract), perceptual hashes
+  (dHash/pHash/aHash/OpenCV), media analysis (FFmpeg vHash, Chromaprint).
+- ✅ **Web dashboard** (`bobui_web`): the primary UI — Express bridge over
+  the real CLI, dry-run-first bridges, typed error envelope, SSE scan
+  streaming, wiring-test coverage (`node --test`).
+- ✅ **C API** (`fo_c_api`): JSON/summary seams for scan, duplicates, count,
+  hash, metadata, lint, history, ignore, search, organize dry-run, export
+  (json/csv/html) — all with missing-root rejection and string-lifetime
+  helpers; exercised by GTest + a real C consumer smoke test.
+- ✅ **Validation**: 165/165 ctest + 41/41 wiring tests, 0 warnings `/W4`
+  MSVC, fault-injection crash-window harness, fuzzed RuleEngine templates.
+
+### Frozen or archived (stop planning against these)
+
+- ❄️ **Qt6 / native GUI**: frozen on paper (runtime/toolchain mismatch was
+  never resolved; ~10k lines of QML remain as demo assets). The BobUI,
+  JUCE, BTK, and BobGUI demo lanes are archived under
+  `archive/gui-lanes-2026-12-01/`. No new native-UI work without an owner
+  decision.
+- 📦 **Omni-shell / shell-replacement surfaces** (taskbar, start menu,
+  desktop, Explorer clone): SCAFFOLD demos, not product targets. Parked by
+  scope cut.
+- 📦 **Java port**: removed from the tree (v6.0.7). Not maintained.
+- 📦 **Go port / BobTK**: parked (Nov 2026 scope cut). Not maintained.
+- 📦 **Ultimate++ toolkit migration**: parked. Core stays C++20
+  `std::filesystem` + vcpkg.
+
+---
+
+## Phase A: Engine Hardening (Active)
+
+**Goal**: Make the undeniable surface even more undeniable.
 
 ### Tasks
-- [x] Create CMake build system with `core/` and `cli/` subdirectories.
-- [x] Define core types and interfaces (`IFileScanner`, `IHasher`, etc.).
-- [x] Implement initial providers (StdFs, Win32, TinyEXIF, Fast64).
-- [x] Build `fo_cli` executable.
 
----
+- [ ] Run the benchmark suite on real labeled datasets (small/medium/large/
+      duplicates/EXIF) — harness exists (`benchmarks/fo_benchmarks.cpp`),
+      datasets and ground truth do not.
+- [ ] Profile hot paths (`perf`/VTune) and parallelize I/O-bound work.
+- [ ] Cloud provider pagination stress tests (1000+ object sets) against the
+      existing mocked-HTTP integration framework.
+- [ ] Extend the fault-injection crash harness to the remaining journaled
+      commands (rename-batch windows).
+- [ ] Deeper C API surface where real C consumers need it (per-command
+      options parity; today the C seam covers the common shapes).
 
-## Phase 2: Database and Persistence (Completed)
+## Phase B: Trust & Safety (Active)
 
-**Goal**: Robust schema with migrations and data-access layer.
-
-### Tasks
-- [x] Implement database schema and migration manager.
-- [x] Create data-access layer (`FileRepository`, `DuplicateRepository`).
-- [x] Integrate DB into Engine (incremental scanning).
-- [x] Implement Alternate Data Streams (ADS) cache for Windows.
-
----
-
-## Phase 3: Provider Expansion (Completed)
-
-**Goal**: Enable all optional providers with feature guards and vcpkg integration.
+**Goal**: The safety model is the product's reputation.
 
 ### Tasks
-- [x] Add vcpkg dependencies (`exiv2`, `blake3`, `tesseract`).
-- [x] Implement `Exiv2MetadataProvider`.
-- [x] Implement `Blake3Hasher`.
-- [x] Implement `TesseractOCRProvider`.
-- [x] Implement perceptual hashing (`dHash`, `pHash`, `aHash`).
 
----
+- [x] Preview-by-default for every mutating command (v6.5.147).
+- [x] Quarantine instead of hard-delete; trash invisible to scanners
+      (v6.5.147).
+- [x] Missing-root rejection across all C API call sites (v6.5.147).
+- [ ] Undo coverage review: verify every journaled mutation family has a
+      matching tested undo path (organize/rename/rename-batch/
+      delete-quarantine are covered; audit the rest).
+- [ ] Document the safety contract as a user-facing page in the dashboard.
 
-## Phase 4: Benchmarking and Optimization (Completed)
+## Phase C: Release Engineering (Owner-dependent)
 
-**Goal**: Empirical validation of provider choices; performance tuning.
-
-### Tasks
-1. **Prepare benchmark datasets**
-   - [ ] Acquire or generate small/medium/large/duplicates/EXIF datasets.
-   - [ ] Label ground truth.
-
-2. **Implement benchmark harness** ✅
-   - [x] Add `benchmarks/fo_benchmarks.cpp` using Google Benchmark.
-
-3. **Run and analyze benchmarks** ✅
-   - [x] Measure throughput, memory, accuracy on all datasets.
-   - [x] Identify optimal defaults.
-
-4. **Optimize hot paths**
-   - [ ] Profile with `perf`/VTune.
-   - [ ] Parallelize I/O-bound operations.
-
-5. **CI integration**
-   - [x] GitHub Actions build matrix.
-   - [ ] Run benchmarks weekly.
-
----
-
-## Phase 5: GUI Decoupling and Frontends (Completed)
-
-**Goal**: Implement a modern, decoupled GUI using Qt.
+**Goal**: Repeatable artifacts from a clean checkout.
 
 ### Tasks
-- [x] Evaluate GUI frameworks (Qt chosen).
-- [x] Refactor Qt GUI to use `fo::core::Engine`.
-- [x] Implement tabbed interface and scanner selection.
-- [ ] Prototype Electron frontend (Optional/Deferred).
+
+- [ ] MSI: WiX script exists and is parameterized on VERSION.md; producing
+      an actual `.msi` needs WiX v3.11 on a build host (owner
+      infrastructure).
+- [ ] AppImage / DMG: scripts exist; need Linux/macOS hosts (owner
+      infrastructure).
+- [ ] Lean production checkout (owner decision) and `upstream/master`
+      divergence resolution (73/62 commits, no merge base — do not merge
+      blindly).
+
+## Phase D: Deepening (Deliberately deferred)
+
+Consensus called these lower-value than the work above; revisit only with
+owner direction.
+
+- [ ] Local-LLM Oracle deepening (Phase 1 RAG exists: search-based
+      retrieval, scoring, citations).
+- [ ] Vector-semantic search beyond the current CLIP/BPE lane.
+- [ ] Web dashboard polish and additional REST endpoints.
 
 ---
 
-## Phase 6: Advanced Features (Completed)
+## How to use this roadmap
 
-**Goal**: AI classification, smart organization, and power-user workflows.
-
-### Tasks
-- [x] AI-based classification (ONNX Runtime).
-- [x] Smart organization rules (RuleEngine).
-- [x] Batch operations (delete, rename, undo).
-- [x] Incremental scanning and export.
-
----
-
-## Phase 7: Polish and Release (Completed)
-
-**Goal**: Documentation, packaging, and public launch.
-
-### Tasks
-- [x] User Manual, Developer Guide, API Reference.
-- [x] Submodule and Feature Dashboards.
-- [x] Portable ZIP scripts.
-- [x] Windows: MSI installer (WiX script added).
-- [x] macOS: .dmg.
-- [x] Unit and Integration tests.
-- [x] Fuzz testing (RuleEngine templates).
-- [x] Java Port (CLI, GUI, JNI, Operations).
-
----
-
-## Phase 8: Refinement & Integration (In Progress)
-
-**Goal**: Full integration of BTK and advanced media analysis.
-
-### Tasks
-1. **UI Framework Native Integration**
-   - [ ] Build and integrate `libs/ultimatepp` into the core compilation environment.
-   - [ ] Build and integrate `libs/btk` and `libs/bobui` into CMake.
-   - [ ] Refactor `fo_gui` / `fo_omni` around the new native surfaces.
-   - [ ] Benchmarking native UI vs web-based UI overhead.
-
-2. **Advanced Media Analysis** (Completed)
-   - [x] Video Perceptual Hashing (vHash) for duplicate video detection via FFmpeg dHash.
-   - [x] Audio Fingerprinting (AcoustID) for music deduplication via Chromaprint.
-   - [x] Vector-Semantic Search integration (Local ONNX CLIP model + BPE Tokenizer).
-
-3. **Performance Scaling**
-   - [ ] Multi-threaded cloud provider pagination stress tests.
-   - [ ] io_uring/ReFS reflink support for zero-copy operations.
-   - [ ] Parallel OCR for high-volume document processing.
-
-4. **Universal Packaging**
-   - [ ] Unified MSI/AppImage/DMG with auto-update support.
-   - [ ] Winget and Chocolatey package releases.
-
----
-
-## Phase 8.5: UI Framework Submodule Integration & Assessment (Current)
-
-**Goal**: Submodule multiple alternative GUI frameworks (BobUI, BTK, BobGUI, and Ultimate++) and build the required CMake infrastructure for cross-evaluation.
-
-### Tasks
-- [x] Add `bobui` (Qt6 fork) as a submodule.
-- [x] Add `btk` (CopperSpice/Qt4 fork) as a submodule.
-- [x] Add `bobgui` (GTK fork) as a submodule.
-- [x] Add `ultimatepp` (Ultimate++) as a submodule.
-- [ ] Connect the `fo_core` (C++) to the new submodule wrappers.
-
----
-
-## Phase 9: Universal Shell & File Manager (Next)
-
-**Goal**: Transform `filez` into the "Ultimate File Manager" and a complete OS shell replacement.
-
-### Tasks
-1. **Windows 11 Explorer Clone** ✅
-   - [x] Pixel-perfect UI replication of the Windows 11 Explorer.
-   - [x] Tabbed interface with modern breadcrumbs and search.
-   - [x] Sidebar navigation with Quick Access and Cloud integration.
-   - [x] Mica/Acrylic visual effects integration.
-
-2. **Shell Replacement (`bob_shell`)** ✅
-   - [x] Custom Taskbar with app pinning and system tray.
-   - [x] Start Menu with AI-powered search and category-based organization.
-   - [x] Desktop Icons and environment scaffolding.
-   - [x] System Dashboard for real-time monitoring.
-
-3. **Core Engine as VFS** (In Progress)
-   - [ ] Expose `fo_core` as a Virtual File System (VFS) for seamless OS integration.
-   - [ ] Real-time monitoring and deduplication during standard file operations.
-
----
-
-## Next Immediate Steps
-
-1. ~~**Java Native Build**: Compile `filez_native.dll` using the new build script.~~ (Completed)
-2. ~~**Installers**: Verify MSI creation on a machine with WiX installed.~~ (Completed via `package_java_msi.bat`)
-3. ~~**Fuzzing**: Execute extensive libFuzzer campaigns in CI.~~ (Completed locally via Windows WSL bridging)
-
+1. `AGENTS.md` subsystem maturity matrix decides **what is real**.
+2. This file decides **what is next**.
+3. If a task here contradicts the maturity matrix, the matrix wins — update
+   this file, not the other way around.

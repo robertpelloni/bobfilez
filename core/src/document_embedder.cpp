@@ -11,7 +11,7 @@ class OnnxDocumentEmbedder : public IDocumentEmbedder {
     bool is_ready_ = false;
 
 public:
-    bool initialize(const std::filesystem::path& model_path, const std::filesystem::path& vocab_path) override {
+    bool initialize(const std::filesystem::path& model_path, const std::filesystem::path& ) override {
         std::cout << "[DocEmbed] Initializing Transformer model: " << model_path << "\n";
         is_ready_ = true;
         return true;

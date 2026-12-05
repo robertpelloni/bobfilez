@@ -1,6 +1,17 @@
 # Memory: Observations & Design Preferences
 
+## Decision (2026-12-01, v6.5.146) — Omni GUI Direction
+
+**Decision: Web dashboard is the primary UI. Native GUI is secondary/experimental.**
+
+- The `bobui_web` unified dashboard (32 cards, 7 groups, 44 endpoints) is the most complete, tested (40/40 wiring), and maintained UI surface.
+- Native lanes (Qt, BobUI, JUCE, BTK, BobGUI) are **archived** to `archive/gui-lanes-2026-12-01/` (v6.5.147); Qt6 is frozen pending an owner decision.
+- OmniShell QML (`gui/omni/`) is parked aspiration per the roadmap scope cut.
+- **Rationale**: The web dashboard already covers 100% of CLI functionality with better UX (presets, drag-and-drop, visual grids, undo timeline, SSE). Building native GUIs would duplicate effort for less coverage.
+- **Revisit when**: Qt6/BobUI runtime is available and there is a concrete user need for offline native UI.
+
 ## Observations (2026-11-27, v6.5.141)
+
 - **Dashboard CLI flag parity is complete**: all 65 CLI flags are now covered — either exposed as form fields/checkboxes in the unified dashboard, covered by a provider directory card, or intentionally CLI-only (azure config, watch daemon params). The gap audit found 3 truly missing flags (follow-symlinks, quality, hash-limit-mb) which were added to both server bridges and UI.
 - **Provider queries must be sequential**: `Promise.all` over CLI `--list-*` calls hit the concurrency guard ("Server busy") for the slowest provider. Sequential iteration eliminates the race entirely. This was the only instance of the bug but the pattern is fragile — any future multi-CLI fan-out must go through the serialiser.
 - **TESSDATA_PREFIX must be in server.js, not just tray.py**: OCR silently fails when the server is launched from dev_all or manually. The server now detects and sets it from `build-lean-deps` at startup.
@@ -8,6 +19,7 @@
 - **pystray install requires `python3 -m pip`**: the `pip` on PATH is Python 3.15 while `python3` is 3.13 — the tray runs under python3 and needs pystray in its own site-packages.
 
 ## Observations (2026-11-24, v6.5.69) — the roast-fix train (v6.5.53–v6.5.69)
+
 - **Exit codes are a contract**: every CLI command now either succeeds honestly or exits nonzero with a named error. The recurring defect class was "stderr complaint + exit 0" (classify/OCR without their models, convert failures, blank hashes, ignored `--keep` values). Dashboard `runCli` used to forgive exactly this by resolving on any stdout; it now rejects on any nonzero exit, so bridges surface HTTP 500 with the CLI's own text.
 - **Empty string means failure** in the hasher family (`fast64`, `dhash` return `""`), and empty result sets mean failure in AI providers — callers must check `unavailable_reason()` (classifier/OCR) or count empty hashes instead of printing blanks. `bogus --hasher` values segfaulted before `Engine::hasher()` learned to throw like the scanner accessor.
 - **Argument grammar**: handlers indexing raw `argv` took `--db=...` as positional values (`flow run` "executed" on the flag). Positional indexing now uses `pargs` (command + non-flag tokens); flag scans run over all args (flags before the query worked only after v6.5.68). `search` is exempt from the generic missing-path guard — its first positional is a query, and it validates its own roots.
@@ -17,6 +29,7 @@
 - **Never trust tool output about repos**: `generate_dashboard.py` stamped uninitialized submodules with superproject HEAD (git walks up). Any per-submodule query must first prove the path carries its own `.git`. Likewise 161/173 gitlinks sit drifted from recorded pins and ~15k gitignored files are tracked via Protocol sweeps — owner hygiene decisions, reported not fought.
 
 ## Observations (2026-11-24, v6.5.45)
+
 - **Provider matrix is complete in the lean lane**: scanners gdrive/std/win32/dirent/s3/azure, hashers fast64/sha256/xxhash/blake3/dhash, tinyexif, tesseract OCR, onnx classifier, dhash/phash/ahash/opencv perceptual, ffmpeg video, chromaprint audio — all live via `/api/providers`. Provider registration must be explicit `register_*()` calls; TU-local static registrars get linker-dropped (bit us three times: perceptual, vault, classifiers).
 - **Destructive ops are now failure-honest**: organize/delete-duplicates/rename/rename-batch report only successes, count failures, exit nonzero on failure, refuse existing destinations (MSVC rename replaces!), skip the live DB files, and scope delete-duplicates to the given folder. Undo skips irreversible/stale records instead of blocking forever.
 - **Native lanes that actually work**: Qt MinGW (`build-qt-mingw`) and JUCE VS18 (`build-juce-demo`) demos build + launch; BobUI/BTK lanes remain blocked on their framework provider surfaces; BobGUI's own `meson.build` is corrupt in its repo. The web dashboard is the primary UI.
@@ -24,12 +37,14 @@
 - **Docs sell the scope cut**: README/ARCHITECTURE/ROADMAP all carry it — bobfilez is a file organizer; OmniShell material is parked aspiration. `docs/SUBMODULE_INVENTORY.md`: 12 of 173 `libs/` trees are build-referenced.
 
 ## Observations (2026-11-16, v6.5.7)
+
 - **Newest binary is not automatically the best binary**: the dashboard picks the newest `fo_cli.exe`, so a fresh cloud-only manifest build can shadow the provider-complete lean build. `build_headless.bat` now supplements the manifest with `build-lean-deps` and sidecars its DLLs; verify `--modules`, not timestamps alone.
 - **Provider completeness is a configure-time matrix**: cloud scanners come from the vcpkg manifest, while OCR/OpenCV/ONNX can come from the lean prefix in the same binary. Video/audio hash providers remain behind the opt-in `media-analysis` feature and must be badged until enabled.
 - **No fake empty results**: `/api/audit` once returned `{history: []}` for an unimplemented ledger query. That is worse than a 501; unavailable backend queries must say so and point to the closest real surface (`/api/history`).
 - **`main` and `upstream/master` are unrelated histories**: fetch showed 73/62 divergent commits and `git merge-base` fails. Treat upstream synchronization as an explicit import/replacement decision, not a routine merge.
 
 ## Observations (2026-11-14, v6.5.1)
+
 - **One-page dashboard is the web truth**: `bobui_web/public/unified.html` (groups A–E by value, ⓘ tooltips, shared activity log) supersedes fragmented tab/page UIs; classic (`/`) and React (`/react/`) remain linked legacy lanes only.
 - **Tray = server lifecycle**: `bobui_web/tray.py` (pystray, tkinter fallback) owns Open/Status/Restart/Logs/Quit; Quit posts `/api/quit`. Health route is `/api/health` (the bare `/health` polling bug shipped until v6.5.1).
 - **CLI grammar is the bridge contract**: `clerk` accepts only `start|status` (start blocks forever — never launch from HTTP), `oracle` takes a bare query and prints plain text. Bridges must map to that grammar or answer honest 501 (vault, watch/status).
@@ -37,12 +52,14 @@
 - **Full `git status` is expensive** (160+ submodules): prefer `scripts/repo_status.py` / `--untracked-files=no` and path-scoped status.
 
 ## Observations (2026-04-01)
-- **Transition to BTK Native Framework**: The native GUI direction is now being retargeted to `libs/btk` / `BTK_ROOT` rather than the older BobUI/Qt-fork path.
+
+- **Transition to BTK Native Framework** *(superseded 2026-12-01: BTK probe rounds 1–5 failed on framework-generation mismatch; the whole native-GUI lane is now archived — see the v6.5.147 decision above)*: The native GUI direction was being retargeted to `libs/btk` / `BTK_ROOT` rather than the older BobUI/Qt-fork path.
 - **Node.js Web Dashboard**: The existing Node.js-based GUI remains `bobui_web`. It is still a valuable asset for cross-platform, remote management of the deduplication engine.
 - **Submodule Scale**: The project has reached a massive scale (130+ submodules). Managing these with a dashboard (`SUBMODULES.md`) is essential for the health of the project.
 - **Plugin Architecture Success**: The engine remains robust and modular despite the constant addition of new providers and UI layers.
 
 ## Preferences
+
 - **Local-First AI**: Always prefer local models (ONNX Runtime) over cloud APIs to ensure user privacy and offline operation.
 - **Strong Verification by Default**: "Safe" mode (Size + xxHash + BLAKE3) is preferred for most user workflows to avoid any data loss.
 - **CLI-First**: All engine functionality must be accessible via `fo_cli` before being exposed to any GUI.

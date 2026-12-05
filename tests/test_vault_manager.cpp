@@ -1,16 +1,21 @@
 #include <gtest/gtest.h>
 #include "fo/core/vault_manager.hpp"
 #include "fo/core/registry.hpp"
+#include "fo/core/provider_registration.hpp"
 #include <filesystem>
 #include <fstream>
 #include <chrono>
 
 using namespace fo::core;
 
-namespace fo::core::providers { extern void force_register_vault_manager(); }
+// The vault provider needs OpenSSL; skip the whole suite when the
+// core was built without it (registry create would return null).
+#ifdef FO_HAVE_OPENSSL
 class VaultManagerTest : public ::testing::Test {
 public:
-    VaultManagerTest() { fo::core::providers::force_register_vault_manager(); }
+    // Re-registered per fixture instance so the suite is independent
+    // of test ordering and of other fixtures' provider churn.
+    VaultManagerTest() { fo::core::register_vault_manager(); }
 protected:
     void SetUp() override {
         auto unique_id = std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
@@ -249,3 +254,4 @@ TEST_F(VaultManagerTest, LargeFileEncryptionChunking) {
 
     EXPECT_EQ(std::filesystem::file_size(dest_file), 5 * 1024 * 1024);
 }
+#endif // FO_HAVE_OPENSSL

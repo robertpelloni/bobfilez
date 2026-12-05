@@ -216,7 +216,7 @@ public:
         }
     }
 
-    std::vector<SemanticSearchResult> search(const std::string& query, int top_k, double threshold) override {
+    std::vector<SemanticSearchResult> search(const std::string& query, int , double ) override {
         auto query_embedding = embed_text(query);
         if (!query_embedding) return {};
 

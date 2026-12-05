@@ -172,7 +172,7 @@ std::optional<std::string> RuleEngine::validate_template(const std::string& tmpl
     return std::nullopt;
 }
 
-std::string RuleEngine::expand_template(const std::string& tmpl, const FileInfo& file, const std::vector<std::string>& tags) {
+std::string RuleEngine::expand_template(const std::string& tmpl, const FileInfo& file, const std::vector<std::string>& ) {
     std::string result = tmpl;
     
     // Extract date

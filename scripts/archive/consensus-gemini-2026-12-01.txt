@@ -1,0 +1,54 @@
+Gemini said
+1. STATE: What bobfilez Actually Is & Where the Line Sits
+
+bobfilez (v6.5.146) is currently a hardened core engine and working web dashboard trapped inside an over-scoped research monorepoâ€”not yet a clean shipping product, though closer to one at the engine/web layer than AGENTS.md implies.
+
+Real (shippable foundation): fo_core (C++20, zero MSVC warnings, 158/158 CTest), fo_cli, bobui_web (40/40 Node wiring tests, ~100% CLI parity), and the recent root cleanup (~8 GB reclaimed) plus release-qualification discipline ``.
+
+Scaffolded / shallow: Oracle Phase-1 RAG (retrieval + scoring + citations without deeper synthesis), partial Omni* modules, and CLI/web wiring gaps on newer engine capabilities like SearchEngine.
+
+Dead weight (for now): Five unbuilt native GUI demo lanes (Qt6, BobUI, JUCE, BTK/CopperSpice, BobGUI) and unused research forks inside the 130+ libs/ submodules. Even though submodule pruning is off-limits right now, leaving unbuilt GUI lanes and aspirational subsystem claims active creates cognitive drag and false expectations.
+
+2. UI DIRECTION: Web-First Now, One Native Lane Later (If Needed)
+
+Go web-first as the primary, supported interface now, and park (do not actively build or debug) the blocked native GUI lanes until toolchain prerequisites exist and a concrete desktop-only need demands one.
+
+Running five half-wired or toolchain-blocked GUI experiments splits effort across dead ends while bobui_web already works end-to-end and matches CLI capabilities.
+
+If you keep a single native lane alive later: Pick oneâ€”either Qt6 (standard desktop tooling, cleanest long-term maintainability) or JUCE (if audio/media or a single C++ desktop utility workflow matters)â€”and archive/freeze the other four rather than maintaining parallel demos.
+
+3. SCOPE (Next 30 Days): Core Engine + Web Parity Over Omni*
+
+Focus 80â€“90% of the next 30 days on the core file organization/deduplication engine, CLI/web parity, and release reliability; treat the 20+ Omni* subsystems as frozen or experimental branches.
+
+A file organizer and deduplicator wins or loses on correctness, speed, safety, non-destructive undo/recovery, and trustworthy search/organizationâ€”not on having twenty half-baked Omni* names in AGENTS.md.
+
+Align AGENTS.md and docs with reality so contributors and agents don't treat scaffolded Omni* stubs or unbuilt GUIs as production features.
+
+4. NEXT STEPS: Concrete Priority Order for This Week
+
+Keep this tight, finishable, and grounded in what already works (fo_core, fo_cli, bobui_web):
+
+Wire SearchEngine into CLI search (and expose cleanly to bobui_web if needed): Finish an end-to-end capability already in the engine rather than adding another subsystem.
+
+Wire organize and count (plus any missing parity actions) cleanly into bobui_web: Close real operational gaps between CLI and web UI with Node wiring tests.
+
+Audit and tighten AGENTS.md / docs against actual code: Downgrade unbuilt GUI lanes and unready Omni* modules to explicit status markers (experimental / unbuilt / planned) so the repo tells the truth.
+
+Defer C export API and local-LLM Oracle expansion until Steps 1â€“3 land: Both are useful later, but a local LLM on shallow RAG or a new FFI surface adds complexity before core workflows and docs are locked down.
+
+Where should we take this next?
+Draft an honest AGENTS.md status section for bobfilez
+Design a test plan for SearchEngine CLI and web wiring
+Critique the biggest reliability risks in bobfilez right now
+Limit reached. Resets 6:40 PM
+Limit reached Â· Resets 6:40 PM
+See usage
+Upgrade
+
+
+
+
+Auto
+
+Gemini is AI and can make mistakes.

@@ -52,7 +52,7 @@ public:
         return root;
     }
 
-    bool apply_hierarchy(const HierarchyNode& root, const std::filesystem::path& dest_base) override {
+    bool apply_hierarchy(const HierarchyNode& node, const std::filesystem::path& root) override {
         // Recursive folder creation and movement logic
         return true; 
     }
