@@ -410,3 +410,8 @@ undefined/
 /.hypercode-session.json
 /.tormentnexus-session.json
 /aider.save
+
+# Packaging / compile output (never track)
+dist/
+*.whl
+*.tar.gz
