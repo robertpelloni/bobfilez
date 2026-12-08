@@ -30,6 +30,15 @@
   from the staged store (configure hard-fails on the CMake export
   files). Restored from the applocal copies in `build-msvc/cli` and
   `build-msvc/tests`; `flatc.exe` still missing (tool only).
+- [x] **Stash@{1} apply decision** - RESOLVED 2026-12-08 (v6.5.152
+  cycle): stash@{1} ("auto-stash") is a broken merge artifact — its
+  .gitignore delta contains unresolved `<<<<<<< HEAD` conflict
+  markers. The only salvageable content (test-build-tree ignore
+  rules) is already on main (`.gitignore` lines 364-366). Full patch
+  exported to `scripts/archive/stash1-auto-20261208.patch` for
+  reference; the stash itself left in place (safe to drop whenever
+  the owner wants). stash@{0} deletion-marker / stash@{2} dep-only /
+  stash@{3} pointer-churn triage stands as recorded 2026-12-07.
 - [ ] **Muse.ai consensus dispatch (2026-12-07)** - the bobfilez
   multi-model consensus request could not be delivered: one send
   hit `muse.ai/api/falco` 503 and rolled back from its optimistic
