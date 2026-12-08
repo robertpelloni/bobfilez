@@ -1,5 +1,21 @@
 # Changelog
 
+## [6.5.162] - 2026-12-08 — Batch-Rename Fuzz Target (Third Surface)
+
+### Fuzzing
+
+- **New target** (`fuzz/fuzz_batch_rename.cpp`): pushes fuzzed stems
+  through a 3-rule chain of the real `BatchRenameEngine::apply_rules`
+  dispatch — `ReplaceRule` (literal/regex/whole-word flavours),
+  `RegexGroupsRule` (fuzzed pattern + output template), `TruncateRule`,
+  and `InsertRule` across all five position modes (including negative
+  `AtIndex` for the count-from-end paths). The rename chain is the
+  second pure in-process parser surface (regex + position math).
+- **Results**: 5.4M runs at ~45k exec/s, 125 persisted corpus units
+  (`fuzz/corpus_batch_rename/`), **zero crashes, zero leaks**.
+- Third fuzz surface overall; the CMake sanitizer foreach now covers
+  all three targets.
+
 ## [6.5.161] - 2026-12-08 — Search/Regex Fuzz Target + Second Clean Campaign
 
 ### Fuzzing

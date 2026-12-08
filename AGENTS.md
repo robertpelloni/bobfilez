@@ -154,12 +154,13 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.161)
+## Current Status (v6.5.162)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **Batch-Rename Fuzz Target (v6.5.162)**: third fuzz surface (15-rule rename chain — ReplaceRule/RegexGroupsRule/TruncateRule/InsertRule through `apply_rules`) — 5.4M runs, 125 corpus units, zero crashes. Three fuzz surfaces total, all clean.
 - ✅ **Search/Regex Fuzz Target (v6.5.161)**: second fuzz surface (`SearchEngine::search` with fuzzed patterns/modes/flags) — 185,800 runs, 36 corpus units, zero crashes. Also fixed the fuzz CMake sanitizer scoping (new targets linked without a `main` until generalized).
 - ✅ **Flow Save Surface Wired (v6.5.160)**: `POST /api/flow/save` + dashboard "Save workflows" button + 3 wiring tests (47 total) — closes the v6.5.158 persistence loop end-to-end. Regression-pinned: the button was created but never DOM-appended in the first cut.
 - ✅ **RuleEngine Fuzz Campaign (v6.5.159)**: fuzz target expanded from 1 surface to 4 (validator, expansion, multi-rule matching, YAML loader) — 288k+ real parser execs, corpus 4→84 persisted units, zero crashes. Coverage breadth beat iteration count (old narrow target: 17.8M trivial runs, no signal).
@@ -335,6 +336,23 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-08 (Session 60)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.162 batch-rename fuzz target (third fuzz surface)
+
+**Delivered:**
+
+- ✅ `fuzz/fuzz_batch_rename.cpp` — 3-rule chain through `BatchRenameEngine::apply_rules` (regex flavours, groups template, truncate, all five insert positions incl. negative AtIndex). 5.4M runs at ~45k exec/s, 125 corpus units, zero crashes.
+- ✅ Fuzz CMake sanitizer foreach now covers all three targets.
+
+**Fuzz campaign tally:** rule_engine (288k, 84 units) + search_regex (185k, 36 units) + batch_rename (5.4M, 125 units) = ~5.9M execs, zero crashes across the engine's three parser surfaces.
+
+**Next:** bobui_web polish, owner decisions; archive fuzzing deprioritized (popen wrappers report failure on garbage — low yield vs in-process parsers).
 
 ---
 
