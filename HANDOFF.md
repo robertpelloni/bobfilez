@@ -1,4 +1,37 @@
-# Session Handoff - v6.5.159 (RuleEngine Fuzz Campaign)
+# Session Handoff - v6.5.160 (Flow Save Surface Wired)
+
+## Session 58 (2026-12-08) — v6.5.160
+
+**Scope:** Closed the v6.5.158 persistence loop — `flow save` now
+reaches the UI end-to-end.
+
+### What landed
+
+- `POST /api/flow/save` (optional `db`, `--db=` convention) + "💾 Save
+  workflows" button on the OmniFlow dashboard card.
+- 3 wiring tests (47 total) pinning CLI → bridge → dashboard, incl. a
+  regression pin for the un-appended-button bug caught pre-ship.
+
+### Gotchas (successors)
+
+1. **Created ≠ rendered**: `document.createElement` + handlers do
+   nothing without the `form.appendChild(...)` call. The first cut's
+   save button existed in code but could never appear. Pin DOM wiring
+   with an append assertion (see `wiring.test.js` flow tests).
+2. `node --test test/` fails to resolve the directory on this box —
+   run `node --test test/wiring.test.js` explicitly.
+3. Phantom-identifier + pipe-lie gotchas from Sessions 56-57 stand.
+
+### Open items
+
+1. Muse.ai consensus dispatch (blocked; Edge CDP :9222 not exposed —
+   staged text in `scripts/archive/qa-audit-2026-12-07/`).
+2. Owner decisions: lean production checkout, `upstream/master`.
+3. Broader fuzz surfaces (archive/search), bobui_web polish.
+
+---
+
+## Session 57 (2026-12-08) — v6.5.159
 
 ## Session 57 (2026-12-08) — v6.5.159
 

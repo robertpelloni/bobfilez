@@ -1556,7 +1556,7 @@
           m: "sec-g",
           t: "⚙ OmniFlow workflows",
           tip: "Saved trigger→action chains you can re-run on new files.",
-          d: "List shows saved workflows. Run executes one against a payload.",
+          d: "List shows saved workflows. Run executes one against a payload. Save persists the set to the database so it survives restarts.",
           e: "/api/flow/list",
           get: true,
           b: null,
@@ -1835,6 +1835,14 @@
           form.appendChild(b3);
         }
         if (sec.extra === "flow-run") {
+          // Save button: persistence was engine-only until v6.5.158;
+          // without this the listed workflows vanish on restart.
+          const b3 = document.createElement("button");
+          b3.textContent = "💾 Save workflows";
+          b3.title =
+            "Persist the current workflow set to the database so it survives restarts.";
+          b3.onclick = () => api("/api/flow/save", {}, out, b3);
+          form.appendChild(b3);
           const b2 = document.createElement("button");
           b2.className = "go";
           b2.textContent = "▶ Run workflow";

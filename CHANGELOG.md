@@ -1,5 +1,24 @@
 # Changelog
 
+## [6.5.160] - 2026-12-08 — Flow Save Surface Wired to the Dashboard
+
+Closing the loop on v6.5.158's persistence: the new `flow save`
+subcommand had no bridge route and no UI, so the dashboard could list
+and run workflows but never persist them — listed workflows would
+vanish on restart from the UI's point of view.
+
+### Added
+
+- **Bridge**: `POST /api/flow/save` (optional `db` follows the CLI
+  `--db=` convention) dispatching `fo flow save --format=json`.
+- **Dashboard**: "💾 Save workflows" button on the OmniFlow card, with
+  the card description updated to explain persistence.
+- **3 wiring tests** (44 → 47): full chain pin (CLI subcommand → bridge
+  routes → dashboard button), including a regression pin for a
+  same-release bug — the save button was created but never
+  `form.appendChild`-ed, so it could not render. Caught by reading the
+  append site before shipping.
+
 ## [6.5.159] - 2026-12-08 — RuleEngine Fuzz Campaign + Expanded Target
 
 First real fuzz campaign on the RuleEngine, and the fuzz target itself

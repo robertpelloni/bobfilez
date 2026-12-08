@@ -591,6 +591,23 @@ app.get("/api/flow/list", async (_req, res) => {
 	}
 });
 
+app.post("/api/flow/save", async (req, res) => {
+	// Persists the in-memory workflow set to the SQLite db (v6.5.158
+	// engine seam). Optional `db` follows the CLI --db= convention; the
+	// CLI's default is its own database path when omitted.
+	try {
+		const args = ["flow", "save", "--format=json"];
+		if (req.body && typeof req.body.db === "string" && req.body.db)
+			args.push(`--db=${req.body.db}`);
+		const { stdout } = await runCli(args);
+		res.json(
+			JSON.parse(extractJson(stdout) || '{"schema_version":2,"success":false}'),
+		);
+	} catch (e) {
+		cliError(res, e);
+	}
+});
+
 app.post("/api/flow/run", async (req, res) => {
 	try {
 		const { workflow_id, payload_path } = req.body;

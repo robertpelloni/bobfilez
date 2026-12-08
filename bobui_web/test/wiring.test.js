@@ -919,3 +919,38 @@ test("watch status is queryable (heartbeat bridge, not 501)", async () => {
 	const j = await w.json();
 	assert.equal(typeof j.watching, "boolean");
 });
+
+// ── OmniFlow surface wiring (v6.5.160) ──────────────────────────────────
+// The flow persistence surface (engine save/load, v6.5.158) is only
+// useful if every layer can reach it. These pin the full chain:
+// CLI subcommand -> bridge routes -> dashboard button.
+
+test("bridge exposes the full flow surface", () => {
+	const srv = read("server.js");
+	assert.match(srv, /app\.get\("\/api\/flow\/list"/);
+	assert.match(srv, /app\.post\("\/api\/flow\/run"/);
+	assert.match(srv, /app\.post\("\/api\/flow\/save"/);
+	// save must reach the CLI's persistence subcommand, not a stub.
+	assert.match(srv, /"flow", "save"/);
+});
+
+test("dashboard flow card exposes run AND save", () => {
+	const html = read("public/unified.html");
+	assert.match(html, /\/api\/flow\/save/);
+	assert.match(html, /Save workflows/);
+	// Regression pin: the save button was created but never appended to
+	// the form (only form.appendChild(b2) ran) — the button could not
+	// render. Assert both buttons are actually attached.
+	const flowBlock = html.split('sec.extra === "flow-run"')[1].split("sec.extra ===")[0];
+	assert.match(flowBlock, /form\.appendChild\(b2\)/);
+	assert.match(flowBlock, /form\.appendChild\(b3\)/);
+});
+
+test("CLI flow command documents list, run, and save", () => {
+	const cli = fs.readFileSync(
+		path.join(root, "..", "cli", "fo_cli.cpp"),
+		"utf8",
+	);
+	assert.match(cli, /flow\s+Manage OmniFlow automation workflows \(list, run, save\)/);
+	assert.match(cli, /pargs\[1\] == "save"/);
+});

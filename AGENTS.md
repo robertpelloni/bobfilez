@@ -154,12 +154,13 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.159)
+## Current Status (v6.5.160)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **Flow Save Surface Wired (v6.5.160)**: `POST /api/flow/save` + dashboard "Save workflows" button + 3 wiring tests (47 total) — closes the v6.5.158 persistence loop end-to-end. Regression-pinned: the button was created but never DOM-appended in the first cut.
 - ✅ **RuleEngine Fuzz Campaign (v6.5.159)**: fuzz target expanded from 1 surface to 4 (validator, expansion, multi-rule matching, YAML loader) — 288k+ real parser execs, corpus 4→84 persisted units, zero crashes. Coverage breadth beat iteration count (old narrow target: 17.8M trivial runs, no signal).
 - ✅ **OmniFlow Persistence Wired (v6.5.158)**: the engine's SQLite save/load existed but had zero callers (dead code). Now: CLI `flow save` + auto-load on list/run (`--db=` convention), C API `fo_bobfilez_flow_save/load` with a shared engine across the flow surface, 6 tests (578 total).
 - ✅ **Perf Harness Alive (v6.5.157)**: `fo_benchmarks.exe` was silently dead — four FFmpeg-era DLLs missing from the deploy made the loader fail (exit 127) which LOOKED like "zero benchmarks registered". DLLs restored, deploy warning now names the real target + consequence, `scripts/gen_bench_tree.py` generates deterministic trees locally (no external downloads), `benchmarks/README.md` documents the gotcha. BM_Hasher_Fast64 measures ~1.55 GiB/s.
@@ -333,6 +334,21 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-08 (Session 58)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.160 flow-save surface wiring (Section 5: every backend feature reaches the UI)
+
+**Delivered:**
+
+- ✅ `POST /api/flow/save` (optional `db` param, `--db=` convention) + "💾 Save workflows" button on the OmniFlow dashboard card.
+- ✅ 3 wiring tests (47 total) pinning the full CLI → bridge → dashboard chain, incl. a regression pin for the un-appended-button bug caught pre-ship.
+
+**Next:** broader fuzz surfaces (archive/search), bobui_web polish pass, owner decisions.
 
 ---
 
