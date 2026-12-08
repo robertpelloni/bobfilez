@@ -1,6 +1,6 @@
 # Submodule Dashboard
 
-**Last Updated:** 2026-11-24 16:02:50
+**Last Updated:** 2026-12-08 18:36:14
 
 ## Project Structure
 
@@ -70,7 +70,7 @@ The project is organized as follows:
 | libs/icu4c | `libs/icu4c` | icu4c-78.2 | `f3777e96` | 2026-07-11 | 52 | [Link](https://github.com/winlibs/icu4c) |
 | libs/mpir | `libs/mpir` | mpir-3.0.0-2 | `e712973` | 2026-07-11 | 22 | [Link](https://github.com/winlibs/mpir) |
 | libs/gettext | `libs/gettext` | gettext-1.0 | `4a2685f` | 2026-07-11 | 22 | [Link](https://github.com/winlibs/gettext) |
-| libs/libxslt | `libs/libxslt` | libxslt-1.1.43-2 | `00f29b3` | 2026-07-11 | 43 | [Link](https://github.com/winlibs/libxslt) |
+| libs/libxslt | `libs/libxslt` | libxslt-1.1.43-3 | `00f29b3` | 2026-07-11 | 43 | [Link](https://github.com/winlibs/libxslt) |
 | libs/libwebp | `libs/libwebp` | libwebp-1.6.0 | `cca7c0d` | 2026-07-11 | 20 | [Link](https://github.com/winlibs/libwebp) |
 | libs/freetype | `libs/freetype` | freetype-2.14.3 | `fc0f4cf` | 2026-07-11 | 35 | [Link](https://github.com/winlibs/freetype) |
 | libs/libavif | `libs/libavif` | libavif-1.4.2 | `700438b` | 2026-07-11 | 18 | [Link](https://github.com/winlibs/libavif) |
@@ -100,7 +100,7 @@ The project is organized as follows:
 | libs/radare2 | `libs/radare2` | 6.1.8 | `c5be9edb81` | 2026-07-17 | 36273 | [Link](https://github.com/radareorg/radare2) |
 | libs/C | `libs/C` | - | `38bbf87b` | 2026-07-11 | 1575 | [Link](https://github.com/TheAlgorithms/C) |
 | libs/vlc | `libs/vlc` | 3.0.23-2 | `b273b9d663` | 2026-07-17 | 118967 | [Link](https://github.com/videolan/vlc) |
-| libs/sumatrapdf | `libs/sumatrapdf` | 3.2 | `2b83be83b` | 2026-07-17 | 19132 | [Link](https://github.com/sumatrapdfreader/sumatrapdf) |
+| libs/sumatrapdf | `libs/sumatrapdf` | 3.2 | `2b83be83b8` | 2026-07-17 | 19132 | [Link](https://github.com/sumatrapdfreader/sumatrapdf) |
 | libs/mpv | `libs/mpv` | git-release | `610755ef7c` | 2026-07-11 | 55366 | [Link](https://github.com/mpv-player/mpv) |
 | libs/sqlite | `libs/sqlite` | version-3.53.0 | `a2a36806ee` | 2026-07-17 | 32139 | [Link](https://github.com/sqlite/sqlite) |
 | libs/tinyxml2 | `libs/tinyxml2` | 11.0.0 | `5ed6c68` | 2026-07-11 | 1327 | [Link](https://github.com/leethomason/tinyxml2) |
@@ -156,8 +156,8 @@ The project is organized as follows:
 | libs/ADSFileSystem | `libs/ADSFileSystem` | - | `920b7b6` | 2026-07-11 | 12 | [Link](https://github.com/robertpelloni/ADSFileSystem) |
 | libs/Bringing-Old-Photos-Back-to-Life | `libs/Bringing-Old-Photos-Back-to-Life` | v1.0 | `49c8ca5` | 2026-07-11 | 111 | [Link](https://github.com/microsoft/Bringing-Old-Photos-Back-to-Life) |
 | libs/BLAKE3 | `libs/BLAKE3` | 1.8.5 | `8aa5145` | 2026-05-21 | 777 | [Link](https://github.com/BLAKE3-team/BLAKE3.git) |
-| libs/btk | `libs/btk` | cs-2.1.0 | `d2c7d7071` | 2026-07-11 | 3654 | [Link](https://github.com/robertpelloni/bcs.git) |
-| libs/bobui | `libs/bobui` | - | `861c53858d` | 2026-07-17 | 77988 | [Link](https://github.com/robertpelloni/bqt.git) |
+| libs/btk | `libs/btk` | cs-2.1.0 | `e9842787c` | 2026-12-08 | 3825 | [Link](https://github.com/robertpelloni/bcs.git) |
+| libs/bobui | `libs/bobui` | - | `4d2ad7c6d7` | 2026-12-08 | 78145 | [Link](https://github.com/robertpelloni/bqt.git) |
 | libs/pandoc | `libs/pandoc` | 3.10 | `fc4098281` | 2026-07-17 | 206 | [Link](https://github.com/jgm/pandoc) |
 | libs/ghostpdl | `libs/ghostpdl` | - | `c455da86a` | 2026-07-17 | 163 | [Link](https://github.com/ArtifexSoftware/ghostpdl) |
 | libs/LibRaw | `libs/LibRaw` | 0.22.0 | `284871d8` | 2026-07-17 | 2896 | [Link](https://github.com/LibRaw/LibRaw) |
@@ -185,7 +185,7 @@ The project is organized as follows:
 | libs/rapidjson | `libs/rapidjson` | - | `9e9419a` | 2026-07-17 | 7 | [Link](https://github.com/Tencent/rapidjson) |
 | libs/md4c | `libs/md4c` | release-0.5.3 | `0347a40` | 2026-07-11 | 118 | [Link](https://github.com/mity/md4c) |
 | libs/highlightjs | `libs/highlightjs` | 11.11.2 | `a2212676` | 2026-07-17 | 55 | [Link](https://github.com/highlightjs/highlight.js) |
-| libs/bobgui | `libs/bobgui` | 4.22.0 | `955b67e812` | 2026-07-17 | 93666 | [Link](https://github.com/robertpelloni/bgtk) |
+| libs/bobgui | `libs/bobgui` | 4.22.0 | `945e45e297` | 2026-12-08 | 93798 | [Link](https://github.com/robertpelloni/bgtk) |
 | libs/JUCE | `libs/JUCE` | 8.0.13 | `762a87fc30` | 2026-07-10 | 16075 | [Link](https://github.com/juce-framework/JUCE.git) |
 | ai-file-sorter | `ai-file-sorter` | v1.8.0 | `b3f5aad` | 2026-07-17 | 840 | [Link](https://github.com/hyperfield/ai-file-sorter) |
 | VERT"]
