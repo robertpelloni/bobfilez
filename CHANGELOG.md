@@ -1,5 +1,20 @@
 # Changelog
 
+## [6.5.163] - 2026-12-08 — Flow DB Selector on All Three Routes
+
+One workflow store must be addressable end-to-end: `save` accepted a
+`db` selector since v6.5.160, but `list` and `run` did not — a UI could
+save to a named store it could not read back.
+
+### Fixed
+
+- `GET /api/flow/list` accepts `?db=`, `POST /api/flow/run` accepts
+  `body.db` (both forwarded as the CLI `--db=` convention).
+- Dashboard OmniFlow card gains a "Workflow db (optional)" field so the
+  full list → run → save cycle can target one store from the UI.
+- 2 wiring tests (47 → 49) pinning the three-route `db` contract and
+  the card field.
+
 ## [6.5.162] - 2026-12-08 — Batch-Rename Fuzz Target (Third Surface)
 
 ### Fuzzing

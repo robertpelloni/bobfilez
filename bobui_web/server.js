@@ -580,9 +580,15 @@ app.get("/api/audit", async (req, res) => {
 });
 
 // ── Flow (OmniFlow Automation) ──
-app.get("/api/flow/list", async (_req, res) => {
+app.get("/api/flow/list", async (req, res) => {
+	// Optional ?db= targets a specific workflow database (same --db=
+	// convention as save/run); omitted = the CLI default. All three flow
+	// routes accept it so a UI can address one workflow store end-to-end.
 	try {
-		const { stdout } = await runCli(["flow", "list", "--format=json"]);
+		const args = ["flow", "list", "--format=json"];
+		if (req.query && typeof req.query.db === "string" && req.query.db)
+			args.push(`--db=${req.query.db}`);
+		const { stdout } = await runCli(args);
 		res.json(
 			JSON.parse(extractJson(stdout) || '{"schema_version":2,"workflows":[]}'),
 		);
@@ -618,13 +624,16 @@ app.post("/api/flow/run", async (req, res) => {
 				error_code: "BAD_REQUEST",
 				retryable: false,
 			});
-		const { stdout } = await runCli([
+		const args = [
 			"flow",
 			"run",
 			workflow_id,
 			payload_path,
 			"--format=json",
-		]);
+		];
+		if (typeof req.body.db === "string" && req.body.db)
+			args.push(`--db=${req.body.db}`);
+		const { stdout } = await runCli(args);
 		res.json(
 			JSON.parse(extractJson(stdout) || '{"schema_version":2,"success":false}'),
 		);

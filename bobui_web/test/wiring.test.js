@@ -954,3 +954,22 @@ test("CLI flow command documents list, run, and save", () => {
 	assert.match(cli, /flow\s+Manage OmniFlow automation workflows \(list, run, save\)/);
 	assert.match(cli, /pargs\[1\] == "save"/);
 });
+
+test("all three flow routes accept the db selector", () => {
+	// One workflow store must be addressable end-to-end: save already
+	// took `db`, but list (GET ?db=) and run (POST body.db) did not —
+	// a UI could save to a named store it could not read back.
+	const srv = read("server.js");
+	const listBlock = srv.split('app.get("/api/flow/list"')[1].split("app.post")[0];
+	const runBlock = srv.split('app.post("/api/flow/run"')[1].split("app.")[0];
+	assert.match(listBlock, /req\.query\.db/);
+	assert.match(listBlock, /--db=/);
+	assert.match(runBlock, /req\.body\.db/);
+	assert.match(runBlock, /--db=/);
+});
+
+test("dashboard flow card exposes the db selector", () => {
+	const html = read("public/unified.html");
+	assert.match(html, /k: "db"/);
+	assert.match(html, /Workflow db/);
+});
