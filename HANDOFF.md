@@ -1,4 +1,72 @@
-# Session Handoff - v6.5.150 (QA Audit Pass + Recovery + Build-Host Hardening)
+# Session Handoff - v6.5.151 (Test-Tree Wiring Complete + Deadlock Fixes)
+
+## Session 49 (2026-12-08) — v6.5.151
+
+**Scope:** wire the 34 recovered test files (TODO item #1), compile/runtime
+triage, and the defects that triage uncovered.
+
+### What landed
+
+- **All 46 test files now build** (`tests/CMakeLists.txt`): 33 recovered
+  TUs joined `fo_tests`; `test_autonomous_dev_protocol.cpp` wired as the
+  standalone `fo_autonomous_dev_protocol_test` target — its apparent
+  `int main` is a **string literal in test data** (it writes a stub
+  `main.cpp` to disk), so it links `gtest_main` like everything else.
+  Compile triage passed CLEAN — the feared divergent-line drift did not
+  materialize at compile level. Suite: 95 → **566 GTest cases**.
+- **Deadlock #1 (core, permanent hang)**: `stop_autodev_loop()` joined
+  the FileWatcher worker while holding `mtx_`; the watcher callback
+  takes `mtx_` via `trigger_task()`. Reproduced in
+  `AutonomousDevComprehensiveTest.CheckpointIntegration` — the
+  checkpoint's own `sync.db` write triggers the watcher, and the test
+  hangs joining the blocked callback. Join moved outside the lock.
+- **Deadlock #2 (same class)**: `~EnhancedCopyEngine` joined workers
+  under `queue_mtx_` while worker bodies take `queue_mtx_`. Worker
+  vector swapped out under lock, joined unlocked.
+- **Test drift fixes (2 sites, not code bugs)**: `IgnoreRepositoryTest`
+  asserted regex-era patterns (`.*\.tmp`) vs the product's glob
+  contract (dashboard tooltip documents globs) — rewritten as globs.
+  `DistributedSyncTest.RealTimeSyncSimulation` brought Node 2 online
+  AFTER Node 1's broadcast (hub logged `to 0 peers`) — Node 2 is now
+  wired before the file change.
+- **`build-lean-deps` store repair**: killed builds deleted
+  leptonica/abseil/tesseract/onnxruntime(+providers_shared)/
+  opencv_world4100(.d) DLLs; configure hard-fails validating the CMake
+  export targets. Restored from applocal copies in `build-msvc/cli|tests`.
+  `flatc.exe` still missing (tool-only). Gotcha recorded in TODO +
+  HyperNexus.
+- **Benchmarks post-build copy failure** root-caused to the same missing
+  `onnxruntime.dll` — not a link problem.
+
+### Non-obvious findings for successor models
+
+- `fo_tests.exe` run directly (not via ctest) has NO per-test timeout;
+  a hanging test stalls the run forever. ctest's `TIMEOUT 120` only
+  guards the discovered per-case runs. Prefer `ctest --test-dir
+  build-msvc` for unattended runs, or watch for >2 min stalls.
+- Full-suite wall time is dominated by `CliFixture` (~15 min of the
+  ~20 min) and individual cases swing 5 s → 75 s with machine load
+  (BelowNormal priority keeps the workstation responsive but slows the
+  suite). Two runs' "failures" were load flakes that passed standalone.
+- gtest string-literal traps: `grep 'int main'` hits test-data strings.
+  Check the match is at file scope before treating a TU as self-mained.
+- Typos-lint consistently flags `fo`/`FO` — it is the product/namespace
+  name (`fo_cli`, `fo::core`), not a typo. Ignore.
+
+### Open items (unchanged priority order)
+
+1. Muse.ai consensus dispatch (still blocked: API 503 / composer bug;
+   request text at `scripts/archive/qa-audit-2026-12-07/muse_consensus_request.txt`).
+2. Stash@{1} apply decision pending (stash@{0}/{2}/{3} triaged earlier).
+3. `flatc.exe` rebuild from `vcpkg/downloads` if a future feature needs
+   flatc codegen.
+4. Design note from the sync test fix: late swarm subscribers get no
+   replay of missed updates — consider replay-on-subscribe if remote
+   sync becomes real.
+
+---
+
+## Prior handoff — v6.5.150 (QA Audit Pass + Recovery + Build-Host Hardening)
 
 ## What landed (2026-12-07, autopilot session)
 

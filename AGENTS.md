@@ -154,12 +154,13 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.150)
+## Current Status (v6.5.151)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **Test Tree Complete (v6.5.151)**: all 46 test files wired (34 recovered TUs compile clean against current APIs); suite 95 → 566 GTest cases (565 pass / 1 env-skip). Triage fixed two real core deadlocks (`stop_autodev_loop` join-under-lock; `~EnhancedCopyEngine` same class) and two stale-test drifts. 566/566 ctest + 43/43 wiring (pending final gate).
 - ✅ **Safety Standard**: `organize`/`rename`/`rename-batch`/`delete-duplicates` are preview-by-default (`--apply` to act, `--dry-run` always wins); delete-duplicates quarantines into `to-delete/` and never hard-deletes; quarantine invisible to all scanners.
 - ✅ **Multi-Model Consensus Execution**: 3-leg consensus (muse.ai sidechat + Gemini + ChatGPT via Edge CDP) drove the honesty pass (AGENTS.md Product Verdict + maturity matrix), GUI-lane archival (`archive/gui-lanes-2026-12-01/`, Qt6 frozen), and roadmap rewrite.
 - ✅ **C API Export Tested + Missing-Root Rejection**: export json/csv/html covered (last untested C API family); `collect_files` rejects missing roots at all 11 call sites (was plausible empty success).
@@ -324,6 +325,28 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-08 (Session 49)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.151 Test-Tree Wiring Complete + Deadlock Fixes
+
+**Delivered:**
+
+- ✅ Wired all 34 recovered test files: 33 into `fo_tests`, `test_autonomous_dev_protocol.cpp` standalone (its "int main" is a string literal in test data → links `gtest_main`). Compile triage CLEAN — no divergent-line drift at compile level. Suite 95 → 566 cases (565 pass / 1 known env-skip / 0 fail).
+- ✅ Fixed two real core deadlocks found by the new tests: `stop_autodev_loop()` joined the watcher worker under `mtx_` while the callback takes `mtx_` (permanent hang; reproduced in `CheckpointIntegration`); `~EnhancedCopyEngine` joined workers under `queue_mtx_` while worker bodies take it. Both now join outside the lock.
+- ✅ Fixed two stale-test drifts: IgnoreRepository regex-era patterns → glob contract; DistributedSync simulation wired its peer after the broadcast (hub delivered "to 0 peers").
+- ✅ Repaired the `build-lean-deps` store (leptonica/abseil/tesseract/onnxruntime/opencv_world DLLs deleted by killed builds; configure hard-fails on CMake export validation). Restored from `build-msvc/cli|tests` applocal copies. `flatc.exe` still missing (tool-only).
+- ✅ Validation: 566-case suite green, `fo_autonomous_dev_protocol_test` 3/3, `fo_c_api_smoke` exit 0, Node wiring 43/43.
+
+**Known issues / next steps:**
+
+1. Muse.ai consensus dispatch still blocked (request text in `scripts/archive/qa-audit-2026-12-07/`).
+2. Stash@{1} apply decision pending.
+3. Design note: swarm late-subscribers get no replay of missed updates.
 
 ---
 

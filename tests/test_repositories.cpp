@@ -55,7 +55,12 @@ TEST_F(IgnoreRepositoryTest, RemoveNonExistentIsNoop) {
 
 TEST_F(IgnoreRepositoryTest, IsIgnoredSimplePattern) {
     IgnoreRepository repo(db);
-    repo.add(R"(.*\.tmp)", "Temporary files");
+    // Patterns are GLOBS per the product contract (dashboard tooltip:
+    // "Glob patterns the engine must skip (e.g. node_modules, *.tmp)").
+    // The recovered test originally asserted regex semantics (.*\\.tmp);
+    // that predates the glob contract, so the patterns here are expressed
+    // as globs while keeping the original match/no-match intent.
+    repo.add(R"(*.tmp)", "Temporary files");
 
     EXPECT_TRUE(repo.is_ignored("test.tmp"));
     EXPECT_TRUE(repo.is_ignored("path/to/file.tmp"));
@@ -64,8 +69,8 @@ TEST_F(IgnoreRepositoryTest, IsIgnoredSimplePattern) {
 
 TEST_F(IgnoreRepositoryTest, IsIgnoredMultiplePatterns) {
     IgnoreRepository repo(db);
-    repo.add(R"(.*\.tmp)", "Temp");
-    repo.add(R"(.*\.bak)", "Backup");
+    repo.add(R"(*.tmp)", "Temp");
+    repo.add(R"(*.bak)", "Backup");
     repo.add("Thumbs.db", "System file");
 
     EXPECT_TRUE(repo.is_ignored("file.tmp"));

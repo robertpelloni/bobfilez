@@ -45,6 +45,16 @@ TEST_F(DistributedSyncTest, RealTimeSyncSimulation) {
     // 1. Start sync daemon on Node 1
     engine1.sync_service().start_sync_daemon(node1_root_);
 
+    // 2. Bring Node 2 online BEFORE the file change. The hub delivers a
+    //    broadcast to whatever peers are registered at that instant, and
+    //    engine2's swarm engine (plus its update subscription) is only
+    //    created on first sync_service() touch. The recovered test first
+    //    touched engine2 while polling, i.e. after the broadcast, and the
+    //    hub logged "Broadcasted update ... to 0 peers" — the change was
+    //    never re-delivered. A real second node is online before changes
+    //    happen, so wire it before writing the file.
+    (void)engine2.sync_service();
+
     // Give time for watcher to start
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
 

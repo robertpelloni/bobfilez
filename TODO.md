@@ -2,19 +2,23 @@
 
 ## Current Open (2026-12-07) - the live list; everything below is history
 
-- [ ] **Wire the 34 recovered test files** - `a00b59a9e` (2026-12-06)
-  ported them from the `recovery/detached-work` line as pure
-  additions, but `tests/CMakeLists.txt` still builds only 12 test
-  files (46 exist on disk). The 34 have never compiled against
-  current `main` APIs and likely carry divergent-line drift. Plan:
-  wire all, let the compiler triage, adapt or re-implement per file,
-  keep every test that can be made to pass.
-  PROGRESS 2026-12-08: all 34 wired (33 into fo_tests, and
+- [x] **Wire the 34 recovered test files** - DONE 2026-12-08
+  (v6.5.151): all 34 wired — 33 into `fo_tests`, and
   test_autonomous_dev_protocol.cpp as standalone
-  fo_autonomous_dev_protocol_test — its "int main" is a string
+  `fo_autonomous_dev_protocol_test` (its "int main" is a string
   literal in test data, so it links gtest_main). Compiler triage
   PASSED clean: every file compiles against current main APIs.
-  Full-suite run in flight; runtime failures to be triaged next.
+  Runtime triage fixed 2 real core deadlocks (AutoDev
+  stop_autodev_loop join-under-lock; ~EnhancedCopyEngine same
+  class) and 2 stale-test drifts (regex-era ignore patterns;
+  DistributedSync test broadcasting before its peer existed).
+  Suite 95 → 566 GTest cases.
+  CAVEAT 2026-12-08: ctest `-j4` shows 5 parallel-interference
+  failures (AutonomousDev/AutonomousSync/Ingestion suites share
+  fixed fixture dirs + CWD state across concurrent test processes);
+  all 5 pass serially and in-process. Run the gate as
+  `ctest --test-dir build-msvc -j1` (or fix the fixtures to use
+  per-process unique temp dirs).
 - [ ] **vcpkg tree repair + fresh build validation** - 2026-12-07:
   `build-msvc/vcpkg_installed` lost its aws-cpp-sdk-* C++ libs to
   killed builds (aws-c-* deps survived); manifest reinstall running.

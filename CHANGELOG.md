@@ -1,5 +1,54 @@
 # Changelog
 
+## [6.5.151] - 2026-12-08 — Test-Tree Wiring Complete (46/46) + Two Deadlock Fixes
+
+The 34 recovered test files are wired and running: suite grows 95 → 566
+GTest cases. Compile triage passed clean (the feared divergent-line drift
+never materialized at compile level); runtime triage surfaced two real
+core deadlocks and two stale-test drifts, all fixed.
+
+### Fixed
+
+- **AutoDev stop deadlock (real, permanent hang)**: `stop_autodev_loop()`
+  joined the FileWatcher worker while holding `mtx_`, but the watcher
+  callback takes `mtx_` via `trigger_task()`. Reproduced as an
+  unrecoverable hang in `CheckpointIntegration`: the checkpoint's
+  `sync.db` write triggered the watcher mid-stop. The join now happens
+  outside the lock (`core/src/autonomous_dev_protocol_service.cpp`).
+- **`~EnhancedCopyEngine` deadlock (same class)**: worker threads take
+  `queue_mtx_` when claiming jobs; the destructor joined them while
+  holding it. Worker vector is now swapped out under the lock and
+  joined unlocked (`core/src/enhanced_fileops.cpp`).
+- **`IgnoreRepositoryTest` drift (2 cases)**: the recovered tests
+  asserted regex-era patterns (`.*\\.tmp`) against the glob contract the
+  product documents (dashboard tooltip: "Glob patterns the engine must
+  skip (e.g. node_modules, *.tmp)"). Patterns rewritten as globs with
+  the original match/no-match intent preserved.
+- **`DistributedSyncTest.RealTimeSyncSimulation` ordering**: the test
+  brought Node 2 online only while polling — after Node 1's broadcast
+  (hub logged `Broadcasted update for sync/shared.txt to 0 peers`).
+  Node 2 is now wired before the file change, matching the scenario it
+  claims to simulate. Open design note: late subscribers get no replay.
+
+### Tests
+
+- **Wired all 34 recovered test files** (`tests/CMakeLists.txt`): 33
+  joined `fo_tests`; `test_autonomous_dev_protocol.cpp` wired as
+  standalone `fo_autonomous_dev_protocol_test` (its apparent `int main`
+  is a string literal in test data, so it links `gtest_main`). Every
+  file compiles clean against current `main` APIs.
+
+### Build host
+
+- **`build-lean-deps` store repair**: earlier killed builds deleted
+  `leptonica-1.87.0.dll`, `abseil_dll.dll`, `tesseract55.dll`,
+  `onnxruntime.dll` (+`onnxruntime_providers_shared.dll`), and
+  `opencv_world4100(.d).dll`; CMake configure hard-fails validating
+  `LeptonicaTargets`/`OpenCVModules` import targets against the deleted
+  files. All restored from the applocal copies in `build-msvc/cli` and
+  `build-msvc/tests`. `flatc.exe` remains missing (tool-only; configure
+  passes without it).
+
 ## [6.5.150] - 2026-12-07 — QA Audit Pass: Dual-Agent E2E Sweep, Export Tab Crash Fix, Build-Host Hardening
 
 Exhaustive audit session (Edge CDP :9222 + API-level functional sweep) with

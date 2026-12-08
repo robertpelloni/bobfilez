@@ -1,0 +1,18 @@
+[CONTEXT SWITCH - bobfilez task, please keep the unitedbeats queue above intact.]
+
+BOBFILEZ - MULTI-MODEL CONSENSUS REQUEST (Muse + Gemini + ChatGPT perspectives where available)
+
+Repo: bobfilez - C++20 file-organization/deduplication engine, fo_cli (15+ commands) + bobui_web dashboard (Express bridge, 51 API routes, localhost:3131). Version 6.5.150.
+
+Ground truth state:
+1. Dec-1 three-model verdict stands: the engine is real, the empire is not. Product = core engine + CLI + web dashboard. Omni* suite frozen as SCAFFOLD. Native GUI lanes archived; web-first. 30-day feature freeze ends Dec-31.
+2. fo_core: 12 GTest files wired (158-165 cases passing Dec-3). A recovery line (730-commit divergent history) merged in Dec-6: 34 NEW test files landed but are NOT wired into tests/CMakeLists.txt and have never compiled against current main APIs. Wiring them is the immediate next step.
+3. A silent regression was found and repaired (Dec-6 detached checkout of an old commit reverted uncommitted work; recovered via reflog). Build-host battle scars: vcpkg store corrupted by killed builds (half-extracted packages: headers present, libs missing); vcpkg manifest mode cannot remove phantom packages - store must be wiped and reinstalled; parallel vcpkg instances deadlock on .vcpkg-root.
+4. Known structural issues: upstream/master has NO merge base with main; git status is slow on this host (long-path scan); machine runs hot with many parallel agent processes; two prior repo-wipe incidents came from blind forward-merge sync scripts (guardrails now exist).
+
+Questions (be blunt, argue with each other, no rubber-stamping):
+A. Is the engine-undeniable + docs-honest strategy still the right call at Dec-8, or is there a higher-leverage pivot?
+B. What are the real risks/blind spots in wiring the 34 divergent-line tests - adapt them, re-implement against current APIs, or triage to a subset?
+C. What does bobfilez lack to become a product an independent user can install, organize real files safely, and trust - ranked, concrete.
+D. Where are we over-engineering or under-delivering vs actual user value?
+Return: structured debate summary, consensus points, explicit dissent, and a ranked 2-week plan.
