@@ -58,6 +58,27 @@
 - **Submodule Scale**: The project has reached a massive scale (130+ submodules). Managing these with a dashboard (`SUBMODULES.md`) is essential for the health of the project.
 - **Plugin Architecture Success**: The engine remains robust and modular despite the constant addition of new providers and UI layers.
 
+## Session observations (2026-12-07)
+
+- **Tests land unwired across history lines**: `tests/CMakeLists.txt` lists
+  test files explicitly, so cross-line merges that add test files as "pure
+  additions" silently leave them unbuilt (2026-12-06 port: 34 of 46 test
+  files unwired). This repo has lost tests in merge conflicts repeatedly
+  (see the restored-2026-11-17/27 comments in tests/CMakeLists.txt). After
+  ANY cross-line merge: diff test-file count on disk vs the CMakeLists
+  source list before trusting the suite's coverage claims.
+- **Detached checkouts regress uncommitted work invisibly**: a checkout of
+  an older commit restores its file contents with that era's mtimes — work
+  looks "reverted" though nothing errored. `git reflog` + `git checkout`
+  recovers; never re-do vanished edits before checking it.
+- **Build-host behavior under load**: vcpkg manifest probes are
+  spawn-heavy (0.7–5s per package) and read as "stuck" at "Detecting
+  compiler hash" — check child processes / CPU delta before killing.
+  Long builds must be launched via PowerShell `Start-Process`
+  (bash-spawned DETACHED_PROCESS children get reaped at call end).
+  GNU `timeout` SIGTERM reads as exit 143 in child processes — a
+  "vcvarsall returned 143" is often a timeout artifact, not VS breakage.
+
 ## Preferences
 
 - **Local-First AI**: Always prefer local models (ONNX Runtime) over cloud APIs to ensure user privacy and offline operation.

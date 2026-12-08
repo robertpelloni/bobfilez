@@ -1,4 +1,78 @@
-# Session Handoff - v6.5.148-149 (SearchEngine Honesty + Content Replace Shipped)
+# Session Handoff - v6.5.150 (QA Audit Pass + Recovery + Build-Host Hardening)
+
+## What landed (2026-12-07, autopilot session)
+
+- **Silent-regression recovery (the headline lesson)**: HEAD was left
+  DETACHED at the Dec-3 commit `58ee92068` by a prior checkout (Dec-6),
+  which silently reverted uncommitted work with backdated mtimes — first
+  symptom was "my edits vanished". Recovered everything via `git reflog`,
+  `git checkout main`, `git pull --ff-only` (+2). Branch reconciliation:
+  `recovery/detached-work`, `origin/recovery/detached-work-preserved-20261204`,
+  `origin/backup/wip-leader-sync-20261107` all show **0 unique commits**
+  vs main — fully absorbed. Stashes triaged: `stash@{0}` is a
+  deletion-heavy marker class (8k deletions of tests — NOT applied);
+  `stash@{2}` is 4 deps with no consumers anywhere (skipped); `stash@{3}`
+  is submodule pointer churn (consensus convention: leave uncommitted).
+- **P1 fixed: React Export tab crash** — `renderExport` threw
+  `ReferenceError: exportPath is not defined` (the state hook was never in
+  `public/react/app.js`; same lost-work class). Restored the hook without
+  renumbering the `_React$useStateNN` sequence. Live-verified via CDP.
+- **P2 fixed: favicon 404** — generated `bobui_web/public/favicon.ico`.
+- **Dual-agent audit (per directive)**: local Edge CDP :9222 sweep =
+  3/3 pages clean (post-fix), 16/16 React tabs clean (post-fix),
+  unified.html = 7 groups / 90 controls / tooltips present; API-level
+  functional sweep = 32 calls over 27 endpoints, all non-2xx triaged to
+  CORRECT contract behavior (vault/list needs credentials, organize needs
+  `rule`, oracle takes `question`, destructive endpoints 400 on invalid
+  input). Oracle RAG genuinely live (305-file ranked retrieval). Tray
+  smoke clean. `scripts/cdp.mjs` + `scripts/qa_api_sweep.py` are the
+  reusable audit tooling left behind.
+- **Muse.ai dispatch: BLOCKED, honestly reported** — the consensus request
+  could not be delivered: one send hit `POST muse.ai/api/falco` **503**
+  and rolled back from its optimistic render (only a reload proves
+  persistence!); the thread composer later had a collapsed action row
+  (panel open / possibly user-active tab — I stopped driving it rather
+  than fight the owner's live UI). The 2k-char request is STAGED in the
+  composer for one-keypress send. Next session: retry dispatch or ask
+  Robert to press Send.
+- **Build-host hardening** (`scripts/build_headless.bat`):
+  `VCPKG_VISUAL_STUDIO_PATH` pinned to VS 2019 BuildTools (vcpkg's scan
+  picks the VS 18 Insiders install and its detect_compiler probe never
+  completes); discovered the real wedge class = **parallel vcpkg
+  instances deadlocking on `--x-wait-for-lock` over `vcpkg/.vcpkg-root`**
+  (cmake configure + cmake --build + retries all spawn installs) — run
+  EXACTLY ONE install at a time. Also: coreutils `timeout` SIGTERM reads
+  as exit 143 ("vcvarsall returned 143" was a timeout artifact);
+  bash-spawned DETACHED_PROCESS children get reaped at call end (launch
+  long builds via PowerShell-tool Start-Process); BelowNormal priority
+  starves the spawn-heavy probe chain on this loaded host.
+- **Docs**: TODO.md live list refreshed; MEMORY.md session observations;
+  IDEAS.md status pass (shipped/partial/frozen annotations + new Product &
+  Distribution section). version.hpp + VERSION.md + CHANGELOG synced to
+  6.5.150.
+
+## Open state at handoff
+
+1. **vcpkg manifest reinstall running** (PID 13364 at commit time): restores
+   the half-deleted `aws-cpp-sdk-*` libs (aws-c-* deps survived; the C++
+   SDK layer vanished across killed builds). After it finishes:
+   `scripts\build_headless.bat` → `build-msvc\tests\fo_tests.exe` (full
+   suite) → `fo_c_api_smoke.exe` → `bobui_web` wiring tests (`npm test`-style
+   runner in `bobui_web/test`). Expected baseline: 202/202 ctest + 43/43
+   wiring per v6.5.149.
+2. **Wire the 34 recovered test files** (TODO top item): `a00b59a9e` ported
+   them as pure additions; `tests/CMakeLists.txt` builds only 12 of 46
+   files. Never compiled against current main — expect API drift. Plan:
+   wire all, let the compiler triage, adapt per file.
+3. **Muse.ai consensus request** staged in composer (see above).
+4. Process-management note: one kill sweep this session used an unscoped
+   name filter (vcpkg/cmake/ninja) and may have terminated other projects'
+   build processes on this host. Later kills were scoped by command line;
+   flag if another project's build died around 23:16 EST.
+
+---
+
+# Previous Handoff - v6.5.148-149 (SearchEngine Honesty + Content Replace Shipped)
 
 ## What landed (2026-12-01, autopilot continuation)
 

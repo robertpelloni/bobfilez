@@ -154,7 +154,7 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.147)
+## Current Status (v6.5.150)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
@@ -324,6 +324,29 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-07 (Session 48)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.150 QA Audit Pass (dual-agent E2E) + Silent-Regression Recovery + Build-Host Hardening
+
+**Delivered:**
+
+- ✅ Recovered a silent work regression: HEAD left detached at Dec-3 commit `58ee92068` (Dec-6 checkout) had reverted uncommitted work with backdated mtimes; full recovery via `git reflog` + `checkout main` + `pull --ff-only`. Branch reconciliation: all recovery/backup branches 0 unique commits (fully absorbed); stashes triaged (deletion-heavy marker stash NOT applied).
+- ✅ Audit via live Edge CDP :9222 + API sweep (32 calls / 27 endpoints): all non-2xx = correct contract behavior; Oracle RAG live-verified; tray smoke clean.
+- ✅ **P1 fixed**: React Export tab crash (`exportPath` state hook missing entirely in `public/react/app.js`) — live-verified. **P2 fixed**: favicon 404.
+- ✅ Build-host hardening: `VCPKG_VISUAL_STUDIO_PATH` pinned to VS2019 BuildTools in `build_headless.bat` (vcpkg's detect_compiler wedges against the VS18 Insiders install); root-caused the real wedge = parallel vcpkg instances deadlocking on `--x-wait-for-lock` over `vcpkg/.vcpkg-root` — run exactly ONE install at a time. Gotchas recorded in MEMORY.md.
+- ✅ Docs: TODO live list, MEMORY observations, IDEAS status pass + new Product & Distribution section, HANDOFF v6.5.150, CHANGELOG, VERSION.md + version.hpp synced.
+- ⚠️ Muse.ai consensus dispatch BLOCKED (send API 503 + composer collapsed); request staged in the thread composer for manual send.
+
+**Known issues / next steps:**
+
+1. vcpkg manifest reinstall running at handoff (aws-cpp-sdk-* half-deleted by earlier killed builds); then full build + ctest (expect 202/202 + 43/43 wiring).
+2. Wire the 34 recovered test files (46 exist, 12 wired in tests/CMakeLists.txt) — never compiled vs current main; expect API drift.
+3. One kill sweep used an unscoped process filter — flag if another project's build died ~23:16 EST 2026-12-07.
 
 ---
 

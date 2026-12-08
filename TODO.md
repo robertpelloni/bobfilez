@@ -1,6 +1,36 @@
 # filez TODO List
 
-## Current Open (2026-11-24) - the live list; everything below is history
+## Current Open (2026-12-07) - the live list; everything below is history
+
+- [ ] **Wire the 34 recovered test files** - `a00b59a9e` (2026-12-06)
+  ported them from the `recovery/detached-work` line as pure
+  additions, but `tests/CMakeLists.txt` still builds only 12 test
+  files (46 exist on disk). The 34 have never compiled against
+  current `main` APIs and likely carry divergent-line drift. Plan:
+  wire all, let the compiler triage, adapt or re-implement per file,
+  keep every test that can be made to pass.
+- [ ] **vcpkg tree repair + fresh build validation** - 2026-12-07:
+  `build-msvc/vcpkg_installed` lost its aws-cpp-sdk-* C++ libs to
+  killed builds (aws-c-* deps survived); manifest reinstall running.
+  NOTE: vcpkg is not stuck at "Detecting compiler hash" - it probes
+  per-package at 0.7-5s under load. Do not wrap vcpkg in coreutils
+  `timeout` (SIGTERM reads as vcvarsall "exit 143").
+- [ ] **Muse.ai consensus dispatch (2026-12-07)** - the bobfilez
+  multi-model consensus request could not be delivered: one send
+  hit `muse.ai/api/falco` 503 and rolled back from its optimistic
+  render; the thread composer later had a collapsed action row
+  (panel open). The 2k-char request is staged in the composer for
+  manual send; retry via CDP in a later session.
+- [x] **bobui_web favicon 404** - only defect found in the CDP route
+  sweep of /, /unified.html, /react/; fixed with a generated
+  `public/favicon.ico` (200 confirmed).
+- [x] **Silent-regression recovery (2026-12-07)** - a Dec-6 detached
+  checkout of `58ee92068` left HEAD detached and silently reverted
+  uncommitted work (mtimes backdated); full recovery via reflog +
+  `git checkout main` + `git pull --ff-only`. Lesson: check
+  `git reflog` before re-doing vanished edits.
+
+## Current Open (2026-11-24) - previous live list; items still open below
 
 - [ ] **Owner: lean production checkout authorization** - ChatGPT/Gemini
   recommend authorizing prep of a lean checkout (12 build-referenced +

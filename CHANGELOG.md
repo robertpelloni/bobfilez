@@ -1,5 +1,63 @@
 # Changelog
 
+## [6.5.150] - 2026-12-07 — QA Audit Pass: Dual-Agent E2E Sweep, Export Tab Crash Fix, Build-Host Hardening
+
+Exhaustive audit session (Edge CDP :9222 + API-level functional sweep) with
+fixes applied under the autonomous mandate. Also recovered from a silent
+work regression (see Fixed/Recovery).
+
+### Fixed
+
+- **React Export tab crash (P1)**: `public/react/app.js` `renderExport` threw
+  `ReferenceError: exportPath is not defined` — the state hook was missing
+  entirely (states 45/46 existed; the path state never landed in the file,
+  the same lost-work class as the earlier test-tree losses). Restored the
+  hook with a deliberate non-renumbering of the `_React$useStateNN` sequence
+  (hook call order only needs to be unconditional and stable). Verified
+  live over CDP: tab renders its form, zero console errors.
+- **`favicon.ico` 404** (P2, only defect in the page sweep): generated
+  `bobui_web/public/favicon.ico`; serves 200 via the existing static route.
+- **`scripts/build_headless.bat`**: pinned `VCPKG_VISUAL_STUDIO_PATH` to VS
+  2019 BuildTools — vcpkg's VS scan otherwise selects the VS 18 (Insiders)
+  install on this host and its `detect_compiler` probe never completes
+  (this repo's vcpkg predates VS 18).
+
+### Recovery
+
+- **Detached-checkout regression (2026-12-06 → 12-07)**: HEAD had been left
+  detached at `58ee92068` (Dec-3 commit) by a prior checkout, silently
+  reverting uncommitted work with backdated mtimes. Full recovery via
+  `git reflog` → `git checkout main` → `git pull --ff-only` (2 commits
+  fast-forwarded; `recovery/detached-work` and both backup branches
+  confirmed fully absorbed — 0 unique commits left to merge).
+
+### Added
+
+- **`scripts/cdp.mjs`**: zero-dependency CDP driver for the live Edge :9222
+  session (target discovery, telemetry-enriched route audit, eval). Used
+  for every sweep in this session.
+- **`scripts/qa_api_sweep.py`**: functional sweep of the bobui_web API with
+  safety gate (preview-mode mutations, self-cleaning ignore-rule lifecycle,
+  destructive endpoints exercised via error paths only, `/api/quit`
+  excluded).
+
+### Validation
+
+- Route sweep: `/`, `/unified.html`, `/react/` all clean (post-fix).
+- React SPA: 16/16 tabs clean after the Export fix (was 15/16).
+- API: 32 calls exercised across 27 endpoints — every non-2xx triaged to
+  correct contract behavior (vault/list demands credentials; organize
+  requires `rule`; oracle takes `question`; replace/scrub 400 on invalid
+  input by design). Oracle RAG live-verified (305-file ranked retrieval).
+- Dashboard unified.html: 7 value-ordered groups, 90 controls, tooltips
+  present on every card. Tray (`tray.py`) smoke: clean start/stop, server
+  undisturbed.
+- Full ctest/wiring rerun **pending** at entry time: `vcpkg_installed` was
+  half-deleted by earlier killed builds (aws-cpp-sdk-* missing); manifest
+  reinstall in progress. Build-host lessons (single-instance vcpkg lock
+  `--x-wait-for-lock` on `.vcpkg-root`; coreutils `timeout` SIGTERM reads
+  as exit 143; BelowNormal starves the probe chain) recorded in MEMORY.md.
+
 ## [6.5.149] - 2026-12-01 — Content Replace Wired End-to-End (CLI → Bridge → Card)
 
 Closes the Section-5 parity gap: the v6.5.148 find & replace engine shipped backend-only with zero user-facing surface.

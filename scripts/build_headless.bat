@@ -34,6 +34,11 @@ cd /d "%~dp0.."
 REM vcpkg's applocal step invokes PowerShell after linking executables. A stale
 REM CMake cache can retain a removed preview path, so select an installed shell
 REM explicitly instead of inheriting whatever an earlier configure discovered.
+REM Also pin vcpkg to VS 2019 BuildTools: its VS scan otherwise picks the
+REM VS 18 (Insiders) install present on this host and wedges inside the
+REM detect_compiler probe (observed 2026-12-07; this repo's vcpkg predates
+REM VS 18 and the probe never completes against it).
+set "VCPKG_VISUAL_STUDIO_PATH=C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools"
 set "PWSH="
 if exist "C:\Program Files\PowerShell\7\pwsh.exe" (
     set "PWSH=C:\Program Files\PowerShell\7\pwsh.exe"

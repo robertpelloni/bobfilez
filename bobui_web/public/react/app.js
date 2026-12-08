@@ -376,6 +376,13 @@ function App() {
 	var setSearchContent = _React$useState44[1];
 
 	// Export state
+	// exportPath's hook was missing entirely (2026-12-07 QA audit: the
+	// Export tab crashed with ReferenceError: exportPath is not defined).
+	// Deliberately NOT renumbered into the _React$useStateNN sequence:
+	// hook call order just needs to be unconditional and stable per render.
+	var _React$useStateExportPath = useState("");
+	var exportPath = _React$useStateExportPath[0];
+	var setExportPath = _React$useStateExportPath[1];
 	var _React$useState45 = useState("json");
 	var exportFormat = _React$useState45[0];
 	var setExportFormat = _React$useState45[1];

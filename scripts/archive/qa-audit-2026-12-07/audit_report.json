@@ -1,0 +1,39 @@
+[
+  {
+    "route": "http://localhost:3131/",
+    "consoleProblems": [],
+    "exceptions": [],
+    "logEntries": [],
+    "networkFailures": [],
+    "httpErrors": []
+  },
+  {
+    "route": "http://localhost:3131/unified.html",
+    "consoleProblems": [],
+    "exceptions": [],
+    "logEntries": [
+      {
+        "level": "error",
+        "source": "network",
+        "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "url": "http://localhost:3131/favicon.ico"
+      }
+    ],
+    "networkFailures": [],
+    "httpErrors": [
+      {
+        "url": "http://localhost:3131/favicon.ico",
+        "status": 404,
+        "method": "Other"
+      }
+    ]
+  },
+  {
+    "route": "http://localhost:3131/react/",
+    "consoleProblems": [],
+    "exceptions": [],
+    "logEntries": [],
+    "networkFailures": [],
+    "httpErrors": []
+  }
+]
