@@ -1,4 +1,49 @@
-# Session Handoff - v6.5.153 (Safety Contract Page)
+# Session Handoff - v6.5.154 (Rename-Batch Crash Windows)
+
+## Session 52 (2026-12-08) — v6.5.154
+
+**Scope:** Phase A reliability — fault-injection coverage extended to
+the batch-rename family. (Phase B closed earlier this session at
+v6.5.153.)
+
+### What landed
+
+- **`RenameBatchCrashWindowsLoseNothing`**: crash after the intent
+  commit (nothing renamed, intents reconciled away) and after the
+  first rename (exactly one stands journaled-complete — assert
+  counts not names, directory order is not guaranteed); re-running
+  completes; two undos reverse everything including the
+  crash-completed rename. Tests 567 → 568.
+- **Linter audit (no code change)**: all 8 `LintType` detections are
+  real and named; live smoke fired 6/8 (LargeFile threshold >100KB
+  fixture; BrokenSymlink needs symlink privileges). The old "5 types
+  (stubs included)" claim is stale conversation memory — nothing in
+  current code says it.
+
+### Notes for successor models
+
+- The rename-batch journal path deliberately REUSES the `organize.*`
+  fault checkpoints (intent → rename → complete) — new rename fault
+  points are not needed; extend tests, not the point set, unless the
+  rename flow diverges from organize's.
+- `undo` reverses one BATCH at a time (batch ids via
+  `allocate_batch_id`); crash-partial batches reconcile to completed
+  rows that still undo by batch.
+- Lint findings naming nonexistent files (ai_upscale_interface.hpp,
+  pattern_scorer.cpp, nlp_utils.cpp, sse_handler.cpp) recur from a
+  cross-codebase replay. Verify a file exists before acting.
+
+### Open items (unchanged)
+
+1. Muse.ai consensus dispatch (blocked; staged text in
+   `scripts/archive/qa-audit-2026-12-07/`).
+2. Owner decisions: lean production checkout, `upstream/master`.
+3. Benchmark dataset (BOSS/Synthetic-1M) acquisition for the perf
+   harness; pagination stress tests for cloud scanners.
+
+---
+
+## Session 51 (2026-12-08) — v6.5.153
 
 ## Session 51 (2026-12-08) — v6.5.153
 

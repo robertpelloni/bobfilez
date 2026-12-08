@@ -1386,6 +1386,76 @@ TEST_F(CliFixture, DeleteDuplicatesCrashWindowsLoseNothing) {
     EXPECT_EQ(left, 1) << fin.out; // only the keeper remains
 }
 
+TEST_F(CliFixture, RenameBatchCrashWindowsLoseNothing) {
+    // Batch renames journal in chunks (intents -> rename ->
+    // completion+audit) on the same organize.* checkpoints: the
+    // crash contract must hold for rename batches too. Kill
+    // after the intent commit -> nothing renamed, intents
+    // reconciled away; kill after a rename -> exactly that one
+    // rename stands (journaled-complete on reconcile), the rest
+    // untouched and still renameable on the next run. Every leg
+    // is reversible afterwards.
+    auto inbox = dir / "inbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "draft_v1.txt") << "one"; }
+    { std::ofstream(inbox / "draft_v2.txt") << "two"; }
+    auto db = (dir / "t.db").string();
+
+    // Preview-by-default: no --apply, zero renames, both names stand.
+    auto pre = run_cli("rename-batch --find=_v --replace=_w --format=json --db=" + db +
+                           " \"" + inbox.string() + "\"",
+                       dir);
+    EXPECT_EQ(pre.code, 0) << pre.out;
+    EXPECT_NE(pre.out.find("\"renamed\": 0"), std::string::npos) << pre.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "draft_v1.txt"));
+    EXPECT_TRUE(std::filesystem::exists(inbox / "draft_v2.txt"));
+
+    // Crash after the intents commit, before any rename.
+    auto crash = run_cli_fault("rename-batch --find=_v --replace=_w --apply --format=json --db=" + db +
+                                   " \"" + inbox.string() + "\"",
+                               dir, "organize.after-intent");
+    EXPECT_NE(crash.code, 0) << "fault point did not fire: " << crash.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "draft_v1.txt"));
+    EXPECT_TRUE(std::filesystem::exists(inbox / "draft_v2.txt"));
+    auto hist = run_cli("history --format=json --db=" + db, dir);
+    EXPECT_EQ(hist.out.find("pending"), std::string::npos) << hist.out;
+
+    // Crash after the first rename. Which file moved depends on
+    // directory order, so assert counts, not names.
+    auto crash2 = run_cli_fault("rename-batch --find=_v --replace=_w --apply --format=json --db=" + db +
+                                    " \"" + inbox.string() + "\"",
+                                dir, "organize.after-rename");
+    EXPECT_NE(crash2.code, 0) << crash2.out;
+    int old_left = (std::filesystem::exists(inbox / "draft_v1.txt") ? 1 : 0) +
+                   (std::filesystem::exists(inbox / "draft_v2.txt") ? 1 : 0);
+    int renamed = (std::filesystem::exists(inbox / "draft_w1.txt") ? 1 : 0) +
+                  (std::filesystem::exists(inbox / "draft_w2.txt") ? 1 : 0);
+    EXPECT_EQ(old_left, 1) << crash2.out;
+    EXPECT_EQ(renamed, 1) << crash2.out;
+    auto hist2 = run_cli("history --format=json --db=" + db, dir);
+    EXPECT_EQ(hist2.out.find("pending"), std::string::npos) << hist2.out;
+
+    // Re-running completes the remaining rename.
+    auto fin = run_cli("rename-batch --find=_v --replace=_w --apply --format=json --db=" + db +
+                           " \"" + inbox.string() + "\"",
+                       dir);
+    EXPECT_EQ(fin.code, 0) << fin.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "draft_w1.txt")) << fin.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "draft_w2.txt")) << fin.out;
+
+    // Two undos put both names back: the finishing batch first,
+    // then the rename the crash left journaled-complete.
+    auto un1 = run_cli("undo --format=json --db=" + db, dir);
+    EXPECT_EQ(un1.code, 0) << un1.out;
+    old_left = (std::filesystem::exists(inbox / "draft_v1.txt") ? 1 : 0) +
+               (std::filesystem::exists(inbox / "draft_v2.txt") ? 1 : 0);
+    EXPECT_EQ(old_left, 1) << un1.out;
+    auto un2 = run_cli("undo --format=json --db=" + db, dir);
+    EXPECT_EQ(un2.code, 0) << un2.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "draft_v1.txt")) << un2.out;
+    EXPECT_TRUE(std::filesystem::exists(inbox / "draft_v2.txt")) << un2.out;
+}
+
 TEST_F(CliFixture, OrganizeRefusesTrailingDotSpaceSegments) {
     // Gemini filename class, segment edition: the reserved/
     // trailing-dot guard used to check only the final path

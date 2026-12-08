@@ -154,12 +154,13 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.153)
+## Current Status (v6.5.154)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **Rename-Batch Crash Windows (v6.5.154)**: `RenameBatchCrashWindowsLoseNothing` — intent-commit and post-rename kill windows lose nothing; partial batches complete on re-run and fully undo by batch.
 - ✅ **Safety Contract Page (v6.5.153)**: `/safety.html` documents the seven tested guarantees (preview-first, quarantine not delete, full undo/--restore/--dismiss, crash safety, tamper-evident ledger, forged-journal refusal, vault sealing), each pinned to its test by name. Linked from all three dashboard lanes. **Roadmap Phase B (Trust & Safety) complete.**
 - ✅ **`undo --restore` (v6.5.152)**: quarantine deletes reversible (identity-verified, no-replace, recreated sources skipped by name); wired through CLI, unified dashboard, React History.
 - ✅ **Test Tree Complete (v6.5.151)**: all 46 test files wired (34 recovered TUs compile clean against current APIs); suite 95 → 566 GTest cases (565 pass / 1 env-skip). Triage fixed two real core deadlocks (`stop_autodev_loop` join-under-lock; `~EnhancedCopyEngine` same class) and two stale-test drifts. 566/566 ctest + 43/43 wiring (pending final gate).

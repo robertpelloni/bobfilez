@@ -1,5 +1,31 @@
 # Changelog
 
+## [6.5.154] - 2026-12-08 — Rename-Batch Crash Windows Covered
+
+The fault-injection harness now covers the batch-rename family:
+`RenameBatchCrashWindowsLoseNothing` kills the process at the
+rename checkpoints and proves the crash contract holds — no
+half-happened batches, every leg reversible.
+
+### Added
+
+- **`RenameBatchCrashWindowsLoseNothing`** (test_cli_integration):
+  crash after the intent commit (nothing renamed, intents
+  reconciled away, nothing pending) and after the first rename
+  (exactly one stands journaled-complete, counts not names —
+  directory order is not guaranteed); re-running completes the
+  batch; two undos put both names back, including the rename the
+  crash left journaled-complete. Tests 567 → 568.
+
+### Audited (no code change needed)
+
+- **Linter promise gap closed in reality**: all 8 `LintType`
+  detections are implemented in `linter_std.cpp` and named in
+  `cmd_lint.cpp`; live smoke fired 6/8 (LargeFile threshold just
+  exceeds the 100KB fixture; BrokenSymlink needs symlink
+  privileges). The old "5 types (stubs included)" phrasing is
+  stale conversation memory, not current code.
+
 ## [6.5.153] - 2026-12-08 — Safety Contract Page (Phase B Complete)
 
 The Trust & Safety phase closes: the safety contract is now a
