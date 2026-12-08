@@ -1,4 +1,56 @@
-# Session Handoff - v6.5.156 (Windows Filename-Hazard Lint Rules)
+# Session Handoff - v6.5.157 (Perf Harness Alive)
+
+## Session 55 (2026-12-08) — v6.5.157
+
+**Scope:** The Google Benchmark harness was silently dead — fixed and
+proven end-to-end, plus a local synthetic tree generator (replaces the
+stalled external dataset downloads).
+
+### What landed
+
+- **Root cause of "zero benchmarks registered"**: the binary never ran
+  at all — `exit 127`, "error while loading shared libraries:
+  benchmark.dll", four FFmpeg-era DLLs missing from the deploy after
+  the interrupted vcpkg restore. Loader failure LOOKS like a
+  registration failure when you pipe output and read `$?` from the
+  pipeline (my own first misdiagnosis — see gotchas).
+- Restored `avcodec-63` / `avformat-63` / `avutil-61` / `swscale-10` to
+  `build-lean-deps/x64-windows/bin/` + beside the benchmarks.
+  `BM_Hasher_Fast64` measures ~1.55 GiB/s — real numbers now.
+- `copy_runtime_deps.cmake` warning now names the real target and the
+  runtime consequence (used to say "fo_tests" for every target — that
+  hid the connection when the warning scrolled past in build logs).
+- `scripts/gen_bench_tree.py` (seeded, idempotent manifest,
+  nondestructive) + `benchmarks/README.md`.
+
+### Gotchas learned this session (successors: these cost hours)
+
+1. **Pipes lie about exit codes**: `exe | head; echo $?` reports HEAD's
+   status. A loader failure (127) looked like "exit 0, no output" —
+   which looked like zero registered benchmarks. Redirect to a file and
+   read `$?` directly.
+2. **Windows loader names the direct dependency, not the missing one**:
+   the message named `benchmark.dll` (present!) because four of ITS
+   deps were gone. Use `dumpbin /dependents` and diff against files
+   beside the exe.
+3. **`env_lookup` footgun** (v6.5.155): one thread_local buffer; never
+   hold two results at once.
+4. **Lint runner phantom class** (~55 replays): `pattern_scorer.cpp`,
+   `nlp_utils.cpp`, `sse_handler.cpp` (exist in NO repo here),
+   "spoilage" (in no file), "file names" over "filenames". Verify a
+   file exists before honoring a lint finding.
+
+### Open items
+
+1. Muse.ai consensus dispatch (blocked; Edge CDP :9222 not exposed —
+   staged text in `scripts/archive/qa-audit-2026-12-07/`).
+2. Owner decisions: lean production checkout, `upstream/master`.
+3. Optional: BOSS/Synthetic-1M corpora download if real-world trees
+   are wanted (gen_bench_tree covers the synthetic case).
+
+---
+
+## Session 54 (2026-12-08) — v6.5.156
 
 ## Session 54 (2026-12-08) — v6.5.156
 

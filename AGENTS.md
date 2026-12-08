@@ -154,12 +154,13 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.156)
+## Current Status (v6.5.157)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **Perf Harness Alive (v6.5.157)**: `fo_benchmarks.exe` was silently dead — four FFmpeg-era DLLs missing from the deploy made the loader fail (exit 127) which LOOKED like "zero benchmarks registered". DLLs restored, deploy warning now names the real target + consequence, `scripts/gen_bench_tree.py` generates deterministic trees locally (no external downloads), `benchmarks/README.md` documents the gotcha. BM_Hasher_Fast64 measures ~1.55 GiB/s.
 - ✅ **Windows Filename-Hazard Lint Rules (v6.5.156)**: std linter detects ReservedName (CON/PRN/AUX/NUL/COM1-9/LPT1-9), TrailingDotSpace, and LongPath (>259) — the same classes organize refuses to write are now findable on existing trees. Pure predicates (filesystem cannot create these hazards faithfully) + clean-tree no-false-positive integration. Tests 568 → 572.
 - ✅ **Cloud Scanners Real Again (v6.5.155)**: pagination stress mode (1,250 objects x 3 providers, all pass) exposed and fixed three bugs — the Azure `env_lookup` thread_local aliasing bug (container name became the connection string; every Azure scan died with WinHTTP 12005), the URI path-gate rejection (`gdrive://` roots), and harness assertions that counted dict keys instead of items. Open item "pagination stress tests" CLOSED.
 - ✅ **Rename-Batch Crash Windows (v6.5.154)**: `RenameBatchCrashWindowsLoseNothing` — intent-commit and post-rename kill windows lose nothing; partial batches complete on re-run and fully undo by batch.
@@ -330,6 +331,24 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-08 (Session 55)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.157 perf-harness revival + synthetic tree generator
+
+**Delivered:**
+
+- ✅ Root-caused the "zero benchmarks" mystery: loader failure (exit 127, 4 missing FFmpeg-era DLLs after the interrupted vcpkg restore) masquerading as empty registration. Restored DLLs to `build-lean-deps/x64-windows/bin/` + benchmarks dir; `BM_Hasher_Fast64` runs at ~1.55 GiB/s.
+- ✅ `copy_runtime_deps.cmake` warning honesty (named "fo_tests" for every target — that hid the deploy↔runtime link).
+- ✅ `scripts/gen_bench_tree.py` (seeded, idempotent, nondestructive) + `benchmarks/README.md` with the diagnostic playbook.
+
+**Gotchas (also in HANDOFF):** pipes lie about exit codes (`| head; echo $?` reports head's status); Windows names the direct dependency, not the missing one; verify loader before trusting "no output" as "no results".
+
+**Next:** optional BOSS corpora download, linter-rule expansion as warranted, Phase A remainder.
 
 ---
 

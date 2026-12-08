@@ -1,5 +1,35 @@
 # Changelog
 
+## [6.5.157] - 2026-12-08 — Perf Harness Alive + Synthetic Tree Generator
+
+The Google Benchmark harness was silently dead: `fo_benchmarks.exe`
+listed zero benchmarks and printed nothing. The cause was never the
+benchmark registrations — the binary failed to LOAD (exit 127, missing
+FFmpeg-era runtime DLLs after the interrupted vcpkg restore), and the
+loader failure looks identical to "no benchmarks registered".
+
+### Fixed
+
+- **Benchmark runtime deploy**: restored `avcodec-63`, `avformat-63`,
+  `avutil-61`, `swscale-10` to `build-lean-deps/x64-windows/bin/` (the
+  prefix bin the deploy step resolves from) and beside the benchmarks.
+  `BM_Hasher_Fast64` now measures at ~1.55 GiB/s — proven end-to-end.
+- **`copy_runtime_deps.cmake` warning honesty**: the unresolved-deps
+  warning used to say "fo_tests" for every target, hiding the link
+  between a benchmarks deploy miss and the runtime failure. It now
+  names the real binary and states the runtime consequence.
+- **`scripts/gen_bench_tree.py`**: deterministic synthetic tree generator
+  (seeded, idempotent via manifest, nondestructive) so scanner-at-scale
+  runs do not depend on external dataset downloads (BOSS-style corpora
+  kept stalling).
+
+### Docs
+
+- `benchmarks/README.md`: targets, usage, the generator, and the
+  DLL-deploy gotcha with the diagnostic (`dumpbin /dependents` vs files
+  beside the exe) — "zero benchmarks listed" is a loader failure until
+  proven otherwise.
+
 ## [6.5.156] - 2026-12-08 — Windows Filename-Hazard Lint Rules
 
 The std linter now detects the three Windows filename hazard classes
