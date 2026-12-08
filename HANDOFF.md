@@ -13,15 +13,27 @@ callers — wired it end-to-end (CLI + C API + tests).
   now shares ONE engine across list/execute/save/load.
 - 6 tests (578 total): round-trip, merge semantics, failure contracts.
 
-### Gotchas (successors: read before touching fo_cli flags)
+### Gotchas (successors: read before trusting any session summary)
 
-1. **Flags never reach `pargs`** — they are consumed into `cfg` before
+1. **Compacted-session summaries carry phantom identifiers.** Verified
+   2026-12-08: summary-quoted names `enhanced_file_ops.cpp` (real file is
+   `enhanced_fileops.cpp`), `test_filez.cpp` (real: `test_enhanced_fileops.cpp`),
+   `organiser.cpp` (does not exist), test names like
+   `GlobSkipsWhenInjected` (`git log -S` = never in history), and "21 C
+   API fault-injection guards" (0 `fault_injection` occurrences in
+   `bobfilez_c_api.cpp`) are NOT real. The real fault system is
+   `FO_FAULT_AT` + `_Exit(70)` checkpoints (see `test_cli_integration.cpp`
+   line 86) with the crash-window suite (Organize/Undo/RenameBatch/
+   DeleteDuplicates/Vault). `size_filter`/`is_eligible` are SEARCH-side
+   (`search_engine.cpp`), not copy-engine. Verify names with
+   `git ls-files`/`git log -S` before "fixing" anything a summary cites.
+2. **Flags never reach `pargs`** — they are consumed into `cfg` before
    dispatch. A first cut scanned pargs for `--db=` and silently used
    `fo.db`; CLI smoke caught it. Use `engine.database().db_path()`.
-2. **`tests/test_omniflow.cpp` is a 92-byte stub** — the real fixture
+3. **`tests/test_omniflow.cpp` is a 92-byte stub** — the real fixture
    lives in `test_omniflow_extra.cpp`. Do not "restore" tests into the
    stub file; it is intentionally parked.
-3. Earlier session gotchas stand (pipes lie about exit codes; the lint
+4. Earlier session gotchas stand (pipes lie about exit codes; the lint
    runner's phantom class; `env_lookup` single-buffer).
 
 ### Open items
