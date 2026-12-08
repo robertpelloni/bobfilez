@@ -33,8 +33,10 @@
   persistence!); the thread composer later had a collapsed action row
   (panel open / possibly user-active tab — I stopped driving it rather
   than fight the owner's live UI). The 2k-char request is STAGED in the
-  composer for one-keypress send. Next session: retry dispatch or ask
-  Robert to press Send.
+  composer at the time - but the tab was later reloaded (user activity)
+  which cleared the client-side staged text. FULL REQUEST TEXT preserved
+  at scripts/archive/qa-audit-2026-12-07/muse_consensus_request.txt -
+  re-dispatch next session via CDP (retry POST) or hand it to Robert.
 - **Build-host hardening** (`scripts/build_headless.bat`):
   `VCPKG_VISUAL_STUDIO_PATH` pinned to VS 2019 BuildTools (vcpkg's scan
   picks the VS 18 Insiders install and its detect_compiler probe never

@@ -57,8 +57,17 @@ EnhancedCopyEngine::EnhancedCopyEngine() {}
 EnhancedCopyEngine::~EnhancedCopyEngine() {
     shutting_down_ = true;
     cancel_all();
-    std::lock_guard<std::mutex> lock(queue_mtx_);
-    for (auto& w : workers_) {
+    // Join OUTSIDE queue_mtx_: worker bodies take queue_mtx_ (inner_lock
+    // when claiming/updating jobs), so joining while holding it deadlocks
+    // whenever a worker is mid-update — same class as the AutoDev
+    // stop_autodev_loop hang fixed 2026-12-08. Swap the worker vector out
+    // under the lock, then join unlocked.
+    std::vector<std::thread> workers;
+    {
+        std::lock_guard<std::mutex> lock(queue_mtx_);
+        workers.swap(workers_);
+    }
+    for (auto& w : workers) {
         if (w.joinable()) w.join();
     }
 }

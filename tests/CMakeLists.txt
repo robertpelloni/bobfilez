@@ -25,6 +25,43 @@ add_executable(fo_tests
     test_thread_containment.cpp
     test_search_engine.cpp
     test_vault_manager.cpp
+    # Recovered test tree (restored 2026-11-17..2026-12-08): files that
+    # survived only in old commits until the recovery pass. Wired in bulk
+    # 2026-12-09 so ctest actually exercises them; any file that fails to
+    # compile is triaged out individually rather than silently dropped.
+    test_archive.cpp
+    test_autodev_comprehensive.cpp
+    test_autonomous_protocol_e2e.cpp
+    test_autonomous_sync.cpp
+    test_batch_rename.cpp
+    test_cloud_metadata_neural.cpp
+    test_conversion_clip_dedup.cpp
+    test_distributed_sync.cpp
+    test_dupe_finder_imageviewer.cpp
+    test_engine_integration.cpp
+    test_enhanced_fileops.cpp
+    test_export.cpp
+    test_file_watcher.cpp
+    test_hasher.cpp
+    test_hex_editor.cpp
+    test_ingestion_pipeline.cpp
+    test_integration.cpp
+    test_linter.cpp
+    test_markdown_viewer.cpp
+    test_nexus_cleanup.cpp
+    test_omni_remote.cpp
+    test_omniclerk_watcher.cpp
+    test_omniflow.cpp
+    test_omniflow_extra.cpp
+    test_performance_monitor.cpp
+    test_pii_virtualfs_time.cpp
+    test_repositories.cpp
+    test_rule_engine.cpp
+    test_scanner.cpp
+    test_session_healing_hierarchy.cpp
+    test_shadow_sorter_copy.cpp
+    test_thumbnail_ads.cpp
+    test_treemap_pruner.cpp
 )
 target_link_libraries(fo_tests PRIVATE fo_core GTest::gtest_main)
 if(TARGET fo_c_api)
@@ -35,6 +72,16 @@ if(TARGET fo_c_api)
     # history, ignore, search, undo, organize dry-run, count).
     # Lost in a June-2026 merge-conflict resolution that
     # deleted this file and its wiring; restored 2026-11-27.
+    # test_autonomous_dev_protocol.cpp looks like it carries its own main()
+    # but that match is inside a string literal (it writes a stub main.cpp to
+    # disk as test data), so it links gtest_main like every other test TU.
+    add_executable(fo_autonomous_dev_protocol_test test_autonomous_dev_protocol.cpp)
+    target_link_libraries(fo_autonomous_dev_protocol_test PRIVATE fo_core GTest::gtest_main)
+    if(TARGET fo_c_api)
+        target_link_libraries(fo_autonomous_dev_protocol_test PRIVATE fo_c_api)
+    endif()
+    add_test(NAME fo_autonomous_dev_protocol_test COMMAND fo_autonomous_dev_protocol_test)
+
     add_executable(fo_c_api_smoke c_api_smoke.c)
     target_link_libraries(fo_c_api_smoke PRIVATE fo_c_api)
     set_target_properties(fo_c_api_smoke PROPERTIES LINKER_LANGUAGE CXX)

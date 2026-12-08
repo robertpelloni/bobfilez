@@ -9,18 +9,30 @@
   current `main` APIs and likely carry divergent-line drift. Plan:
   wire all, let the compiler triage, adapt or re-implement per file,
   keep every test that can be made to pass.
+  PROGRESS 2026-12-08: all 34 wired (33 into fo_tests, and
+  test_autonomous_dev_protocol.cpp as standalone
+  fo_autonomous_dev_protocol_test — its "int main" is a string
+  literal in test data, so it links gtest_main). Compiler triage
+  PASSED clean: every file compiles against current main APIs.
+  Full-suite run in flight; runtime failures to be triaged next.
 - [ ] **vcpkg tree repair + fresh build validation** - 2026-12-07:
   `build-msvc/vcpkg_installed` lost its aws-cpp-sdk-* C++ libs to
   killed builds (aws-c-* deps survived); manifest reinstall running.
   NOTE: vcpkg is not stuck at "Detecting compiler hash" - it probes
   per-package at 0.7-5s under load. Do not wrap vcpkg in coreutils
   `timeout` (SIGTERM reads as vcvarsall "exit 143").
+  2026-12-08: same class of damage found in `build-lean-deps` —
+  leptonica/abseil/tesseract/onnxruntime/opencv_world DLLs deleted
+  from the staged store (configure hard-fails on the CMake export
+  files). Restored from the applocal copies in `build-msvc/cli` and
+  `build-msvc/tests`; `flatc.exe` still missing (tool only).
 - [ ] **Muse.ai consensus dispatch (2026-12-07)** - the bobfilez
   multi-model consensus request could not be delivered: one send
   hit `muse.ai/api/falco` 503 and rolled back from its optimistic
   render; the thread composer later had a collapsed action row
-  (panel open). The 2k-char request is staged in the composer for
-  manual send; retry via CDP in a later session.
+  (panel open). The 2k-char request was staged in the composer, but
+  the user's tab reload cleared the client-side text. Full request text:
+  scripts/archive/qa-audit-2026-12-07/muse_consensus_request.txt.
 - [x] **bobui_web favicon 404** - only defect found in the CDP route
   sweep of /, /unified.html, /react/; fixed with a generated
   `public/favicon.ico` (200 confirmed).

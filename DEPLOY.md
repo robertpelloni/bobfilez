@@ -11,6 +11,30 @@ cmake --build build --target fo_cli
 
 The resulting `fo_cli` (or `fo_cli.exe`) will be located in the `build/cli/` directory.
 
+### Build-host notes (Windows, verified 2026-12-07)
+
+- **Preferred script**: `scripts/build_headless.bat` (vcvars discovery →
+  vcpkg manifest configure → `cmake --build --parallel 2`). It pins
+  `VCPKG_VISUAL_STUDIO_PATH` to VS 2019 BuildTools — required on hosts
+  that also have VS 18 (Insiders) installed, where this repo's vcpkg
+  wedges inside its `detect_compiler` probe.
+- **Run exactly ONE vcpkg install at a time.** The toolchain spawns
+  `vcpkg install --x-wait-for-lock` at configure AND build time; parallel
+  instances deadlock waiting on `vcpkg/.vcpkg-root`. If output repeats
+  `waiting to take filesystem lock`, kill all bobfilez `vcpkg`/`cmake`
+  instances and start a single install.
+- **Do not wrap vcpkg in coreutils `timeout`** — its SIGTERM reads as
+  child exit 143 (e.g. a bogus "vcvarsall.bat returned 143").
+- **Long builds**: launch via PowerShell `Start-Process` (bash-spawned
+  `DETACHED_PROCESS` children get reaped when the tool call ends),
+  `RedirectStandardOutput` to a log file. Note vcpkg output is
+  block-buffered to files — judge progress by `vcpkg_installed/` growth,
+  not log tails.
+- **Runtime DLLs**: the tests/CLI targets copy runtime deps via
+  `tests/copy_runtime_deps.cmake`; if `fo_tests.exe` fails with
+  `0xC0000135`, compare its DLL set against `cli/` and copy the missing
+  vcpkg runtime DLLs (the post-build copy only covers imported targets).
+
 ---
 
 ## 2. Web GUI Deployment (BobUI Web)

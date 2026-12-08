@@ -105,9 +105,18 @@ public:
     }
 
     void stop_autodev_loop() override {
-        std::lock_guard<std::mutex> lock(mtx_);
+        // Join the watcher OUTSIDE mtx_: the watcher callback runs
+        // trigger_task(), which takes mtx_. If a callback is in flight when
+        // stop is called, joining while holding mtx_ deadlocks forever
+        // (observed in AutonomousDevComprehensiveTest.CheckpointIntegration:
+        // the sync.db writes from checkpointing triggered the watcher, and
+        // stop_autodev_loop hung joining the blocked callback). Only the
+        // tiny state mutation needs the lock.
+        {
+            std::lock_guard<std::mutex> lock(mtx_);
+            status_.is_loop_active = false;
+        }
         if (watcher_) watcher_->stop();
-        status_.is_loop_active = false;
         std::cerr << "[AutoDev] Stopped loop.\n";
     }
 
