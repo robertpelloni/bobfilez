@@ -1,5 +1,26 @@
 # Changelog
 
+## [6.5.164] - 2026-12-08 — Replace Crash Windows (Phase A Complete)
+
+The crash-window harness (FO_FAULT_AT + `_Exit(70)` checkpoints) now
+covers every mutation family that actually mutates: Move (organize),
+Rename (rename-batch + undo), Delete (delete-duplicates quarantine),
+Vault, and now Replace.
+
+### Added
+
+- **`replace.after-backup` / `replace.after-write` checkpoints** in
+  `SearchEngine::replace_in_files` — replace is backup-based rather
+  than operation-journaled, so its contract is: the original survives
+  in BOTH windows (window 1 leaves the file untouched; window 2 leaves
+  the change recoverable from the `.bak` via `undo_replace`).
+- **`ReplaceCrashWindowsKeepBackups`** (578 → 579) proving both windows
+  plus a completed re-run.
+- Phase A task-4 audit note: the journal's `OperationType::Copy` has
+  undo/reconcile handlers but **no producer** anywhere (`FileOpType::
+  Copy` in the copy engine is a different enum) — the Copy crash-window
+  gap is moot until something journals Copy records.
+
 ## [6.5.163] - 2026-12-08 — Flow DB Selector on All Three Routes
 
 One workflow store must be addressable end-to-end: `save` accepted a

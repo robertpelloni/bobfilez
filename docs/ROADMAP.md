@@ -70,9 +70,17 @@ web dashboard. Not an OS shell replacement. Not a desktop-environment project.
       duplicates/EXIF) — harness exists (`benchmarks/fo_benchmarks.cpp`),
       datasets and ground truth do not.
 - [ ] Profile hot paths (`perf`/VTune) and parallelize I/O-bound work.
-- [ ] Cloud provider pagination stress tests (1000+ object sets) against the
+- [x] Cloud provider pagination stress tests (1000+ object sets) — DONE
+  2026-12-08 (v6.5.155): 1,250-object pagination exercised against all
+  three providers (GDrive pages+continuation, S3 pages+continuation,
+  Azure flat segments).
       existing mocked-HTTP integration framework.
-- [ ] Extend the fault-injection crash harness to the remaining journaled
+- [x] Extend the fault-injection crash harness to the remaining journaled
+  mutation families — DONE 2026-12-08 (v6.5.164): Move/Rename/Delete/
+  Vault/Replace all have crash-window tests (Replace via
+  replace.after-backup/after-write + ReplaceCrashWindowsKeepBackups).
+  The journal's OperationType::Copy has no producer, so its crash gap
+  is moot until Copy records exist. Original item text:
       commands (rename-batch windows).
 - [ ] Deeper C API surface where real C consumers need it (per-command
       options parity; today the C seam covers the common shapes).

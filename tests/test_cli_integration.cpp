@@ -3310,3 +3310,50 @@ TEST_F(CliFixture, PruneRemovesStaleEntries) {
     auto r = run_cli("stats --prune --db=" + db + " \"" + inbox.string() + "\"", dir);
     EXPECT_EQ(r.code, 0) << r.out;
 }
+
+TEST_F(CliFixture, ReplaceCrashWindowsKeepBackups) {
+    // Replace is backup-based (not operation-journaled), so its crash
+    // contract is: in EITHER window the original must survive —
+    // window 1 (after backup, before write) leaves the file untouched,
+    // window 2 (after write) leaves the change recoverable from the
+    // .bak via undo_replace. These checkpoints close Phase A's last
+    // uncovered mutation family.
+    auto inbox = dir / "rinbox";
+    std::filesystem::create_directories(inbox);
+    { std::ofstream(inbox / "note.txt") << "alpha beta alpha"; }
+
+    // Crash after the backup lands, before the content write.
+    auto crash1 = run_cli_fault(
+        "replace --find=alpha --replace=OMEGA --apply --format=json \"" + inbox.string() + "\"",
+        dir, "replace.after-backup");
+    EXPECT_NE(crash1.code, 0) << "fault point did not fire: " << crash1.out;
+    {
+        std::ifstream in(inbox / "note.txt");
+        std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        EXPECT_EQ(content, "alpha beta alpha") << "window 1 must leave the original untouched";
+    }
+
+    // Crash after the write. The content is replaced but the .bak
+    // must still hold the original bytes.
+    auto crash2 = run_cli_fault(
+        "replace --find=alpha --replace=OMEGA --apply --format=json \"" + inbox.string() + "\"",
+        dir, "replace.after-write");
+    EXPECT_NE(crash2.code, 0) << crash2.out;
+    ASSERT_TRUE(std::filesystem::exists(inbox / "note.txt.bak")) << "backup lost in window 2";
+    {
+        std::ifstream in(inbox / "note.txt.bak");
+        std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        EXPECT_EQ(content, "alpha beta alpha") << "backup must hold the original bytes";
+    }
+
+    // A completed re-run finishes the change and keeps the backup.
+    auto fin = run_cli(
+        "replace --find=alpha --replace=OMEGA --apply --format=json \"" + inbox.string() + "\"",
+        dir);
+    EXPECT_EQ(fin.code, 0) << fin.out;
+    {
+        std::ifstream in(inbox / "note.txt");
+        std::string content((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        EXPECT_EQ(content, "OMEGA beta OMEGA") << fin.out;
+    }
+}

@@ -154,12 +154,13 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.163)
+## Current Status (v6.5.164)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **Replace Crash Windows (v6.5.164)**: `replace.after-backup`/`replace.after-write` checkpoints + `ReplaceCrashWindowsKeepBackups` (579 tests) — the crash harness now covers every mutating family (Move/Rename/Delete/Vault/Replace). Phase A crash-harness task complete; `OperationType::Copy` has no producer so its gap is moot.
 - ✅ **Flow DB Selector (v6.5.163)**: `db` param on all three flow routes (list `?db=`, run `body.db`, save `body.db`) + dashboard field — one workflow store addressable end-to-end. 49 wiring tests.
 - ✅ **Batch-Rename Fuzz Target (v6.5.162)**: third fuzz surface (15-rule rename chain — ReplaceRule/RegexGroupsRule/TruncateRule/InsertRule through `apply_rules`) — 5.4M runs, 125 corpus units, zero crashes. Three fuzz surfaces total, all clean.
 - ✅ **Search/Regex Fuzz Target (v6.5.161)**: second fuzz surface (`SearchEngine::search` with fuzzed patterns/modes/flags) — 185,800 runs, 36 corpus units, zero crashes. Also fixed the fuzz CMake sanitizer scoping (new targets linked without a `main` until generalized).
@@ -337,6 +338,22 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-08 (Session 62)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.164 replace crash windows (Phase A fault-harness complete)
+
+**Delivered:**
+
+- ✅ `replace.after-backup`/`replace.after-write` checkpoints in `SearchEngine::replace_in_files` + `ReplaceCrashWindowsKeepBackups` (579 tests). Crash harness now covers Move/Rename/Delete/Vault/Replace.
+- ✅ Audit note: `OperationType::Copy` journal records have NO producer (only `FileOpType::Copy` in the copy engine — different enum); the Copy crash gap is moot until something journals Copy.
+- ✅ Phase A roadmap: pagination-stress + crash-harness tasks ticked with evidence.
+
+**Next:** bobui_web polish continues, Phase A remainder (benchmarks on real datasets, hot-path profiling), owner decisions.
 
 ---
 

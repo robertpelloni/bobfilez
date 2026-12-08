@@ -6,6 +6,10 @@
 
 #include "fo/core/search_interface.hpp"
 #include "fo/core/database.hpp"
+// Crash-window checkpoints for the replace path (Phase A fault harness):
+// same mechanism as organize.* / delete.* / vault.* — FO_FAULT_AT=<name>
+// _Exit(70)s at the named point so tests can kill mid-operation.
+#include "fo/core/fault_injection.hpp"
 #include <fstream>
 #include <algorithm>
 #include <thread>
@@ -541,6 +545,12 @@ std::vector<ReplaceResult> SearchEngine::replace_in_files(
             rr.backup_path = bak;
         }
 
+        // Crash window 1: backup exists, content untouched. A kill here
+        // must leave the original byte-identical (the .bak is redundant
+        // but harmless) — replace is the last mutation family without
+        // crash coverage until these checkpoints landed.
+        fo::core::fault_checkpoint("replace.after-backup");
+
         std::ofstream out(f.path, std::ios::binary | std::ios::trunc);
         if (!out) {
             rr.error = "cannot open for writing";
@@ -549,6 +559,11 @@ std::vector<ReplaceResult> SearchEngine::replace_in_files(
             rr.success = out.good();
             if (!rr.success) rr.error = "write failed";
         }
+
+        // Crash window 2: content replaced, backup still on disk. A kill
+        // here must leave the change recoverable via undo_replace from
+        // the .bak — nothing may be lost in either window.
+        fo::core::fault_checkpoint("replace.after-write");
         results.push_back(std::move(rr));
         if (progress_cb) progress_cb(++done, total);
     }
