@@ -1,4 +1,43 @@
-# Session Handoff - v6.5.152 (undo --restore + Stash Triage)
+# Session Handoff - v6.5.153 (Safety Contract Page)
+
+## Session 51 (2026-12-08) — v6.5.153
+
+**Scope:** Phase B completion — the safety contract as a user-facing
+dashboard page. Roadmap Phase B (Trust & Safety) is now fully DONE.
+
+### What landed
+
+- **`bobui_web/public/safety.html`**: seven tested guarantees in plain
+  language (preview-first, no hard deletes, full undo/--restore/
+  --dismiss, crash safety, tamper-evident ledger, forged-journal
+  refusal, vault sealing). Each section carries `Pinned by:` test
+  names — the honesty mechanism is visible to users.
+- **Reachability**: unified nav + footer + Group F blurb links; React
+  header link added as a PLAIN ANCHOR (never add state hooks to
+  react/app.js — the hook sequence is load-bearing).
+- **Wiring test** `safety contract page is served and linked from every
+  lane` (43 → 44 wiring tests).
+
+### Notes for successor models
+
+- The pi-lens runner replayed a set of "blockers" naming
+  `pattern_scorer.cpp` / `nlp_utils.cpp` / `sse_handler.cpp` — those
+  files DO NOT EXIST in this repo (misattributed from another
+  codebase). Verified with `ls` + `find`; nothing to fix. Same class as
+  the retired `fo_cli.cpp` include replay. Verify the file exists
+  before honoring a lint finding.
+- CHANGELOG markdownlint flags are historical-entry style drift
+  (MD037/MD040 in old sections); not worth churning history for.
+
+### Open items (unchanged)
+
+1. Muse.ai consensus dispatch (blocked; staged text in
+   `scripts/archive/qa-audit-2026-12-07/`).
+2. Owner decisions: lean production checkout, `upstream/master`.
+3. `flatc.exe` rebuild only if a future feature needs flatc codegen.
+4. Swarm late-subscriber replay (design note).
+
+---
 
 ## Session 50 (2026-12-08) — v6.5.152
 

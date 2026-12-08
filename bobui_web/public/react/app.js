@@ -2857,6 +2857,26 @@ function App() {
 							{ key: "status", color: statusColor },
 							`API: ${apiStatus}`,
 						),
+						// Plain anchor, deliberately no state hook (this file's hook
+						// sequence is load-bearing — see the exportPath incident).
+						React.createElement(
+							"a",
+							{
+								key: "safety",
+								href: "/safety.html",
+								title:
+									"The Safety Contract: preview-first, no hard deletes, full undo/restore, crash safety, tamper-evident history — every promise is a passing test.",
+								style: {
+									color: "#38bdf8",
+									textDecoration: "none",
+									border: "1px solid rgba(56, 189, 248, 0.4)",
+									borderRadius: 8,
+									padding: "6px 12px",
+									fontSize: 13,
+								},
+							},
+							"🛡 Safety Contract",
+						),
 					],
 				),
 				React.createElement(

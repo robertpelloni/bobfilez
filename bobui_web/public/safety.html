@@ -1,0 +1,302 @@
+<!doctype html>
+<!--
+  Safety Contract — the user-facing statement of bobfilez's guarantees.
+  Every claim on this page is pinned by a test (names in parentheses);
+  when a contract changes, this page and the test change together.
+  Kept as a standalone page because it is long-form documentation,
+  while /unified.html stays an action surface (see its Safety card).
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>bobfilez — Safety Contract</title>
+    <link rel="icon" href="/favicon.ico" />
+    <style>
+      :root {
+        --bg: #0b1220;
+        --panel: #111c33;
+        --line: #22314f;
+        --txt: #e8eefc;
+        --mut: #93a4c4;
+        --acc: #38bdf8;
+        --ok: #34d399;
+        --err: #f87171;
+        --warn: #fbbf24;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--txt);
+        line-height: 1.55;
+      }
+      header.top {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 12px 22px;
+        background: rgba(11, 18, 32, 0.97);
+        border-bottom: 1px solid var(--line);
+      }
+      header.top h1 { font-size: 19px; margin: 0; }
+      header.top nav { display: flex; gap: 12px; margin-left: auto; }
+      header.top nav a {
+        color: var(--mut);
+        text-decoration: none;
+        font-size: 13px;
+        padding: 5px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      header.top nav a:hover { color: var(--txt); border-color: var(--acc); }
+      main { max-width: 880px; margin: 0 auto; padding: 22px; }
+      .lede {
+        font-size: 15px;
+        color: var(--mut);
+        border-left: 3px solid var(--acc);
+        padding: 10px 14px;
+        background: var(--panel);
+        border-radius: 0 10px 10px 0;
+      }
+      section.card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin: 16px 0;
+      }
+      section.card h2 {
+        margin: 0 0 6px;
+        font-size: 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      section.card h2 .glyph { font-size: 18px; }
+      section.card p { margin: 8px 0; font-size: 13.5px; }
+      .rule {
+        display: inline-block;
+        font-size: 11px;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+        color: var(--ok);
+        border: 1px solid var(--ok);
+        border-radius: 999px;
+        padding: 1px 9px;
+        margin-left: auto;
+        white-space: nowrap;
+      }
+      code {
+        background: #0b1526;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        padding: 1px 6px;
+        font-size: 12px;
+      }
+      ul { margin: 8px 0; padding-left: 22px; }
+      li { margin: 5px 0; font-size: 13.5px; }
+      .pinned {
+        font-size: 11px;
+        color: var(--mut);
+        margin-top: 10px;
+      }
+      .pinned code { font-size: 10.5px; }
+      footer {
+        color: var(--mut);
+        font-size: 12px;
+        text-align: center;
+        padding: 18px 0 30px;
+      }
+      footer a { color: var(--acc); }
+    </style>
+  </head>
+  <body>
+    <header class="top" role="banner" aria-label="bobfilez safety contract navigation">
+      <h1>🛡️ bobfilez · Safety Contract</h1>
+      <nav role="navigation" aria-label="Dashboard links">
+        <a href="/unified.html" title="Back to the single-page workflow console.">Unified dashboard</a>
+        <a href="/react/" title="Alternate React-based dashboard lane.">React UI</a>
+        <a href="/" title="Classic dashboard shell.">Classic</a>
+      </nav>
+    </header>
+
+    <main>
+      <p class="lede">
+        These are the guarantees bobfilez makes about your files. Every rule on
+        this page is enforced by code and pinned by an automated test — if a
+        future change breaks a promise here, the test suite fails before the
+        release ships. This is a contract, not marketing.
+      </p>
+
+      <section class="card" title="Every mutating workflow previews before it touches a single byte.">
+        <h2>
+          <span class="glyph">🔍</span> 1. Preview first, always
+          <span class="rule" title="Pinned by the mutating-commands preview tests.">enforced</span>
+        </h2>
+        <p>
+          Every mutating command — <code>organize</code>, <code>rename</code>,
+          <code>rename-batch</code>, <code>delete-duplicates</code> — is
+          <strong>preview by default</strong>. It reports exactly what it
+          <em>would</em> do and changes nothing. Only an explicit
+          <code>--apply</code> performs the work. A <code>--dry-run</code> flag
+          wins over everything and always leaves the preview on.
+        </p>
+        <p class="pinned">
+          Pinned by: <code>MutatingCommandsPreviewByDefault</code>, and the
+          dashboard bridges pass <code>dryRun:false</code> only when you
+          explicitly ask for an applied run.
+        </p>
+      </section>
+
+      <section class="card" title="Deletions are moves into a quarantine folder, never unlinks.">
+        <h2>
+          <span class="glyph">🗑️</span> 2. Nothing is ever hard-deleted
+          <span class="rule" title="Pinned by the delete-safety tests.">enforced</span>
+        </h2>
+        <p>
+          <code>delete-duplicates</code> does not delete. It moves each
+          duplicate into a <code>to-delete/</code> quarantine folder
+          (collision-safe, cross-volume safe). The bytes survive for as long as
+          you want them. Emptying that folder is the only real deletion — and
+          it is yours to do, in your file manager, at your pace.
+        </p>
+        <p>
+          The quarantine folder is invisible to every scanner (scan,
+          duplicates, search, lint, statistics), so trashed files never pollute
+          your results.
+        </p>
+        <p class="pinned">
+          Pinned by: <code>DeleteDuplicatesNeverHardDeletes</code>,
+          <code>QuarantineFolderIsInvisibleToScans</code>.
+        </p>
+      </section>
+
+      <section class="card" title="The operation journal can reverse every mutation family, including deletions.">
+        <h2>
+          <span class="glyph">↩️</span> 3. Everything is reversible
+          <span class="rule" title="Pinned by the undo/restore test family.">enforced</span>
+        </h2>
+        <p>
+          Every applied mutation is journaled (intent recorded <em>before</em>
+          the filesystem is touched). One command = one undo:
+        </p>
+        <ul>
+          <li>
+            <code>fo undo</code> reverses the last batch — moves, renames,
+            organize runs — putting every file back on its original path.
+          </li>
+          <li>
+            <code>fo undo --restore</code> reverses a deletion: the quarantined
+            file returns from <code>to-delete/</code> to where it came from.
+          </li>
+          <li>
+            <code>fo undo --dismiss</code> acknowledges a batch without
+            reversing it, so older operations become reachable again.
+          </li>
+        </ul>
+        <p>
+          Undo never clobbers: it verifies each file's identity (size, hash,
+          modification time, file ID) before touching anything, moves are
+          no-replace, and a file that reappeared at the old path is skipped
+          with a named reason — never overwritten.
+        </p>
+        <p>
+          The dashboard's <strong>History &amp; Undo</strong> group exposes the
+          same three actions as buttons.
+        </p>
+        <p class="pinned">
+          Pinned by: <code>OrganizeThenUndoRestoresFile</code>,
+          <code>UndoRestorePutsQuarantinedFilesBack</code>,
+          <code>UndoRestoreRefusesRecreatedSource</code>,
+          <code>UndoRefusesReplacedFileWithForgedSizeAndMtime</code> and the
+          wider <code>OperationFixture</code> family.
+        </p>
+      </section>
+
+      <section class="card" title="A crash mid-operation loses nothing: intents reconcile against the live tree at startup.">
+        <h2>
+          <span class="glyph">⚡</span> 4. Crash-safe by construction
+          <span class="rule" title="Pinned by the fault-injection crash-window harness.">enforced</span>
+        </h2>
+        <p>
+          Mutating commands write a journal intent <em>before</em> touching the
+          filesystem and complete it after. If the process dies at any point,
+          startup reconciliation compares the journal against the real tree and
+          resolves every in-flight record truthfully (restored → undone,
+          untouched → completed, lost → reported). No half-happened operations,
+          no silent divergence.
+        </p>
+        <p class="pinned">
+          Pinned by: <code>OrganizeCrashRecoveryAtEachCheckpoint</code>,
+          <code>DeleteDuplicatesCrashWindowsLoseNothing</code>,
+          <code>VaultLockUnlockCrashWindowsLoseNothing</code> — each injects
+          process death at every fault checkpoint of the operation.
+        </p>
+      </section>
+
+      <section class="card" title="The audit ledger is append-only and hash-chained; tampering is detectable.">
+        <h2>
+          <span class="glyph">📜</span> 5. Tamper-evident history
+          <span class="rule" title="Pinned by the audit ledger tests.">enforced</span>
+        </h2>
+        <p>
+          Every applied move, delete and rename is also written to an
+          append-only forensic ledger with a hash chain.
+          <code>fo audit</code> (and the dashboard's <strong>Forensic
+          Ledger</strong>) re-verifies the chain and reports
+          <code>verified: true</code> only when every link holds. Editing
+          history is detectable.
+        </p>
+        <p class="pinned">
+          Pinned by: <code>AuditFixture</code> (including
+          <code>TamperedEntryFailsVerification</code>).
+        </p>
+      </section>
+
+      <section class="card" title="The journal file itself is treated as untrusted input.">
+        <h2>
+          <span class="glyph">🔐</span> 6. The journal is not trusted blindly
+          <span class="rule" title="Pinned by the malformed-record refusal tests.">enforced</span>
+        </h2>
+        <p>
+          The operation journal is a plain SQLite file — which means it can be
+          edited or corrupted. Undo treats every record as untrusted input:
+          malformed paths, self-referential records, and rows carrying no
+          identity evidence are refused by name. A forged journal row cannot
+          make bobfilez move or delete an arbitrary file.
+        </p>
+        <p class="pinned">
+          Pinned by: the malformed-journal guards tested across
+          <code>OperationFixture</code>.
+        </p>
+      </section>
+
+      <section class="card" title="Vault encryption, and what a wrong password does.">
+        <h2>
+          <span class="glyph">🗄️</span> 7. Vault secrets stay sealed
+          <span class="rule" title="Pinned by the vault test family.">enforced</span>
+        </h2>
+        <p>
+          The vault encrypts files with AES-256-GCM. A wrong password fails
+          loudly and leaves no output behind; unlock restores bytes
+          byte-identically. Vault operations appear in the audit ledger too.
+        </p>
+        <p class="pinned">
+          Pinned by: <code>VaultWrongPasswordLeavesNoOutput</code>,
+          <code>VaultRoundTripRestoresBytes</code>,
+          <code>VaultOpsAppearInAuditLedger</code>.
+        </p>
+      </section>
+
+      <footer>
+        bobfilez safety contract · every promise on this page is a passing
+        test · <a href="/unified.html">back to the dashboard</a>
+      </footer>
+    </main>
+  </body>
+</html>

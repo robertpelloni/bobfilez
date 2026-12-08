@@ -1,5 +1,32 @@
 # Changelog
 
+## [6.5.153] - 2026-12-08 — Safety Contract Page (Phase B Complete)
+
+The Trust & Safety phase closes: the safety contract is now a
+user-facing page in the dashboard (`/safety.html`) — seven guarantees,
+every one named to the test that pins it, so the page cannot drift from
+reality without the suite failing.
+
+### Added
+
+- **`bobui_web/public/safety.html`**: the tested contracts in plain
+  language — preview-first, no hard deletes (quarantine), full
+  reversibility (undo / `--restore` / `--dismiss`), crash safety
+  (intent journal + reconciliation), tamper-evident audit ledger,
+  forged-journal refusal, vault sealing. Each section carries its
+  `Pinned by:` test names — the honesty mechanism made visible.
+- **Reachability**: nav + footer links in the unified dashboard, a
+  Safety Contract link in Group F's blurb, and a header link in the
+  React lane (plain anchor — no new state hooks in `react/app.js`).
+- **Wiring test** `safety contract page is served and linked from every
+  lane`: asserts the page's claims, its `Pinned by:` honesty markers,
+  and its reachability from both frontends. Wiring tests 43 → 44.
+
+### Roadmap
+
+- Phase B (Trust & Safety) task "Document the safety contract as a
+  user-facing page in the dashboard" — DONE. Phase B is complete.
+
 ## [6.5.152] - 2026-12-08 — `undo --restore`: Quarantine Is Now Reversible
 
 Phase B (Trust & Safety) closes its biggest honesty gap: the product

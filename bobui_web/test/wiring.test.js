@@ -70,6 +70,27 @@ test("tray cannot double-spawn or race the port on restart", () => {
 	assert.match(tray, /TESSDATA_PREFIX/);
 });
 
+test("safety contract page is served and linked from every lane", () => {
+	const safety = read("public/safety.html");
+	const html = read("public/unified.html");
+	const react = read("public/react/app.js");
+	const srv = read("server.js");
+	// The page exists and states the tested contracts, not marketing.
+	assert.match(safety, /Preview first, always/);
+	assert.match(safety, /Nothing is ever hard-deleted/);
+	assert.match(safety, /Everything is reversible/);
+	assert.match(safety, /undo --restore/);
+	assert.match(safety, /Crash-safe by construction/);
+	assert.match(safety, /Tamper-evident history/);
+	// Claims are pinned by named tests — the honesty mechanism.
+	assert.match(safety, /Pinned by:/);
+	// Reachable from the unified dashboard (nav + footer) and React lane.
+	assert.match(html, /href="\/safety\.html"/);
+	assert.match(react, /"\/safety\.html"/);
+	// Served by the static middleware (same route that serves favicon).
+	assert.match(srv, /express\.static/);
+});
+
 test("history primary button never undoes", () => {
 	const html = read("public/unified.html");
 	// The GET-branch must not fire the destructive undo endpoint.

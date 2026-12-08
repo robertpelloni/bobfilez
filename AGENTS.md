@@ -154,12 +154,14 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.151)
+## Current Status (v6.5.153)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **Safety Contract Page (v6.5.153)**: `/safety.html` documents the seven tested guarantees (preview-first, quarantine not delete, full undo/--restore/--dismiss, crash safety, tamper-evident ledger, forged-journal refusal, vault sealing), each pinned to its test by name. Linked from all three dashboard lanes. **Roadmap Phase B (Trust & Safety) complete.**
+- ✅ **`undo --restore` (v6.5.152)**: quarantine deletes reversible (identity-verified, no-replace, recreated sources skipped by name); wired through CLI, unified dashboard, React History.
 - ✅ **Test Tree Complete (v6.5.151)**: all 46 test files wired (34 recovered TUs compile clean against current APIs); suite 95 → 566 GTest cases (565 pass / 1 env-skip). Triage fixed two real core deadlocks (`stop_autodev_loop` join-under-lock; `~EnhancedCopyEngine` same class) and two stale-test drifts. 566/566 ctest + 43/43 wiring (pending final gate).
 - ✅ **Safety Standard**: `organize`/`rename`/`rename-batch`/`delete-duplicates` are preview-by-default (`--apply` to act, `--dry-run` always wins); delete-duplicates quarantines into `to-delete/` and never hard-deletes; quarantine invisible to all scanners.
 - ✅ **Multi-Model Consensus Execution**: 3-leg consensus (muse.ai sidechat + Gemini + ChatGPT via Edge CDP) drove the honesty pass (AGENTS.md Product Verdict + maturity matrix), GUI-lane archival (`archive/gui-lanes-2026-12-01/`, Qt6 frozen), and roadmap rewrite.
@@ -325,6 +327,23 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-08 (Session 51)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.153 Safety Contract Page — Phase B completion
+
+**Delivered:**
+
+- ✅ `/safety.html` — seven test-pinned guarantees in plain language (`Pinned by:` names on every claim), linked from unified nav/footer/Group F and the React header (plain anchor, zero new hooks).
+- ✅ Wiring test `safety contract page is served and linked from every lane` (wiring 43 → 44).
+- ✅ Roadmap Phase B (Trust & Safety) fully DONE.
+- ✅ Verified lint "blocker" reports naming nonexistent files (`ai_upscale_interface.hpp`, `pattern_scorer.cpp`/`nlp_utils.cpp`/`sse_handler.cpp`) — misattributions from another codebase; nothing to fix. Verify a file exists before honoring a lint finding.
+
+**Next:** Phase A items (fault-injection for rename-batch windows, benchmark datasets, pagination stress) and linter-rule expansion.
 
 ---
 

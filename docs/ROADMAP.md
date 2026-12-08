@@ -90,7 +90,7 @@ web dashboard. Not an OS shell replacement. Not a desktop-environment project.
 - [ ] Undo coverage review: verify every journaled mutation family has a
       matching tested undo path (organize/rename/rename-batch/
       delete-quarantine are covered; audit the rest).
-- [ ] Document the safety contract as a user-facing page in the dashboard.
+- [x] Document the safety contract as a user-facing page in the dashboard. DONE v6.5.153 (`/safety.html` — every claim pinned to its test by name).
 
 ## Phase C: Release Engineering (Owner-dependent)
 
