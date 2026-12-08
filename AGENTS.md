@@ -154,12 +154,13 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.154)
+## Current Status (v6.5.155)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **Cloud Scanners Real Again (v6.5.155)**: pagination stress mode (1,250 objects x 3 providers, all pass) exposed and fixed three bugs — the Azure `env_lookup` thread_local aliasing bug (container name became the connection string; every Azure scan died with WinHTTP 12005), the URI path-gate rejection (`gdrive://` roots), and harness assertions that counted dict keys instead of items. Open item "pagination stress tests" CLOSED.
 - ✅ **Rename-Batch Crash Windows (v6.5.154)**: `RenameBatchCrashWindowsLoseNothing` — intent-commit and post-rename kill windows lose nothing; partial batches complete on re-run and fully undo by batch.
 - ✅ **Safety Contract Page (v6.5.153)**: `/safety.html` documents the seven tested guarantees (preview-first, quarantine not delete, full undo/--restore/--dismiss, crash safety, tamper-evident ledger, forged-journal refusal, vault sealing), each pinned to its test by name. Linked from all three dashboard lanes. **Roadmap Phase B (Trust & Safety) complete.**
 - ✅ **`undo --restore` (v6.5.152)**: quarantine deletes reversible (identity-verified, no-replace, recreated sources skipped by name); wired through CLI, unified dashboard, React History.
@@ -328,6 +329,23 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-08 (Session 53)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.155 Cloud-Scanner Suite — pagination stress + 3 real bugs
+
+**Delivered:**
+
+- ✅ `mock_cloud_scanners.py --stress`: 5 pages x 250 objects per provider (token/continuation/marker hand-offs all exercised); 1,250/1,250 pass on GDrive, S3, Azure.
+- ✅ **Azure env-aliasing bug**: `env_lookup` shares one thread_local buffer; the factory kept two pointers and the container name became the connection string (host-less URL -> WinHTTP 12005 on every request). Fixed + `FO_AZURE_DEBUG=1` diagnostic (key names only).
+- ✅ URI path-gate fix (`gdrive://`/`s3://`/`azure://` no longer rejected as nonexistent paths) + harness assertion fix (count `items`, not dict keys — the old "2 files" assert false-passed any payload).
+- ✅ Audit: linter promise gap closed in reality (8/8 types implemented); `env_lookup` multi-call sites audited (only the Azure factory was bitten).
+
+**Next:** benchmark dataset acquisition (BOSS/Synthetic-1M), linter-rule expansion, Phase A remainder.
 
 ---
 

@@ -812,6 +812,14 @@ int main(int argc, char** argv) {
             if (path_command && !roots.empty()) {
                 size_t existing = 0;
                 for (const auto& r : roots) {
+                    // Cloud-scanner URIs (gdrive://, s3://, azure://) are
+                    // not filesystem paths; the selected provider validates
+                    // its own URI. Checking std::filesystem::exists() on
+                    // them used to reject every cloud scan up front.
+                    if (r.string().find("://") != std::string::npos) {
+                        ++existing;
+                        continue;
+                    }
                     std::error_code ec;
                     if (std::filesystem::exists(r, ec)) {
                         ++existing;

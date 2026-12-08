@@ -1,5 +1,47 @@
 # Changelog
 
+## [6.5.155] - 2026-12-08 — Cloud Scanners: Pagination Stress + Azure Alias Bug
+
+The cloud-scanner integration suite is real again. Stress mode runs
+1,250 objects (5 pages x 250) per provider through every token /
+marker / continuation hand-off, and it exposed three real bugs.
+
+### Fixed
+
+- **Azure env-aliasing bug (real, subtle):** `env_lookup` returns a
+  pointer into one thread_local buffer whose life ends at the NEXT
+  lookup; the Azure scanner factory called it twice and kept both
+  pointers, so the container name silently became the connection
+  string. Every Azure scan failed with WinHTTP `12005: The URL is
+  invalid` (host-less URL). Each value is now copied out before the
+  next lookup. `FO_AZURE_DEBUG=1` dumps the resolved endpoint URL and
+  the connection-string key names (never values) for future diagnosis.
+- **Cloud URIs passed the path gate:** the generic path-command
+  validation rejected `gdrive://` / `s3://` / `azure://` roots as
+  nonexistent filesystem paths before any scanner ran. URI roots now
+  skip `std::filesystem::exists` — the provider validates its own URI.
+- **Harness assertions false-passed:** the mock suite counted
+  `len(json.loads(stdout))` — which is the dict-key count (2) of
+  `{schema_version, items}`, not the file count. "2 files" passed for
+  any payload. Assertions now count `items` explicitly.
+
+### Added
+
+- **`mock_cloud_scanners.py --stress`**: 5 pages x 250 objects per
+  provider (GDrive nextPageToken, S3 continuation-token incl. a folder
+  marker that must stay filtered, Azure NextMarker). All three
+  providers verified at 1,250/1,250.
+- The runner now finds the headless build (`build-msvc/cli/fo_cli.exe`)
+  first.
+
+### Audited
+
+- Linter promise gap: all 8 `LintType` detections are implemented and
+  named (live smoke fired 6/8 — LargeFile threshold, symlink
+  privileges). "5 types" was stale conversation memory, not code.
+- `env_lookup` multi-call sites audited: the Azure factory was the only
+  aliasing victim (omniflow's HOME/USERPROFILE pattern is safe).
+
 ## [6.5.154] - 2026-12-08 — Rename-Batch Crash Windows Covered
 
 The fault-injection harness now covers the batch-rename family:

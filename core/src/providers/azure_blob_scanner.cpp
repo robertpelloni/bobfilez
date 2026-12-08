@@ -1,5 +1,5 @@
-#include <iomanip>
 #include "fo/core/providers/azure_blob_scanner.hpp"
+#include "fo/core/crt_compat.hpp" // env_lookup (FO_AZURE_DEBUG diagnostic)
 #include <iostream>
 #include <chrono>
 
@@ -46,6 +46,34 @@ std::vector<FileInfo> AzureBlobScanner::scan(
     try {
         auto client = Azure::Storage::Blobs::BlobContainerClient::CreateFromConnectionString(
             connection_str_, container_);
+
+        // Diagnostic (FO_AZURE_DEBUG=1): dump the endpoint URL the SDK
+        // resolved from the connection string. The WinHTTP transport on
+        // some hosts fails every request with ERROR_WINHTTP_UNRECOGNIZED_
+        // SCHEME (12005) before any HTTP traffic; this shows whether the
+        // URL or the transport is at fault.
+        if (fo::core::env_lookup("FO_AZURE_DEBUG")) {
+            // GetUrl() returns the resolved endpoint as a plain string in
+            // this SDK version (no GetAbsoluteUrl on Url here).
+            std::cerr << "[azure-debug] resolved url: " << client.GetUrl()
+                      << " container: " << container_ << "\n";
+            // Key NAMES only: values can carry account keys.
+            std::cerr << "[azure-debug] conn segments:";
+            std::string seg;
+            for (size_t i = 0; i <= connection_str_.size(); ++i) {
+                char c = i < connection_str_.size() ? connection_str_[i] : ';';
+                if (c == ';' || c == '=') {
+                    if (!seg.empty()) std::cerr << " " << seg;
+                    seg.clear();
+                    if (c == '=') { // skip the value up to the next ';'
+                        while (i < connection_str_.size() && connection_str_[i] != ';') ++i;
+                    }
+                } else {
+                    seg += c;
+                }
+            }
+            std::cerr << " (len=" << connection_str_.size() << ")\n";
+        }
 
         Azure::Storage::Blobs::ListBlobsOptions options;
         if (!prefix.empty()) {

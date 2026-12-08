@@ -1,4 +1,61 @@
-# Session Handoff - v6.5.154 (Rename-Batch Crash Windows)
+# Session Handoff - v6.5.155 (Cloud Scanners Real Again)
+
+## Session 53 (2026-12-08) — v6.5.155
+
+**Scope:** Cloud-scanner integration suite: pagination stress mode +
+three real bugs it exposed (Azure env-aliasing, URI path-gate,
+harness false-pass).
+
+### What landed
+
+- **`mock_cloud_scanners.py --stress`**: 1,250 objects (5 pages x 250)
+  per provider through every token/marker/continuation hand-off.
+  All three pass at 1,250/1,250. Open item "pagination stress tests"
+  CLOSED.
+- **Azure env-aliasing bug (the big one):** `env_lookup` returns a
+  pointer into ONE thread_local buffer, valid only until the next
+  lookup. The Azure factory called it twice and kept both pointers —
+  the container name became the connection string, the SDK built a
+  host-less URL, and WinHTTP died with `12005: The URL is invalid` on
+  every request. Fixed by copying each value out immediately. This
+  bug existed for the entire Azure scanner's life; the old mock
+  assertions false-passed over it.
+- **URI path-gate fix**: `gdrive://`/`s3://`/`azure://` roots no longer
+  die at the "path does not exist" pre-scan validation.
+- **Harness assertion fix**: `len(json.loads(stdout))` counted dict
+  keys (2), not items. Assertions count `items` now.
+- `FO_AZURE_DEBUG=1` dumps the resolved endpoint URL + connection
+  key NAMES only (never values — they can carry account keys).
+
+### Notes for successor models
+
+- **`env_lookup` footgun:** one shared thread_local buffer per thread.
+  Never hold two results at once; copy before the next call. Audit
+  multi-call sites when adding them (grep showed only the Azure
+  factory was bitten; omniflow HOME/USERPROFILE is safe).
+- **Lint runner defect class (documented):** ~34 consecutive reports
+  replayed the same findings — three .cpp files that do NOT exist in
+  this repo or HyperNexus (`pattern_scorer.cpp`, `nlp_utils.cpp`,
+  `sse_handler.cpp`), a word "spoilage" present in no file, and
+  spelling preferences ("file names") over standard words. Verify a
+  file exists before honoring any lint finding; do not corrupt clean
+  code chasing these.
+- Mock suite: `python tests/mock_cloud_scanners.py` (regression) and
+  `--stress` (pagination). Azure needs the Azurite dev key format in
+  the connection string (valid 64-byte base64).
+
+### Open items
+
+1. Muse.ai consensus dispatch (blocked; staged text in
+   `scripts/archive/qa-audit-2026-12-07/`).
+2. Owner decisions: lean production checkout, `upstream/master`.
+3. Benchmark dataset (BOSS/Synthetic-1M) acquisition for the perf
+   harness (download stalled earlier).
+4. Linter-rule expansion beyond the 8 implemented types (nice-to-have).
+
+---
+
+## Session 52 (2026-12-08) — v6.5.154
 
 ## Session 52 (2026-12-08) — v6.5.154
 
