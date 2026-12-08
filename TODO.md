@@ -135,7 +135,12 @@
   OmniShell QML stays a demo surface, not a product target).
 - [ ] **Java 21 Port Refinement**: PARKED (scope cut — the Java
   port was removed from the tree in v6.0.7).
-- [ ] **Fuzz Testing Campaigns**: Continuous libFuzzer execution on the `RuleEngine`.
+- [x] **Fuzz Testing Campaigns**: DONE 2026-12-08 (v6.5.159) — first
+  real campaign + target expansion (4 surfaces: validator, expansion,
+  multi-rule matching, YAML loader). 288k+ parser execs, zero crashes;
+  corpus persisted in `fuzz/corpus_rule_engine/` (84 units) for
+  ongoing growth. Build via `scripts/build_fuzzer.bat` (VS18 clang-cl
+  `/fsanitize=fuzzer`).
 - [ ] **Packaging**: AppImage and DMG generation for each build.
   (Windows MSI is the live lane; AppImage/DMG need Linux/macOS
   hosts — owner infrastructure, not scheduled here.)

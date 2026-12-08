@@ -154,12 +154,13 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.158)
+## Current Status (v6.5.159)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **RuleEngine Fuzz Campaign (v6.5.159)**: fuzz target expanded from 1 surface to 4 (validator, expansion, multi-rule matching, YAML loader) — 288k+ real parser execs, corpus 4→84 persisted units, zero crashes. Coverage breadth beat iteration count (old narrow target: 17.8M trivial runs, no signal).
 - ✅ **OmniFlow Persistence Wired (v6.5.158)**: the engine's SQLite save/load existed but had zero callers (dead code). Now: CLI `flow save` + auto-load on list/run (`--db=` convention), C API `fo_bobfilez_flow_save/load` with a shared engine across the flow surface, 6 tests (578 total).
 - ✅ **Perf Harness Alive (v6.5.157)**: `fo_benchmarks.exe` was silently dead — four FFmpeg-era DLLs missing from the deploy made the loader fail (exit 127) which LOOKED like "zero benchmarks registered". DLLs restored, deploy warning now names the real target + consequence, `scripts/gen_bench_tree.py` generates deterministic trees locally (no external downloads), `benchmarks/README.md` documents the gotcha. BM_Hasher_Fast64 measures ~1.55 GiB/s.
 - ✅ **Windows Filename-Hazard Lint Rules (v6.5.156)**: std linter detects ReservedName (CON/PRN/AUX/NUL/COM1-9/LPT1-9), TrailingDotSpace, and LongPath (>259) — the same classes organize refuses to write are now findable on existing trees. Pure predicates (filesystem cannot create these hazards faithfully) + clean-tree no-false-positive integration. Tests 568 → 572.
@@ -332,6 +333,24 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-08 (Session 57)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.159 RuleEngine fuzz campaign + target expansion
+
+**Delivered:**
+
+- ✅ Fuzz target expanded 1→4 surfaces (validate_template, apply_rules expansion, multi-rule tags, load_rules_from_yaml). 288k+ parser execs, corpus 4→84 units persisted in `fuzz/corpus_rule_engine/`, zero crashes/leaks.
+- ✅ Harness facts recorded (expand_template private; file_info.hpp doesn't exist; build_fuzzer.bat works on VS18 clang-cl).
+- ✅ Also: OmniFlow persistence (v6.5.158) and a session-summary phantom-identifier reconciliation (`git log -S` verification) landed this cycle.
+
+**Gotcha:** the pipe-lie trap (`build | tail && fuzz`) fuzzed a stale binary twice — always check the build's own exit code.
+
+**Next:** continuous fuzzing corpus growth (infra ready), bobui_web polish, owner decisions.
 
 ---
 

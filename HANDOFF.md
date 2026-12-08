@@ -1,4 +1,42 @@
-# Session Handoff - v6.5.158 (OmniFlow Persistence Wired)
+# Session Handoff - v6.5.159 (RuleEngine Fuzz Campaign)
+
+## Session 57 (2026-12-08) — v6.5.159
+
+**Scope:** First real fuzz campaign on RuleEngine + the fuzz-target
+expansion that made it meaningful.
+
+### What landed
+
+- `fuzz/fuzz_rule_engine.cpp` expanded from 1 surface (template
+  expansion only — corpus plateaued at 4 units / 43 features) to 4:
+  `validate_template`, expansion via `apply_rules`, multi-rule tag
+  matching, `load_rules_from_yaml` (full YAML parser on raw bytes).
+- 288k+ real parser execs, corpus 4 → 84 persisted units
+  (`fuzz/corpus_rule_engine/`), zero crashes / zero leaks.
+- Fuzz harness facts: `expand_template` is PRIVATE (fuzz via
+  `apply_rules`); `fo/core/file_info.hpp` does not exist (FileInfo
+  comes via `rule_engine.hpp`); `scripts/build_fuzzer.bat` works with
+  VS18 Insiders clang-cl `/fsanitize=fuzzer`.
+
+### Gotchas (successors)
+
+1. **Pipe-lie struck twice**: `build | tail && fuzz` tests TAIL's exit
+   code — two fuzz "runs" silently used a stale binary (identical
+   tiny corpus was the tell). Always `build > log; echo $?` first.
+2. Phantom-identifier gotcha from v6.5.158 stands: verify summary-
+   quoted file/test names with `git ls-files` / `git log -S`.
+
+### Open items
+
+1. Muse.ai consensus dispatch (blocked; Edge CDP :9222 not exposed —
+   staged text in `scripts/archive/qa-audit-2026-12-07/`).
+2. Owner decisions: lean production checkout, `upstream/master`.
+3. TODO: continuous fuzzing (campaign infrastructure ready — extend
+   corpus over time / schedule), packaging, bobui_web polish.
+
+---
+
+## Session 56 (2026-12-08) — v6.5.158
 
 ## Session 56 (2026-12-08) — v6.5.158
 

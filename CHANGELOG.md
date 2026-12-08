@@ -1,5 +1,29 @@
 # Changelog
 
+## [6.5.159] - 2026-12-08 — RuleEngine Fuzz Campaign + Expanded Target
+
+First real fuzz campaign on the RuleEngine, and the fuzz target itself
+was too narrow to find anything — expanded from one path to four.
+
+### Fuzzing
+
+- **Target expansion** (`fuzz/fuzz_rule_engine.cpp`): the original fed
+  only `apply_rules`' template expansion (corpus plateaued at 4 units /
+  43 features — mutations could not reach any parser). Now one input is
+  split across four real surfaces: `validate_template`, expansion via
+  the public `apply_rules` path, multi-rule tag matching, and
+  `load_rules_from_yaml` (the full YAML parser on raw fuzzed bytes).
+- **Results**: 288k+ real parser executions at ~1.5k exec/s, corpus
+  grew 4 → 84 persisted units (`fuzz/corpus_rule_engine/`), **zero
+  crashes, zero leaks**. A second 90s pass on the old target ran 17.8M
+  trivial iterations with no signal — coverage breadth beat iteration
+  count.
+- Harness notes: `expand_template` is private (fuzz through
+  `apply_rules`); `fo/core/file_info.hpp` does not exist (FileInfo
+  arrives via `rule_engine.hpp`); check the BUILD exit code before
+  running a fuzzer — `build | tail && fuzz` tests `tail`'s exit code
+  and silently fuzzes a stale binary (the pipe-lie gotcha again).
+
 ## [6.5.158] - 2026-12-08 — OmniFlow Persistence Wired End-to-End
 
 The engine's SQLite `save_workflows`/`load_workflows` were fully
