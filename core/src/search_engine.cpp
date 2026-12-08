@@ -15,6 +15,7 @@
 #include <thread>
 #include <mutex>
 #include <atomic>
+#include <optional>
 #include <queue>
 #include <iostream>
 
@@ -320,6 +321,22 @@ std::vector<SearchResult> SearchEngine::search(const SearchOptions& opts, Search
     const bool want_files =
         !opts.attr_filter.is_directory.has_value() || !*opts.attr_filter.is_directory;
 
+    // Phase 1 (serial walk): enumerate and classify entries. Only
+    // traversal-affecting decisions live here (symlink policy,
+    // should_ignore subtree pruning, depth gate); everything pure —
+    // filename matching, attribute filters, content grep — is deferred
+    // to the parallel phase. The walk itself was measured at 76s over
+    // 33k dirs / 20k files and the inline content grep added 360s
+    // (v6.5.165 baseline): both were serial, and num_threads existed in
+    // SearchOptions but nothing read it.
+    struct Candidate {
+        std::filesystem::path path;
+        std::uintmax_t size = 0;
+        bool is_dir = false;
+    };
+    std::vector<Candidate> cands;
+    std::vector<std::optional<SearchResult>> slots;
+
     while (!dirs.empty() && !impl_->cancelled_) {
         auto [current_dir, dir_depth] = dirs.front();
         dirs.pop();
@@ -333,7 +350,6 @@ std::vector<SearchResult> SearchEngine::search(const SearchOptions& opts, Search
             if (ec) { ec.clear(); break; }
             const auto& entry = *it;
             if (impl_->cancelled_) break;
-            if (opts.max_results > 0 && impl_->all_results_.size() >= static_cast<size_t>(opts.max_results)) break;
 
             impl_->files_scanned_++;
             if (progress_cb && impl_->files_scanned_ % 100 == 0) {
@@ -353,14 +369,7 @@ std::vector<SearchResult> SearchEngine::search(const SearchOptions& opts, Search
             std::error_code fec;
             if (entry.is_directory(fec) && !fec) {
                 if (should_ignore(entry.path(), opts)) continue; // prunes the subtree
-                if (want_dirs && matches_filename(entry.path(), opts) &&
-                    matches_attributes(entry.path(), opts)) {
-                    SearchResult sr;
-                    sr.path = entry.path();
-                    sr.is_directory = true;
-                    sr.size = 0;
-                    impl_->all_results_.push_back(std::move(sr));
-                }
+                cands.push_back({entry.path(), 0, true});
                 // Depth gate: a directory one level below the
                 // current one is reachable only within max_depth.
                 if (opts.recursive &&
@@ -368,24 +377,68 @@ std::vector<SearchResult> SearchEngine::search(const SearchOptions& opts, Search
                     dirs.push({entry.path(), dir_depth + 1});
                 }
             } else if (entry.is_regular_file(fec) && !fec) {
-                if (!want_files) continue;
                 if (should_ignore(entry.path(), opts)) continue;
-                if (matches_filename(entry.path(), opts) && matches_attributes(entry.path(), opts)) {
-                    SearchResult sr;
-                    sr.path = entry.path();
-                    sr.size = entry.file_size(fec);
-                    if (fec) continue;
-
-                    if (opts.search_content) {
-                        sr.matches = search_content(entry.path(), opts);
-                        sr.match_count = static_cast<int>(sr.matches.size());
-                        if (!sr.matches.empty()) impl_->all_results_.push_back(std::move(sr));
-                    } else {
-                        impl_->all_results_.push_back(std::move(sr));
-                    }
-                }
+                std::error_code zec;
+                const auto sz = entry.file_size(zec);
+                if (zec) continue;
+                cands.push_back({entry.path(), sz, false});
             }
         }
+    }
+    slots.resize(cands.size());
+
+    // Phase 2 (parallel match + grep): per-candidate work is pure
+    // (const regexes + local state), so workers need no locks; each
+    // writes only its own slot, which keeps the walk's result order
+    // when flattened below. `accepted` gives lock-free early skip once
+    // max_results is reached (the old walk broke early on the same cap).
+    const int workers = std::max(1, opts.num_threads > 0
+                                        ? opts.num_threads
+                                        : static_cast<int>(std::thread::hardware_concurrency()));
+    std::atomic<size_t> next{0};
+    std::atomic<int> accepted{0};
+    const auto worker_fn = [&] {
+        while (!impl_->cancelled_) {
+            if (opts.max_results > 0 && accepted.load(std::memory_order_relaxed) >= opts.max_results) return;
+            const size_t i = next.fetch_add(1, std::memory_order_relaxed);
+            if (i >= cands.size()) return;
+            const auto& c = cands[i];
+            SearchResult sr;
+            sr.path = c.path;
+            if (c.is_dir) {
+                if (!want_dirs || !matches_filename(c.path, opts) || !matches_attributes(c.path, opts)) continue;
+                sr.is_directory = true;
+                sr.size = 0;
+                slots[i] = std::move(sr);
+                accepted.fetch_add(1, std::memory_order_relaxed);
+                continue;
+            }
+            if (!want_files) continue;
+            if (!matches_filename(c.path, opts) || !matches_attributes(c.path, opts)) continue;
+            sr.size = c.size;
+            if (opts.search_content) {
+                sr.matches = search_content(c.path, opts);
+                sr.match_count = static_cast<int>(sr.matches.size());
+                if (sr.matches.empty()) continue; // content mode: no match, no result
+            }
+            slots[i] = std::move(sr);
+            accepted.fetch_add(1, std::memory_order_relaxed);
+        }
+    };
+    {
+        std::vector<std::thread> pool;
+        pool.reserve(static_cast<size_t>(workers));
+        for (int w = 0; w < workers; ++w) pool.emplace_back(worker_fn);
+        for (auto& t : pool) t.join();
+    }
+
+    // Merge in walk order (deterministic output regardless of which
+    // worker finished first), honoring the cap exactly.
+    for (auto& slot : slots) {
+        if (!slot) continue;
+        if (opts.max_results > 0 &&
+            impl_->all_results_.size() >= static_cast<size_t>(opts.max_results)) break;
+        impl_->all_results_.push_back(std::move(*slot));
     }
 
     return impl_->all_results_;

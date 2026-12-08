@@ -154,12 +154,13 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.165)
+## Current Status (v6.5.166)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **Parallel Search (v6.5.166)**: `num_threads` existed but nothing read it — search was fully serial. Two-phase walk + parallel match/grep: filename search 76.4s→15.0s (5.1x), content search 435.3s→56.4s (7.7x) on the 20k-file scale tree. 579 tests unchanged, deterministic ordering preserved.
 - ✅ **Benchmark Baseline (v6.5.165)**: first full-suite baseline captured (ScanWin32 ~2.3x std walk; Fast64 3.16 GiB/s vs BLAKE3 288 MiB/s; content grep ~15x filename search = the parallel-I/O target). Documented in `benchmarks/README.md`.
 - ✅ **Replace Crash Windows (v6.5.164)**: `replace.after-backup`/`replace.after-write` checkpoints + `ReplaceCrashWindowsKeepBackups` (579 tests) — the crash harness now covers every mutating family (Move/Rename/Delete/Vault/Replace). Phase A crash-harness task complete; `OperationType::Copy` has no producer so its gap is moot.
 - ✅ **Flow DB Selector (v6.5.163)**: `db` param on all three flow routes (list `?db=`, run `body.db`, save `body.db`) + dashboard field — one workflow store addressable end-to-end. 49 wiring tests.
@@ -339,6 +340,22 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-08 (Session 64)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.166 parallel search (the v6.5.165 identified target)
+
+**Delivered:**
+
+- ✅ Two-phase `SearchEngine::search`: serial traversal (symlink/ignore/depth only) + parallel match/grep workers (`num_threads` — existed in options but was never read; search was fully serial). Lock-free, per-slot results merged in walk order.
+- ✅ Measured on the 20k-file / 33.8k-dir gen_bench_tree tree: filename 76.4s→15.0s (5.1x), content 435.3s→56.4s (7.7x). 579/579 tests unchanged.
+- ✅ Gotcha caught pre-build: a stray `n` character in an edit's comment line (`once\nn    // max_results`) — always grep the edit site before building.
+
+**Next:** scale benchmarks on bigger trees (verify scaling), Phase A remainder (real labeled datasets), bobui_web polish, owner decisions.
 
 ---
 

@@ -1,5 +1,31 @@
 # Changelog
 
+## [6.5.166] - 2026-12-08 — Parallel Search (Phase A I/O Target Hit)
+
+The v6.5.165 baseline named content search as the optimization target.
+Root cause was deeper than expected: `SearchOptions::num_threads`
+existed but **nothing read it** — the walk, the filename matching, and
+the content grep were all fully serial.
+
+### Performance
+
+Two-phase search in `SearchEngine::search`: a serial traversal phase
+(traversal-affecting decisions only: symlink policy, ignore pruning,
+depth gate) feeding a parallel match+grep phase (`num_threads` workers,
+lock-free, per-slot results merged in walk order for deterministic
+output, atomic early-skip on `max_results`).
+
+Measured on the 20,000-file / 33,825-dir `gen_bench_tree` tree:
+
+| Mode | Before | After | Speedup |
+|---|---|---|---|
+| Filename search | 76.4s | 15.0s | **5.1×** |
+| Content search | 435.3s | 56.4s | **7.7×** |
+
+All 579 tests pass unchanged — result ordering (walk order), content-
+match semantics, `first_match_only`, `max_results`, `cancelled_`, and
+progress callbacks all preserved.
+
 ## [6.5.165] - 2026-12-08 — First Full Benchmark Baseline
 
 The benchmark harness (revived in v6.5.157) produces its first captured
