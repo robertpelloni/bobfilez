@@ -154,12 +154,13 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.160)
+## Current Status (v6.5.161)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **Search/Regex Fuzz Target (v6.5.161)**: second fuzz surface (`SearchEngine::search` with fuzzed patterns/modes/flags) — 185,800 runs, 36 corpus units, zero crashes. Also fixed the fuzz CMake sanitizer scoping (new targets linked without a `main` until generalized).
 - ✅ **Flow Save Surface Wired (v6.5.160)**: `POST /api/flow/save` + dashboard "Save workflows" button + 3 wiring tests (47 total) — closes the v6.5.158 persistence loop end-to-end. Regression-pinned: the button was created but never DOM-appended in the first cut.
 - ✅ **RuleEngine Fuzz Campaign (v6.5.159)**: fuzz target expanded from 1 surface to 4 (validator, expansion, multi-rule matching, YAML loader) — 288k+ real parser execs, corpus 4→84 persisted units, zero crashes. Coverage breadth beat iteration count (old narrow target: 17.8M trivial runs, no signal).
 - ✅ **OmniFlow Persistence Wired (v6.5.158)**: the engine's SQLite save/load existed but had zero callers (dead code). Now: CLI `flow save` + auto-load on list/run (`--db=` convention), C API `fo_bobfilez_flow_save/load` with a shared engine across the flow surface, 6 tests (578 total).
@@ -334,6 +335,21 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-08 (Session 59)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.161 search/regex fuzz target (second fuzz surface)
+
+**Delivered:**
+
+- ✅ `fuzz/fuzz_search_regex.cpp` — real `SearchEngine::search()` walk, fuzzed query/mode/flags across Literal/Wildcard/Regex/FuzzyPath. 185,800 runs, 36 corpus units (`fuzz/corpus_search/`), zero crashes.
+- ✅ Fuzz CMake sanitizer options generalized over both targets (the new one linked with no `main` — LNK2019 — until then).
+
+**Next:** more fuzz surfaces (archive manager), bobui_web polish, owner decisions.
 
 ---
 

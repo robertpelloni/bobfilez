@@ -1,5 +1,23 @@
 # Changelog
 
+## [6.5.161] - 2026-12-08 — Search/Regex Fuzz Target + Second Clean Campaign
+
+### Fuzzing
+
+- **New target** (`fuzz/fuzz_search_regex.cpp`): drives the real
+  `SearchEngine::search()` walk over a deterministic temp tree with
+  query, match mode (Literal/Wildcard/Regex/FuzzyPath), and flags
+  (content search, case, whole-word, path match, invert, multiline)
+  all derived from the fuzz bytes. std::regex on attacker-controlled
+  patterns is the classic pathological-backtracking / stack-overflow
+  hunter; this is the engine's highest-yield crash surface.
+- **Results**: 185,800 runs at ~1.5k exec/s, 36 persisted corpus units
+  (`fuzz/corpus_search/`), **zero crashes, zero leaks**.
+- **Harness fix** (`fuzz/CMakeLists.txt`): the `/fsanitize=fuzzer`
+  compile/link options were scoped to `fuzz_rule_engine` only — the
+  new target linked without a `main` (LNK2019) until the options were
+  generalized over both targets.
+
 ## [6.5.160] - 2026-12-08 — Flow Save Surface Wired to the Dashboard
 
 Closing the loop on v6.5.158's persistence: the new `flow save`
