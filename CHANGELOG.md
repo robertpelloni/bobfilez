@@ -1,5 +1,22 @@
 # Changelog
 
+## [6.5.165] - 2026-12-08 — First Full Benchmark Baseline
+
+The benchmark harness (revived in v6.5.157) produces its first captured
+baseline — the reference point Phase A's profiling work needs.
+
+### Benchmarks
+
+- Full-suite run on this host (9 benchmarks, small synthetic fixtures):
+  ScanWin32 is **~2.3× the std::filesystem walk** (3.45ms vs 8.05ms);
+  Fast64 hashes **3.16 GiB/s vs BLAKE3's 288 MiB/s** (~11× — the
+  fast-then-strong verify strategy is the right default); content grep
+  is **~15× a filename search** (57.6ms vs 3.3ms).
+- **Optimization target identified**: content-mode search is the first
+  place parallel I/O would pay (Phase A "parallelize I/O-bound work").
+- Baseline table + interpretation in `benchmarks/README.md`; scale
+  numbers deferred to `gen_bench_tree.py` trees before optimizing.
+
 ## [6.5.164] - 2026-12-08 — Replace Crash Windows (Phase A Complete)
 
 The crash-window harness (FO_FAULT_AT + `_Exit(70)` checkpoints) now

@@ -154,12 +154,13 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.164)
+## Current Status (v6.5.165)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **Benchmark Baseline (v6.5.165)**: first full-suite baseline captured (ScanWin32 ~2.3x std walk; Fast64 3.16 GiB/s vs BLAKE3 288 MiB/s; content grep ~15x filename search = the parallel-I/O target). Documented in `benchmarks/README.md`.
 - ✅ **Replace Crash Windows (v6.5.164)**: `replace.after-backup`/`replace.after-write` checkpoints + `ReplaceCrashWindowsKeepBackups` (579 tests) — the crash harness now covers every mutating family (Move/Rename/Delete/Vault/Replace). Phase A crash-harness task complete; `OperationType::Copy` has no producer so its gap is moot.
 - ✅ **Flow DB Selector (v6.5.163)**: `db` param on all three flow routes (list `?db=`, run `body.db`, save `body.db`) + dashboard field — one workflow store addressable end-to-end. 49 wiring tests.
 - ✅ **Batch-Rename Fuzz Target (v6.5.162)**: third fuzz surface (15-rule rename chain — ReplaceRule/RegexGroupsRule/TruncateRule/InsertRule through `apply_rules`) — 5.4M runs, 125 corpus units, zero crashes. Three fuzz surfaces total, all clean.
@@ -338,6 +339,22 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-08 (Session 63)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.165 first full benchmark baseline (Phase A profiling groundwork)
+
+**Delivered:**
+
+- ✅ Full 9-benchmark baseline captured + documented (`benchmarks/README.md`): ScanWin32 ~2.3x std walk, Fast64 3.16 GiB/s vs BLAKE3 288 MiB/s, content grep ~15x filename search.
+- ✅ Optimization target for the profiling task identified: content-mode search parallel I/O.
+- ✅ C API surface audit: consumer coverage complete (all headline commands have json/summary pairs; mutations scoped to preview + undo/ignore by safety contract).
+
+**Next:** content-search parallel I/O (the identified hot path), scale benchmarks via gen_bench_tree, bobui_web polish, owner decisions.
 
 ---
 
