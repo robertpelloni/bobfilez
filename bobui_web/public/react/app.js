@@ -287,6 +287,34 @@ function App() {
 	var isHashing = _React$useState18[0];
 	var setIsHashing = _React$useState18[1];
 
+	var _React$useState54 = useState(false);
+	var useAdsCache = _React$useState54[0];
+	var setUseAdsCache = _React$useState54[1];
+	var _React$useState55 = useState("oldest");
+	var keepStrategy = _React$useState55[0];
+	var setKeepStrategy = _React$useState55[1];
+	var _React$useState56 = useState(false);
+	var exportThumbnails = _React$useState56[0];
+	var setExportThumbnails = _React$useState56[1];
+	var _React$useState57 = useState("");
+	var similarPath = _React$useState57[0];
+	var setSimilarPath = _React$useState57[1];
+	var _React$useState58 = useState("10");
+	var similarThreshold = _React$useState58[0];
+	var setSimilarThreshold = _React$useState58[1];
+	var _React$useState59 = useState("dhash");
+	var similarPhash = _React$useState59[0];
+	var setSimilarPhash = _React$useState59[1];
+	var _React$useState60 = useState(null);
+	var similarResults = _React$useState60[0];
+	var setSimilarResults = _React$useState60[1];
+	var _React$useState61 = useState(false);
+	var isSimilaring = _React$useState61[0];
+	var setIsSimilaring = _React$useState61[1];
+	var _React$useState62 = useState(null);
+	var similarError = _React$useState62[0];
+	var setSimilarError = _React$useState62[1];
+
 	var _React$useState19 = useState("");
 	var metadataPath = _React$useState19[0];
 	var setMetadataPath = _React$useState19[1];
@@ -530,7 +558,11 @@ function App() {
 		setHashError(null);
 		setHashResults([]);
 
-		fetchJson("/api/hash", { paths: [hashPath], threads: 4 })
+		fetchJson("/api/hash", {
+				paths: [hashPath],
+				threads: 4,
+				useAdsCache: useAdsCache,
+			})
 			.then((data) => {
 				if (data.error) {
 					setHashError(data.error);
@@ -1265,7 +1297,33 @@ function App() {
 						},
 						isHashing ? "Hashing..." : "Calculate Hash",
 					),
-				],
+									React.createElement(
+						"label",
+						{
+							key: "adscache",
+							style: {
+								display: "flex",
+								alignItems: "center",
+								gap: 6,
+								fontSize: 13,
+								color: "#94a3b8",
+								cursor: "pointer",
+								whiteSpace: "nowrap",
+							},
+						},
+						[
+							React.createElement("input", {
+								key: "box",
+								type: "checkbox",
+								checked: useAdsCache,
+								onChange: (event) => {
+									setUseAdsCache(event.target.checked);
+								},
+							}),
+							React.createElement("span", { key: "txt" }, "Use ADS cache"),
+						],
+					),
+],
 			),
 			hashError &&
 				React.createElement(
@@ -2359,6 +2417,192 @@ function App() {
 		]);
 	}
 
+	function renderSimilar() {
+		return React.createElement(Card, { title: "Visual Similarity" }, [
+			React.createElement(
+				"div",
+				{ key: "desc", style: { marginBottom: 16, color: "#94a3b8" } },
+				"Find visually similar images by perceptual hash (pairwise inside the given folder).",
+			),
+			React.createElement(
+				"form",
+				{
+					key: "form",
+					onSubmit: (e) => {
+						e.preventDefault();
+						if (!similarPath) return;
+						setIsSimilaring(true);
+						setSimilarError(null);
+						setSimilarResults(null);
+						fetchJson("/api/similar", {
+							paths: [similarPath],
+							threshold: parseInt(similarThreshold, 10) || 10,
+							phashAlgo: similarPhash,
+						})
+							.then((data) => {
+								if (data.error) {
+									setSimilarError(data.error);
+									return;
+								}
+								setSimilarResults(data);
+							})
+							.catch((error) => {
+								setSimilarError(error.message);
+							})
+							.finally(() => {
+								setIsSimilaring(false);
+							});
+					},
+					style: {
+						display: "flex",
+						gap: 12,
+						marginBottom: 20,
+						flexWrap: "wrap",
+					},
+				},
+				[
+					React.createElement("input", {
+						key: "path",
+						type: "text",
+						value: similarPath,
+						onChange: (e) => {
+							setSimilarPath(e.target.value);
+						},
+						placeholder: "Directory of images to compare...",
+						style: Object.assign({}, textInputStyle(), { flex: "3 1 240px" }),
+					}),
+					React.createElement("input", {
+						key: "threshold",
+						type: "number",
+						min: 0,
+						max: 64,
+						value: similarThreshold,
+						onChange: (e) => {
+							setSimilarThreshold(e.target.value);
+						},
+						placeholder: "Threshold 0-64",
+						title: "Hamming distance cutoff: lower is stricter (0 = identical, 64 = anything)",
+						style: Object.assign({}, textInputStyle(), { maxWidth: 120 }),
+					}),
+					React.createElement(
+						"select",
+						{
+							key: "phash",
+							value: similarPhash,
+							onChange: (e) => {
+								setSimilarPhash(e.target.value);
+							},
+							title: "Perceptual hash algorithm",
+							style: Object.assign({}, textInputStyle(), {
+								cursor: "pointer",
+								maxWidth: 140,
+							}),
+						},
+						[
+							React.createElement("option", { key: "d", value: "dhash" }, "dHash"),
+							React.createElement("option", { key: "a", value: "ahash" }, "aHash"),
+							React.createElement("option", { key: "p", value: "phash" }, "pHash"),
+						],
+					),
+					React.createElement(
+						"button",
+						{
+							key: "btn",
+							type: "submit",
+							disabled: isSimilaring,
+							style: primaryButtonStyle("#a78bfa", isSimilaring),
+						},
+						isSimilaring ? "Comparing..." : "Find Similar",
+					),
+				],
+			),
+			similarError &&
+				React.createElement(
+					"div",
+					{ key: "error", style: { color: "#f87171" } },
+					similarError,
+				),
+			similarResults &&
+				React.createElement(
+					"p",
+					{ key: "count" },
+					`Compared ${similarResults.candidates} candidates` +
+						(similarResults.truncated ? " (capped at 60)" : "") +
+						` - ${similarResults.pairs.length} similar pair(s).`,
+				),
+			similarResults && similarResults.pairs.length > 0
+				? tableShell(
+					React.createElement(
+						"table",
+						{
+							style: {
+								width: "100%",
+								textAlign: "left",
+								borderCollapse: "collapse",
+							},
+						},
+						[
+							React.createElement(
+								"thead",
+								{ key: "head" },
+								React.createElement("tr", null, [
+									React.createElement(
+										"th",
+										{
+											key: "a",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"File A",
+									),
+									React.createElement(
+										"th",
+										{
+											key: "b",
+											style: { padding: 12, borderBottom: "1px solid #1e293b" },
+										},
+										"File B",
+									),
+								]),
+							),
+							React.createElement(
+								"tbody",
+								{ key: "body" },
+								similarResults.pairs
+									.slice(0, 100)
+									.map((pair, index) =>
+										React.createElement("tr", { key: index }, [
+											React.createElement(
+												"td",
+												{
+													key: "a",
+													style: { padding: 12, borderBottom: "1px solid #1e293b" },
+												},
+												pair.a,
+											),
+											React.createElement(
+												"td",
+												{
+													key: "b",
+													style: { padding: 12, borderBottom: "1px solid #1e293b" },
+												},
+												pair.b,
+											),
+										]),
+									),
+								),
+						],
+					),
+				)
+				: similarResults
+				? React.createElement(
+					"div",
+					{ key: "empty", style: { color: "#64748b" } },
+					"No similar pairs found at this threshold.",
+				)
+				: null,
+		]);
+	}
+
 	function renderExport() {
 		return React.createElement(Card, { title: "Export" }, [
 			React.createElement(
@@ -2378,7 +2622,8 @@ function App() {
 							method: "POST",
 							headers: { "Content-Type": "application/json" },
 							body: JSON.stringify({
-								paths: [exportResult.split("\n")[0] || "."],
+								paths: [exportPath || "."],
+								thumbnails: exportThumbnails,
 								format: format,
 							}),
 						})
@@ -2440,6 +2685,37 @@ function App() {
 						"button",
 						{ key: "btn", type: "submit", style: buttonStyle() },
 						"Export",
+					),
+				],
+			),
+			React.createElement(
+				"label",
+				{
+					key: "thumbs",
+					style: {
+						display: "flex",
+						alignItems: "center",
+						gap: 6,
+						marginBottom: 12,
+						fontSize: 13,
+						color: "#94a3b8",
+						cursor: "pointer",
+					},
+				},
+				[
+					React.createElement("input", {
+						key: "box",
+						type: "checkbox",
+						checked: exportThumbnails,
+						disabled: exportFormat !== "html",
+						onChange: (e) => {
+							setExportThumbnails(e.target.checked);
+						},
+					}),
+					React.createElement(
+						"span",
+						{ key: "txt" },
+						"Embed file thumbnails (HTML export only)",
 					),
 				],
 			),
@@ -2566,7 +2842,11 @@ function App() {
 						fetch("/api/delete-duplicates", {
 							method: "POST",
 							headers: { "Content-Type": "application/json" },
-							body: JSON.stringify({ path: deleteDupesPath, dryRun: true }),
+							body: JSON.stringify({
+								path: deleteDupesPath,
+								dryRun: true,
+								keep: keepStrategy,
+							}),
 						})
 							.then((r) => r.json())
 							.then((data) => {
@@ -2594,6 +2874,23 @@ function App() {
 						placeholder: "Directory to deduplicate...",
 						style: textInputStyle(),
 					}),
+					React.createElement(
+						"select",
+						{
+							key: "keep",
+							value: keepStrategy,
+							onChange: (e) => {
+								setKeepStrategy(e.target.value);
+							},
+							style: Object.assign({}, textInputStyle(), { cursor: "pointer" }),
+						},
+						[
+							React.createElement("option", { key: "o", value: "oldest" }, "Keep oldest"),
+							React.createElement("option", { key: "n", value: "newest" }, "Keep newest"),
+							React.createElement("option", { key: "s", value: "shortest" }, "Keep shortest name"),
+							React.createElement("option", { key: "l", value: "longest" }, "Keep longest name"),
+						],
+					),
 					React.createElement(
 						"button",
 						{ key: "btn", type: "submit", style: buttonStyle() },
@@ -2815,6 +3112,8 @@ function App() {
 		content = renderDeleteDupes();
 	} else if (activeTab === "search") {
 		content = renderSearch();
+	} else if (activeTab === "similar") {
+		content = renderSimilar();
 	}
 
 	return React.createElement(
@@ -3023,6 +3322,17 @@ function App() {
 								style: buttonStyle(activeTab === "scrub"),
 							},
 							"Scrub",
+						),
+						React.createElement(
+							"button",
+							{
+								key: "similar",
+								onClick: () => {
+									setActiveTab("similar");
+								},
+								style: buttonStyle(activeTab === "similar"),
+							},
+							"Similar",
 						),
 						React.createElement(
 							"button",

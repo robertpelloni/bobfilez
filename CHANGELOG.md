@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.5.167] - 2026-12-08 — React Dashboard Option Parity
+
+- **React Export tab path bug fixed (P1)**: the form sent `exportResult` text as the scan path instead of the `exportPath` input — every export silently ran against a garbage root. Now sends `exportPath`, plus the `thumbnails` toggle.
+- **React Similar tab (new)**: full visual-similarity card — folder input, Hamming threshold (0-64, tooltip'd), perceptual-hash algorithm select (dHash/aHash/pHash), results as a deduplicated pair table. Closes the last React-vs-CLI feature gap (`/api/similar`).
+- **React Hash tab**: "Use ADS cache" checkbox wired to `--use-ads-cache`.
+- **React Delete Duplicates tab**: keep-strategy select (oldest/newest/shortest/longest name) wired to `--keep=`.
+- Verified end-to-end against the running bridge: all four option paths exercised live (49/49 Node wiring tests green).
+
 ## [6.5.166] - 2026-12-08 — Parallel Search (Phase A I/O Target Hit)
 
 The v6.5.165 baseline named content search as the optimization target.
