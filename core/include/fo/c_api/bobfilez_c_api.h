@@ -50,6 +50,11 @@ char* fo_bobfilez_export_html(const char* root_path);
 // ── Flow ────────────────────────────────────────────────────────────
 char* fo_bobfilez_flow_list_json(void);
 int  fo_bobfilez_flow_execute(const char* workflow_id, const char* payload_path);
+/* Workflow persistence: save/load the shared engine's workflow set to a
+ * SQLite database (the same schema the engine's save_workflows uses).
+ * Returns 1 on success, 0 on failure (see fo_bobfilez_last_error). */
+int  fo_bobfilez_flow_save(const char* db_path);
+int  fo_bobfilez_flow_load(const char* db_path);
 
 // ── Vault (AES-256-GCM; requires a build with OpenSSL) ─────────────
 // State is process-global: initialize once with vault path + password,

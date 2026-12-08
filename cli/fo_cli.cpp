@@ -275,7 +275,7 @@ static void print_usage() {
               << "  rename-batch Batch rename files using rule chains (preview by default; --apply to rename)\n"
               << "  watch        Real-time directory watcher (Shadow Sorter)\n"
               << "  watch-status Show watcher status (non-blocking, reads heartbeat)\n"
-              << "  flow         Manage OmniFlow automation workflows (list, run)\n"
+              << "  flow         Manage OmniFlow automation workflows (list, run, save)\n"
               << "  clerk        Start OmniClerk autonomous secretary (auto-filing)\n"
               << "  oracle       Ask the filesystem AI a question\n"
               << "  scrub        Verify file integrity against stored baselines\n"
@@ -3571,11 +3571,24 @@ int main(int argc, char** argv) {
 
         } else if (command == "flow") {
             // ─── Flow Command (OmniFlow Automation) ──────────────────────────
-            // Usage: fo_cli flow list | fo_cli flow run <workflow_id> <payload_path>
+            // Usage: fo_cli flow list | run <id> <path> | save  [--db=<path>]
+            // Persistence: workflows live in the SQLite db (default fo.db,
+            // --db= to override — same convention as `history`/`undo`).
+            // list/run auto-load from it (merging over the seeded demo),
+            // `save` persists the current in-memory set. Before this wiring
+            // the engine's save/load were implemented but unreachable from
+            // any surface — dead code a user could never trigger.
+            // NOTE: flags are consumed into cfg before dispatch and never
+            // reach pargs — a first cut scanned pargs for --db= and silently
+            // fell back to fo.db. engine.database().db_path() is canonical.
+            std::string flow_db = engine.database().db_path().string();
             auto flow_engine = fo::core::Registry<fo::core::IOmniFlowEngine>::instance().create("default");
             if (!flow_engine) {
                 std::cerr << "Error: OmniFlow engine not available.\n";
                 return 1;
+            }
+            if (std::filesystem::exists(flow_db)) {
+                flow_engine->load_workflows(flow_db);
             }
 
             if (pargs.size() < 2 || pargs[1] == "list") {
@@ -3621,8 +3634,22 @@ int main(int argc, char** argv) {
                         return 1;
                     }
                 }
+            } else if (pargs[1] == "save") {
+                bool ok = flow_engine->save_workflows(flow_db);
+                if (format == "json") {
+                    std::cout << "{\"schema_version\": 2, \"db\":\"" << fo::core::Exporter::json_escape(flow_db) << "\",";
+                    std::cout << "\"success\":" << (ok ? "true" : "false") << "}";
+                    if (!ok) return 1;
+                } else {
+                    if (ok) {
+                        std::cout << "✓ Workflows saved to '" << flow_db << "'\n";
+                    } else {
+                        std::cerr << "✗ Failed to save workflows to '" << flow_db << "'\n";
+                        return 1;
+                    }
+                }
             } else {
-                std::cerr << "Usage: fo flow [list|run <id> <path>] [--format=json]\n";
+                std::cerr << "Usage: fo flow [list|run <id> <path>|save] [--db=<path>] [--format=json]\n";
                 return 1;
             }
 

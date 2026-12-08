@@ -154,12 +154,13 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.157)
+## Current Status (v6.5.158)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **OmniFlow Persistence Wired (v6.5.158)**: the engine's SQLite save/load existed but had zero callers (dead code). Now: CLI `flow save` + auto-load on list/run (`--db=` convention), C API `fo_bobfilez_flow_save/load` with a shared engine across the flow surface, 6 tests (578 total).
 - ✅ **Perf Harness Alive (v6.5.157)**: `fo_benchmarks.exe` was silently dead — four FFmpeg-era DLLs missing from the deploy made the loader fail (exit 127) which LOOKED like "zero benchmarks registered". DLLs restored, deploy warning now names the real target + consequence, `scripts/gen_bench_tree.py` generates deterministic trees locally (no external downloads), `benchmarks/README.md` documents the gotcha. BM_Hasher_Fast64 measures ~1.55 GiB/s.
 - ✅ **Windows Filename-Hazard Lint Rules (v6.5.156)**: std linter detects ReservedName (CON/PRN/AUX/NUL/COM1-9/LPT1-9), TrailingDotSpace, and LongPath (>259) — the same classes organize refuses to write are now findable on existing trees. Pure predicates (filesystem cannot create these hazards faithfully) + clean-tree no-false-positive integration. Tests 568 → 572.
 - ✅ **Cloud Scanners Real Again (v6.5.155)**: pagination stress mode (1,250 objects x 3 providers, all pass) exposed and fixed three bugs — the Azure `env_lookup` thread_local aliasing bug (container name became the connection string; every Azure scan died with WinHTTP 12005), the URI path-gate rejection (`gdrive://` roots), and harness assertions that counted dict keys instead of items. Open item "pagination stress tests" CLOSED.
@@ -331,6 +332,23 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-08 (Session 56)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.158 OmniFlow persistence wiring (dead-code feature made reachable)
+
+**Delivered:**
+
+- ✅ `fo flow save [--db=]` + auto-load on `list`/`run`; C API `fo_bobfilez_flow_save/load`; one shared engine across the C API flow surface.
+- ✅ 6 persistence tests (round-trip, merge-over-seeds, failure contracts) — 578 total.
+- ✅ Bug caught by smoke: flags don't reach `pargs` (consumed into `cfg`); `--db=` was silently ignored in a first cut. Fixed via `engine.database().db_path()`.
+- ✅ Housekeeping: `opencv_world4100.dll` restored to the lean-deps store; TODO item "vcpkg tree repair + fresh build validation" closed with evidence.
+
+**Next:** fuzz campaigns (RuleEngine), bobui_web polish, owner decisions.
 
 ---
 

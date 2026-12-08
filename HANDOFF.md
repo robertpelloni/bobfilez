@@ -1,4 +1,39 @@
-# Session Handoff - v6.5.157 (Perf Harness Alive)
+# Session Handoff - v6.5.158 (OmniFlow Persistence Wired)
+
+## Session 56 (2026-12-08) — v6.5.158
+
+**Scope:** The engine's SQLite workflow persistence existed but had zero
+callers — wired it end-to-end (CLI + C API + tests).
+
+### What landed
+
+- CLI `flow save [--db=<path>]` + auto-load on `list`/`run` (merge over
+  seeds; `--db=` matches the `history`/`undo` convention).
+- C API `fo_bobfilez_flow_save`/`fo_bobfilez_flow_load`; the flow surface
+  now shares ONE engine across list/execute/save/load.
+- 6 tests (578 total): round-trip, merge semantics, failure contracts.
+
+### Gotchas (successors: read before touching fo_cli flags)
+
+1. **Flags never reach `pargs`** — they are consumed into `cfg` before
+   dispatch. A first cut scanned pargs for `--db=` and silently used
+   `fo.db`; CLI smoke caught it. Use `engine.database().db_path()`.
+2. **`tests/test_omniflow.cpp` is a 92-byte stub** — the real fixture
+   lives in `test_omniflow_extra.cpp`. Do not "restore" tests into the
+   stub file; it is intentionally parked.
+3. Earlier session gotchas stand (pipes lie about exit codes; the lint
+   runner's phantom class; `env_lookup` single-buffer).
+
+### Open items
+
+1. Muse.ai consensus dispatch (blocked; Edge CDP :9222 not exposed —
+   staged text in `scripts/archive/qa-audit-2026-12-07/`).
+2. Owner decisions: lean production checkout, `upstream/master`.
+3. TODO: fuzz campaigns (RuleEngine), packaging, bobui_web polish.
+
+---
+
+## Session 55 (2026-12-08) — v6.5.157
 
 ## Session 55 (2026-12-08) — v6.5.157
 

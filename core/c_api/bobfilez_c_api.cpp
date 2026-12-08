@@ -1626,13 +1626,24 @@ extern "C" char* fo_bobfilez_export_html(const char* root_path)
 
 // ── Flow ────────────────────────────────────────────────────────────────
 
+// One shared engine across the C API surface: list/execute/save/load must
+// see the same workflow set, or persistence is unreachable (each call
+// previously created a fresh seeded engine, so save/load would have been
+// dead seams — same failure mode the CLI had).
+static std::unique_ptr<fo::core::IOmniFlowEngine>& flow_engine()
+{
+    static std::unique_ptr<fo::core::IOmniFlowEngine> engine =
+        fo::core::Registry<fo::core::IOmniFlowEngine>::instance().create("default");
+    return engine;
+}
+
 extern "C" char* fo_bobfilez_flow_list_json(void)
 {
     clear_last_error();
 
     try {
         ensure_providers_registered();
-        auto engine = fo::core::Registry<fo::core::IOmniFlowEngine>::instance().create("default");
+        auto& engine = flow_engine();
         if (!engine) {
             set_last_error("OmniFlow engine not available");
             return nullptr;
@@ -1670,7 +1681,7 @@ extern "C" int fo_bobfilez_flow_execute(const char* workflow_id, const char* pay
 
     try {
         ensure_providers_registered();
-        auto engine = fo::core::Registry<fo::core::IOmniFlowEngine>::instance().create("default");
+        auto& engine = flow_engine();
         if (!engine) {
             set_last_error("OmniFlow engine not available");
             return 0;
@@ -1682,6 +1693,56 @@ extern "C" int fo_bobfilez_flow_execute(const char* workflow_id, const char* pay
         }
 
         return engine->execute_workflow(workflow_id, payload_path) ? 1 : 0;
+    } catch (const std::exception& error) {
+        set_last_error(error.what());
+        return 0;
+    } catch (...) {
+        set_last_error("Unknown bobfilez C API failure.");
+        return 0;
+    }
+}
+
+extern "C" int fo_bobfilez_flow_save(const char* db_path)
+{
+    clear_last_error();
+
+    try {
+        ensure_providers_registered();
+        auto& engine = flow_engine();
+        if (!engine) {
+            set_last_error("OmniFlow engine not available");
+            return 0;
+        }
+        if (!db_path) {
+            set_last_error("Null db_path");
+            return 0;
+        }
+        return engine->save_workflows(db_path) ? 1 : 0;
+    } catch (const std::exception& error) {
+        set_last_error(error.what());
+        return 0;
+    } catch (...) {
+        set_last_error("Unknown bobfilez C API failure.");
+        return 0;
+    }
+}
+
+extern "C" int fo_bobfilez_flow_load(const char* db_path)
+{
+    clear_last_error();
+
+    try {
+        ensure_providers_registered();
+        auto& engine = flow_engine();
+        if (!engine) {
+            set_last_error("OmniFlow engine not available");
+            return 0;
+        }
+        if (!db_path) {
+            set_last_error("Null db_path");
+            return 0;
+        }
+        return engine->load_workflows(db_path) ? 1 : 0;
     } catch (const std::exception& error) {
         set_last_error(error.what());
         return 0;

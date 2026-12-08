@@ -189,3 +189,89 @@ TEST_F(OmniFlowExtraTest, FilterIsLargerRejectsSmallFile) {
     EXPECT_TRUE(engine->execute_workflow("larger-reject-test", small));
     EXPECT_FALSE(std::filesystem::exists(dest_dir_ / "small.txt"));
 }
+
+// ── Persistence round-trip (v6.5.158) ────────────────────────────────────
+// The engine's SQLite save/load existed but had zero callers and zero
+// tests until the CLI `flow save` / auto-load wiring. These pin the
+// contract the wiring depends on.
+
+TEST_F(OmniFlowExtraTest, SaveAndLoadRoundTripsWorkflows) {
+    auto engine = Registry<IOmniFlowEngine>::instance().create("default");
+    ASSERT_TRUE(engine != nullptr);
+
+    Workflow wf;
+    wf.id = "persist-1";
+    wf.name = "Persistence Round Trip";
+    wf.is_active = true;
+    FlowNode n;
+    n.id = "n1";
+    n.type_name = "Condition.AlwaysTrue";
+    n.category = FlowNodeType::Condition;
+    n.config["value"] = "yes";
+    wf.nodes.push_back(n);
+    engine->register_workflow(wf);
+
+    auto db = test_dir_ / "flows.db";
+    ASSERT_TRUE(engine->save_workflows(db));
+
+    // Fresh engine: seed only — the saved workflow must come back via load.
+    auto engine2 = Registry<IOmniFlowEngine>::instance().create("default");
+    ASSERT_TRUE(engine2 != nullptr);
+    ASSERT_TRUE(engine2->load_workflows(db));
+
+    bool found = false;
+    for (const auto& w : engine2->get_workflows()) {
+        if (w.id == "persist-1") {
+            found = true;
+            EXPECT_EQ(w.name, "Persistence Round Trip");
+            EXPECT_TRUE(w.is_active);
+            ASSERT_EQ(w.nodes.size(), 1u);
+            EXPECT_EQ(w.nodes[0].type_name, "Condition.AlwaysTrue");
+            EXPECT_EQ(w.nodes[0].config.at("value"), "yes");
+        }
+    }
+    EXPECT_TRUE(found) << "saved workflow did not survive the round trip";
+}
+
+TEST_F(OmniFlowExtraTest, LoadMergesWithInMemorySeeds) {
+    auto engine = Registry<IOmniFlowEngine>::instance().create("default");
+    ASSERT_TRUE(engine != nullptr);
+
+    Workflow wf;
+    wf.id = "persist-2";
+    wf.name = "Merge Target";
+    wf.is_active = true;
+    engine->register_workflow(wf);
+
+    auto db = test_dir_ / "merge.db";
+    ASSERT_TRUE(engine->save_workflows(db));
+
+    // A second engine has the seeded demo ("flow-01"); loading the db
+    // must merge, not replace — both must be present afterwards.
+    auto engine2 = Registry<IOmniFlowEngine>::instance().create("default");
+    ASSERT_TRUE(engine2 != nullptr);
+    ASSERT_TRUE(engine2->load_workflows(db));
+
+    bool has_seed = false, has_saved = false;
+    for (const auto& w : engine2->get_workflows()) {
+        if (w.id == "flow-01") has_seed = true;
+        if (w.id == "persist-2") has_saved = true;
+    }
+    EXPECT_TRUE(has_seed) << "load must not evict the seeded demo workflow";
+    EXPECT_TRUE(has_saved) << "load must merge the persisted workflow in";
+}
+
+TEST_F(OmniFlowExtraTest, SaveToInvalidPathReturnsFalse) {
+    auto engine = Registry<IOmniFlowEngine>::instance().create("default");
+    ASSERT_TRUE(engine != nullptr);
+    // A path whose parent directory does not exist cannot be opened.
+    EXPECT_FALSE(engine->save_workflows(test_dir_ / "no_such_dir" / "flows.db"));
+}
+
+TEST_F(OmniFlowExtraTest, LoadFromMissingDbReturnsFalse) {
+    auto engine = Registry<IOmniFlowEngine>::instance().create("default");
+    ASSERT_TRUE(engine != nullptr);
+    // Note: sqlite3_open creates the file, but with no tables the load
+    // fails cleanly rather than crashing or seeding garbage.
+    EXPECT_FALSE(engine->load_workflows(test_dir_ / "absent.db"));
+}

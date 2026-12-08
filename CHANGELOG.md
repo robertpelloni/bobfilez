@@ -1,5 +1,34 @@
 # Changelog
 
+## [6.5.158] - 2026-12-08 — OmniFlow Persistence Wired End-to-End
+
+The engine's SQLite `save_workflows`/`load_workflows` were fully
+implemented but had **zero callers and zero tests** — persistence was
+dead code no user could ever trigger. Now reachable from every surface.
+
+### Added
+
+- **CLI**: `fo flow save [--db=<path>]` persists the workflow set;
+  `flow list`/`flow run` auto-load from the db (merging over the seeded
+  demo). `--db=` follows the same convention as `history`/`undo`.
+- **C API**: `fo_bobfilez_flow_save`/`fo_bobfilez_flow_load`, and the
+  flow surface now shares ONE engine across list/execute/save/load
+  (each call previously created a fresh seeded engine — save/load
+  would have been dead seams there too).
+- **6 tests** (572 → 578): engine save/load round-trip, merge-over-seeds
+  semantics, invalid-path and missing-db failure contracts, C API
+  save/load round-trip + null-path guard.
+
+### Fixed
+
+- First wiring cut scanned `pargs` for `--db=` and silently fell back
+  to `fo.db` — flags are consumed into cfg before dispatch and never
+  reach pargs. Caught by CLI smoke; `engine.database().db_path()` is
+  the canonical source.
+- Housekeeping: restored `opencv_world4100.dll` to the staged lean-deps
+  store (same deploy-miss class as v6.5.157's FFmpeg fix); TODO item
+  "vcpkg tree repair + fresh build validation" closed with evidence.
+
 ## [6.5.157] - 2026-12-08 — Perf Harness Alive + Synthetic Tree Generator
 
 The Google Benchmark harness was silently dead: `fo_benchmarks.exe`

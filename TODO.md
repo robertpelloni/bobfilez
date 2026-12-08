@@ -19,9 +19,16 @@
   all 5 pass serially and in-process. Run the gate as
   `ctest --test-dir build-msvc -j1` (or fix the fixtures to use
   per-process unique temp dirs).
-- [ ] **vcpkg tree repair + fresh build validation** - 2026-12-07:
-  `build-msvc/vcpkg_installed` lost its `aws-cpp-sdk-*` C++ libs to
-  killed builds (aws-c-* deps survived); manifest reinstall running.
+- [x] **vcpkg tree repair + fresh build validation** - DONE
+  2026-12-08 (verified across v6.5.156-157 cycle): `aws-cpp-sdk-*`
+  complete again (libs + DLLs); `build-lean-deps` staged store
+  restored — leptonica/abseil/tesseract/onnxruntime present,
+  `opencv_world4100.dll` + the four FFmpeg DLLs restored from applocal
+  copies (release variants only — debug `*d.dll` variants are the
+  0xc0000005 shadow hazard and stay out of the store). `flatc.exe`
+  confirmed tool-only (no build reference). Full build + 572/572
+  tests pass repeatedly. Deploy-miss class fixed at the source:
+  `copy_runtime_deps.cmake` now warns with target name + consequence.
   NOTE: vcpkg is not stuck at "Detecting compiler hash" - it probes
   per-package at 0.7-5s under load. Do not wrap vcpkg in coreutils
   `timeout` (SIGTERM reads as vcvarsall "exit 143").

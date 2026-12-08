@@ -143,3 +143,23 @@ TEST_F(CApiFixture, ExportRejectsMissingRoot) {
 }
 
 } // namespace
+
+TEST(CApiFlowPersistence, SaveAndLoadRoundTrip) {
+    // One shared engine across the C API surface: save, mutate nothing,
+    // load from the same db — must report success both ways.
+    auto tmp = std::filesystem::temp_directory_path() /
+               ("fo_capi_flow_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()) + ".db");
+    std::filesystem::remove(tmp);
+    EXPECT_EQ(fo_bobfilez_flow_save(tmp.string().c_str()), 1);
+    EXPECT_EQ(fo_bobfilez_flow_load(tmp.string().c_str()), 1);
+    char* json = fo_bobfilez_flow_list_json();
+    ASSERT_NE(json, nullptr);
+    EXPECT_GT(std::strlen(json), 10u);
+    fo_bobfilez_free_string(json);
+    std::filesystem::remove(tmp);
+}
+
+TEST(CApiFlowPersistence, SaveNullPathReturnsZero) {
+    EXPECT_EQ(fo_bobfilez_flow_save(nullptr), 0);
+    EXPECT_EQ(fo_bobfilez_flow_load(nullptr), 0);
+}
