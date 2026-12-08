@@ -1,5 +1,46 @@
 # Changelog
 
+## [6.5.152] - 2026-12-08 — `undo --restore`: Quarantine Is Now Reversible
+
+Phase B (Trust & Safety) closes its biggest honesty gap: the product
+says "nothing is ever hard-deleted" (bytes quarantine into `to-delete/`)
+yet undo refused delete batches outright. `fo undo --restore` now moves
+quarantined files back to their original paths — the exact inverse of
+the quarantine move, with the same identity verification and
+no-replace guarantees as every other undo direction.
+
+### Added
+
+- **`fo undo --restore`**: reverses the newest batch even when it
+  quarantined files. `OperationRepository::restore_last_batch()` shares
+  the undo walk; Delete records route through the new
+  `try_restore_delete_record()` (malformed-row guards, identity
+  verification, source-parent recreation, no-replace move — a source
+  recreated since the quarantine is skipped by name, never clobbered).
+  Plain `undo` keeps its refusal contract unchanged (pinned by
+  `DeleteDoesNotBlockUndoOfMove`); `--dismiss` remains the acknowledge
+  path. The refusal message now leads with `--restore`.
+- **Dashboard + React parity**: `/api/undo` accepts `restore`; the
+  unified History group gains "⟲ Restore last deletion" between Undo
+  and Dismiss; the React History tab gains all three action buttons
+  (added with zero new state hooks — that file lost a hook to a merge
+  before). Two tooltips that claimed "deletions cannot be undone" now
+  tell the true story (quarantine + restore).
+
+### Tests
+
+- `CliFixture.UndoRestorePutsQuarantinedFilesBack` — full round trip:
+  quarantine → plain undo refuses → restore puts the file back,
+  empties `to-delete/`, and leaves nothing to undo.
+- `CliFixture.UndoRestoreRefusesRecreatedSource` — restores never
+  clobber a file that reappeared at the original path; the skip reason
+  is named and the quarantined bytes stay put.
+
+### Fixed
+
+- Removed two genuinely unused includes from `cli/fo_cli.cpp`
+  (`self_healing_interface.hpp`, `<mutex>`) surfaced by lint.
+
 ## [6.5.151] - 2026-12-08 — Test-Tree Wiring Complete (46/46) + Two Deadlock Fixes
 
 The 34 recovered test files are wired and running: suite grows 95 → 566

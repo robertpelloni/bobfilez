@@ -1,4 +1,63 @@
-# Session Handoff - v6.5.151 (Test-Tree Wiring Complete + Deadlock Fixes)
+# Session Handoff - v6.5.152 (undo --restore + Stash Triage)
+
+## Session 50 (2026-12-08) — v6.5.152
+
+**Scope:** Phase B (Trust & Safety) — close the quarantine-reversibility
+honesty gap; plus the outstanding stash@{1} triage.
+
+### What landed
+
+- **`fo undo --restore`** (core → CLI → both frontends → tests):
+  delete-duplicates never hard-deletes (bytes sit in `to-delete/`),
+  yet plain `undo` refused delete batches. `restore_last_batch()`
+  shares the undo walk; Delete records route through
+  `try_restore_delete_record()` with the full safety posture
+  (malformed-row guards, identity verification, source-parent
+  recreation, NO-REPLACE move; a recreated source is skipped by name,
+  never clobbered). Plain-`undo` refusal contract unchanged (pinned by
+  `DeleteDoesNotBlockUndoOfMove` — its literal "cannot be undone"
+  wording is asserted; the new refusal message keeps it).
+- **UI parity**: `/api/undo` accepts `restore`; unified History group
+  gains "Restore last deletion"; React History gains Undo/Restore/
+  Dismiss buttons with ZERO new state hooks (that file lost a hook to
+  a merge before — the exportPath crash; never touch its hook
+  sequence). Two tooltips that claimed "deletions cannot be undone"
+  corrected.
+- **Stash@{1} resolved**: broken merge artifact (literal `<<<<<<<`
+  conflict markers in its .gitignore delta); salvageable content (test
+  build-tree ignore rules) already on main. Patch exported to
+  `scripts/archive/stash1-auto-20261208.patch`; stash left in place
+  (safe to drop on owner call).
+- Removed two genuinely unused includes from `cli/fo_cli.cpp`.
+
+### Non-obvious findings for successor models
+
+- **Empty-journal `undo` exits 0** with "No operations to undo" (the
+  best-effort contract) — assert the message, not a non-zero code.
+- **MSVC `cl.exe` can die silently under parallel build pressure**:
+  two runs failed with zero diagnostics captured (log ends mid-command
+  echo). Retrying the single edge serially succeeds. If a build fails
+  with no error text, re-run that edge alone before debugging the code.
+- `tests/CMakeLists.txt` post-build copy step intermittently fails
+  with errorcode -1 when a test binary was recently running; retry
+  passes. Not a code defect.
+- The cli option parser has a global whitelist before dispatch — a
+  new command flag must be added there AND in the command handler
+  (the watch `--debounce` lesson from v6.5.101, repeated here).
+- pi-lens kept replaying two RETIRED include findings across several
+  writes after the includes were physically removed (verified by grep
+  + direct read). Don't re-chase retired findings; verify bytes once
+  and move on.
+
+### Open items
+
+1. Muse.ai consensus dispatch (still blocked; text staged in
+   `scripts/archive/qa-audit-2026-12-07/`).
+2. Owner decisions: lean production checkout, `upstream/master`.
+3. `flatc.exe` rebuild if a future feature needs flatc codegen.
+4. Design note: swarm late-subscribers get no replay of missed updates.
+
+---
 
 ## Session 49 (2026-12-08) — v6.5.151
 

@@ -1663,6 +1663,62 @@ function App() {
 						},
 						isLoadingHistory ? "Loading..." : "Refresh History",
 					),
+					// Undo actions share one handler shape and deliberately add
+					// NO new state hooks: this file lost a hook to a merge before
+					// (the exportPath crash, v6.5.150), so new UI here must not
+					// touch the hook sequence. Results surface via historyError
+					// and the refreshed table.
+					React.createElement(
+						"button",
+						{
+							key: "undo",
+							type: "button",
+							disabled: isLoadingHistory,
+							onClick: function () {
+								fetchJson("/api/undo", {})
+									.then(loadHistory)
+									.catch(function (error) {
+										setHistoryError(error.message);
+									});
+							},
+							style: primaryButtonStyle("#ef4444", isLoadingHistory),
+						},
+						"↩ Undo last",
+					),
+					React.createElement(
+						"button",
+						{
+							key: "restore",
+							type: "button",
+							disabled: isLoadingHistory,
+							onClick: function () {
+								fetchJson("/api/undo", { restore: true })
+									.then(loadHistory)
+									.catch(function (error) {
+										setHistoryError(error.message);
+									});
+							},
+							style: primaryButtonStyle("#22c55e", isLoadingHistory),
+						},
+						"⟲ Restore deletion",
+					),
+					React.createElement(
+						"button",
+						{
+							key: "dismiss",
+							type: "button",
+							disabled: isLoadingHistory,
+							onClick: function () {
+								fetchJson("/api/undo", { dismiss: true })
+									.then(loadHistory)
+									.catch(function (error) {
+										setHistoryError(error.message);
+									});
+							},
+							style: primaryButtonStyle("#f59e0b", isLoadingHistory),
+						},
+						"✕ Dismiss deletion",
+					),
 				],
 			),
 			historyError &&

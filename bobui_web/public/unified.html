@@ -999,7 +999,7 @@
             {
               k: "dryRun",
               l: "Dry-run (recommended)",
-              tip: "Uncheck to actually delete. Deletions cannot be undone — use Undo → Dismiss.",
+              tip: "Uncheck to preview. Deletions quarantine into to-delete/ — recover with Undo → Restore last deletion.",
               type: "check",
               def: true,
             },
@@ -1773,17 +1773,27 @@
           b2.className = "go danger";
           b2.textContent = "↩ Undo last operation";
           b2.title =
-            "Reverts the most recent mutating operation (uses the history journal).";
+            "Reverts the most recent mutating operation (uses the history journal). If the last operation was a deletion, use Restore deletion instead.";
           b2.onclick = () => {
             out.textContent = "Running undo…";
             api("/api/undo", {}, out, b2);
           };
           form.appendChild(b2);
+          const b2r = document.createElement("button");
+          b2r.className = "go";
+          b2r.textContent = "⟲ Restore last deletion";
+          b2r.title =
+            "Nothing is ever hard-deleted: delete-duplicates quarantines files into a to-delete/ folder. Restore moves the quarantined file(s) back to their original paths (verified, never overwriting a file that reappeared there).";
+          b2r.onclick = () => {
+            out.textContent = "Restoring quarantined file(s)…";
+            api("/api/undo", { restore: true }, out, b2r);
+          };
+          form.appendChild(b2r);
           const b3 = document.createElement("button");
           b3.className = "go warn";
           b3.textContent = "✕ Dismiss last deletion";
           b3.title =
-            "Deletions cannot be undone. If the newest journal entry is a deletion, Undo refuses until you dismiss it here — dismissing acknowledges the deletion and makes older operations undoable again.";
+            "If the newest journal entry is a deletion, Undo refuses until you restore or dismiss it here. Dismissing acknowledges the deletion without restoring it and makes older operations undoable again.";
           b3.onclick = () => {
             out.textContent = "Dismissing last deletion…";
             api("/api/undo", { dismiss: true }, out, b3);

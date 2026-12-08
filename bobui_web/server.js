@@ -1227,16 +1227,19 @@ app.post("/api/convert", async (req, res) => {
 });
 app.post("/api/undo", async (req, res) => {
 	try {
-		// dismiss acknowledges the newest batch when it is a
-		// deletion (deletions cannot be undone); without a UI
-		// path for it, one applied delete-duplicates would
-		// block every later undo behind the refusal forever.
+		// Two explicit escapes behind a delete batch (which plain
+		// undo refuses): `restore` reverses the quarantine —
+		// delete-duplicates never hard-deletes, so the bytes sit in
+		// to-delete/ and go back to their original paths — and
+		// `dismiss` acknowledges the batch without restoring it.
+		// Without a UI path for either, one applied delete-duplicates
+		// would block every later undo behind the refusal forever.
 		const dismiss = !!(req.body && req.body.dismiss);
-		const { stdout } = await runCli(
-			dismiss
-				? ["undo", "--dismiss", "--format=json"]
-				: ["undo", "--format=json"],
-		);
+		const restore = !!(req.body && req.body.restore);
+		let undoArgs = ["undo", "--format=json"];
+		if (dismiss) undoArgs = ["undo", "--dismiss", "--format=json"];
+		else if (restore) undoArgs = ["undo", "--restore", "--format=json"];
+		const { stdout } = await runCli(undoArgs);
 		try {
 			res.json(
 				JSON.parse(

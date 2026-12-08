@@ -20,7 +20,7 @@
   `ctest --test-dir build-msvc -j1` (or fix the fixtures to use
   per-process unique temp dirs).
 - [ ] **vcpkg tree repair + fresh build validation** - 2026-12-07:
-  `build-msvc/vcpkg_installed` lost its aws-cpp-sdk-* C++ libs to
+  `build-msvc/vcpkg_installed` lost its `aws-cpp-sdk-*` C++ libs to
   killed builds (aws-c-* deps survived); manifest reinstall running.
   NOTE: vcpkg is not stuck at "Detecting compiler hash" - it probes
   per-package at 0.7-5s under load. Do not wrap vcpkg in coreutils
@@ -30,6 +30,17 @@
   from the staged store (configure hard-fails on the CMake export
   files). Restored from the applocal copies in `build-msvc/cli` and
   `build-msvc/tests`; `flatc.exe` still missing (tool only).
+- [x] **`fo undo --restore` (Phase B quarantine reversibility)** -
+  DONE 2026-12-08 (v6.5.152): delete batches are reversible now —
+  `undo --restore` moves quarantined files from `to-delete/` back to
+  their original paths (identity-verified, no-replace, recreated
+  sources skipped by name). Plain-`undo` refusal contract unchanged;
+  `--dismiss` remains the acknowledge path. Wired through `/api/undo`
+  and the unified dashboard and React History tab (no new state hooks
+  in react/app.js). Roadmap Phase B "undo coverage review": every
+  journaled mutation family now has a tested reversal path except
+  hard Copy-delete semantics (by design) and find-replace (has its
+  own `undo_replace`).
 - [x] **Stash@{1} apply decision** - RESOLVED 2026-12-08 (v6.5.152
   cycle): stash@{1} ("auto-stash") is a broken merge artifact — its
   .gitignore delta contains unresolved `<<<<<<< HEAD` conflict

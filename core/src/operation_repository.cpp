@@ -416,6 +416,42 @@ std::optional<std::string> try_undo_record(const OperationRecord& rec) {
     return "unknown operation type";
 }
 
+// Reverse a quarantine delete: the file sits in the to-delete/
+// folder at dest_path (delete-duplicates never hard-deletes), and
+// source_path is where it came from. Restore is the exact inverse
+// of the quarantine move, so it gets the exact same safety posture:
+// identity verified against the quarantined copy first, source
+// parent recreated if the move pruned it, and a NO-REPLACE move so
+// a source recreated in the window since the check is never
+// clobbered (stale-authorization class).
+std::optional<std::string> try_restore_delete_record(const OperationRecord& rec) {
+    std::error_code ec;
+    auto dest = std::filesystem::path(rec.dest_path); // quarantine location
+    auto src = std::filesystem::path(rec.source_path); // original path
+    // Same malformed-record guard as try_undo_record: the journal is
+    // user-editable SQLite and restore MOVES a file — a forged row
+    // must never relocate an arbitrary path.
+    if (rec.source_path.empty() || rec.dest_path.empty()) return "journal record is malformed (empty path)";
+    if (src == dest) return "journal record is malformed (source equals destination)";
+    if (!src.is_absolute() || !dest.is_absolute()) return "journal record is malformed (relative path)";
+    if (rec.file_size <= 0 && rec.file_hash.empty() &&
+        rec.dest_mtime <= 0 && rec.dest_file_id.empty()) {
+        return "journal record carries no identity evidence; refusing to act on it";
+    }
+    if (!std::filesystem::exists(dest, ec)) return "quarantined file no longer exists";
+    if (std::filesystem::exists(src, ec)) return "source path was recreated";
+    if (auto bad = verify_identity(rec, dest)) return bad;
+    if (src.has_parent_path()) {
+        std::filesystem::create_directories(src.parent_path(), ec);
+    }
+    std::error_code rec_ec;
+    if (!move_file_no_replace(dest, src, rec_ec)) {
+        return "I/O error: " + rec_ec.message();
+    }
+    fault_checkpoint("undo.after-rename");
+    return std::nullopt;
+}
+
 // Newest non-undone, completed record of any type (deletes
 // included), or nullopt. Undo must see delete batches to refuse
 // them instead of silently reversing an older batch.
@@ -470,6 +506,14 @@ std::optional<OperationRecord> OperationRepository::undo_last() {
 }
 
 OperationRepository::UndoOutcome OperationRepository::undo_last_batch() {
+    return undo_last_batch_impl(false);
+}
+
+OperationRepository::UndoOutcome OperationRepository::restore_last_batch() {
+    return undo_last_batch_impl(true);
+}
+
+OperationRepository::UndoOutcome OperationRepository::undo_last_batch_impl(bool restore_deletes) {
     // One uncapped walk over every open record (deletes included),
     // grouped into batches newest-first. The old get_undoable(500)
     // silently truncated bigger batches mid-undo.
@@ -498,12 +542,15 @@ OperationRepository::UndoOutcome OperationRepository::undo_last_batch() {
             if (batch == 0) break;
         }
 
-        // A batch containing deletions is irreversible. Refuse the
-        // NEWEST one loudly; never silently reverse an older batch
-        // instead (dismiss_newest_batch is the explicit way past).
+        // A batch containing deletions is irreversible through plain
+        // undo. Refuse the NEWEST one loudly; never silently reverse
+        // an older batch instead (dismiss_newest_batch is the explicit
+        // way past, restore_last_batch the reversible one). In restore
+        // mode the quarantine bytes are still on disk, so the batch
+        // simply proceeds below with the Delete records restored.
         int deletes = 0;
         for (const auto& m : members) if (m.type == OperationType::Delete) ++deletes;
-        if (deletes > 0 && first_batch) {
+        if (deletes > 0 && first_batch && !restore_deletes) {
             outcome.refused_delete_batch = true;
             outcome.delete_batch_records = deletes;
             return outcome;
@@ -519,7 +566,9 @@ OperationRepository::UndoOutcome OperationRepository::undo_last_batch() {
         {
             sqlite3_exec(raw, "BEGIN IMMEDIATE;", nullptr, nullptr, nullptr);
             for (const auto& rec : members) {
-                if (rec.type == OperationType::Delete) continue;
+                // Delete records join the status walk only in restore
+                // mode; plain undo leaves them for dismiss/reconcile.
+                if (rec.type == OperationType::Delete && !restore_deletes) continue;
                 set_status(rec.id, "undoing");
             }
             sqlite3_exec(raw, "COMMIT;", nullptr, nullptr, nullptr);
@@ -527,7 +576,20 @@ OperationRepository::UndoOutcome OperationRepository::undo_last_batch() {
         std::vector<OperationRecord> batch_undone;
         std::vector<OperationRecord> batch_skipped;
         for (const auto& rec : members) {
-            if (rec.type == OperationType::Delete) continue; // older delete batches: skip silently in the walk
+            if (rec.type == OperationType::Delete) {
+                // Restore mode reverses quarantine deletes for the
+                // newest batch; older delete batches stay skipped
+                // (same walk semantics as plain undo).
+                if (!restore_deletes || !first_batch) continue;
+                if (auto reason = try_restore_delete_record(rec)) {
+                    batch_skipped.push_back(rec);
+                    outcome.skipped.push_back({rec, *reason});
+                } else {
+                    batch_undone.push_back(rec);
+                    outcome.undone.push_back(rec);
+                }
+                continue;
+            }
             if (auto reason = try_undo_record(rec)) {
                 batch_skipped.push_back(rec);
                 outcome.skipped.push_back({rec, *reason});

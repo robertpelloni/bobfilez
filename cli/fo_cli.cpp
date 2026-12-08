@@ -17,7 +17,6 @@
 #include "fo/core/omniflow_engine_interface.hpp"
 #include "fo/core/omniclerk_interface.hpp"
 #include "fo/core/omni_oracle_interface.hpp"
-#include "fo/core/self_healing_interface.hpp"
 #include "fo/core/vault_manager.hpp"
 #include "fo/core/audit_logger_interface.hpp"
 #include <iostream>
@@ -34,7 +33,6 @@
 #include <set>
 #include <unordered_map>
 #include <thread>
-#include <mutex>
 #include <regex>
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -267,7 +265,7 @@ static void print_usage() {
               << "  stats        Show file statistics and distribution\n"
               << "  lint         Lint filesystem for empty files/broken links\n"
               << "  export       Export scan results to JSON/CSV/HTML\n"
-              << "  undo         Undo the last file operation\n"
+              << "  undo         Undo the last operation (--restore puts quarantined files back, --dismiss acknowledges a deletion)\n"
               << "  history      Show operation history\n"
               << "  audit        Show forensic audit ledger [--limit=N] [--format=json]\n"
               << "  ignore       Manage ignore rules (add, remove, list)\n"
@@ -676,7 +674,7 @@ int main(int argc, char** argv) {
             // Parsed by the convert command handler below; accept silently here.
         } else if (a.rfind("--limit=", 0) == 0 || a == "--verify") {
             // Parsed by the audit command handler below; accept silently here.
-        } else if (a == "--dismiss") {
+        } else if (a == "--dismiss" || a == "--restore") {
             // Parsed by the undo command handler below; accept silently here.
         } else if (a == "-") {
             // Bare "-" is a positional value (e.g. the vault
@@ -2435,8 +2433,17 @@ int main(int argc, char** argv) {
             // `fo undo --dismiss`: acknowledge the newest batch
             // (e.g. an irreversible delete batch) without reversing
             // it, so older batches become undoable again.
+            // `fo undo --restore`: reverse the newest batch even when
+            // it quarantined files — delete-duplicates never
+            // hard-deletes, so the bytes sit in to-delete/ and go
+            // back to their original paths (identity-verified,
+            // no-replace) instead of being refused.
             bool dismiss = false;
-            for (const auto& a : args) if (a == "--dismiss") dismiss = true;
+            bool restore = false;
+            for (const auto& a : args) {
+                if (a == "--dismiss") dismiss = true;
+                if (a == "--restore") restore = true;
+            }
             if (dismiss) {
                 int n = op_repo.dismiss_newest_batch();
                 if (format == "json") {
@@ -2452,8 +2459,10 @@ int main(int argc, char** argv) {
 
             // Undo restores the most recent command's whole batch
             // (one rename/organize invocation = one undo), not just
-            // its newest file.
-            auto outcome = op_repo.undo_last_batch();
+            // its newest file. --restore extends that to delete
+            // batches (quarantine -> original path).
+            auto outcome = restore ? op_repo.restore_last_batch()
+                                   : op_repo.undo_last_batch();
             const auto& undone = outcome.undone;
 
             // Re-point the file index at the restored paths so
@@ -2480,9 +2489,10 @@ int main(int argc, char** argv) {
             if (outcome.refused_delete_batch) {
                 std::string msg = "The last operation quarantined " +
                     std::to_string(outcome.delete_batch_records) +
-                    " file(s) into the to-delete folder (recoverable there). "
-                    "The batch cannot be undone through undo; run `fo undo --dismiss` "
-                    "to acknowledge it and make older operations undoable again.";
+                    " file(s) into the to-delete folder. This batch cannot be undone "
+                    "through a plain undo, but nothing is lost: run `fo undo --restore` "
+                    "to put the files back on their original paths, or `fo undo --dismiss` "
+                    "to acknowledge the batch and make older operations undoable again.";
                 if (format == "json") {
                     std::cout << "{\"schema_version\": 2, \"success\": false, \"message\": \"" << msg << "\"}\n";
                 } else {
@@ -2542,7 +2552,8 @@ int main(int argc, char** argv) {
                             std::cout << "rename " << rec.dest_path << " -> " << rec.source_path;
                             break;
                         case fo::core::OperationType::Delete:
-                            std::cout << "delete (cannot restore)";
+                            std::cout << "restore " << rec.source_path
+                                      << " (from quarantine: " << rec.dest_path << ")";
                             break;
                     }
                     std::cout << "\n";

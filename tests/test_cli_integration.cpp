@@ -291,6 +291,106 @@ TEST_F(CliFixture, DeleteDoesNotBlockUndoOfMove) {
     EXPECT_TRUE(std::filesystem::exists(inbox / "photo.txt")) << undo2.out;
 }
 
+TEST_F(CliFixture, UndoRestorePutsQuarantinedFilesBack) {
+    // v6.5.152: delete-duplicates never hard-deletes — the bytes sit
+    // in to-delete/ — so the delete batch IS reversible:
+    // `fo undo --restore` moves each quarantined file back to its
+    // original path (identity-verified, no-replace) and clears the
+    // batch. Plain `undo` must keep refusing (pinned by
+    // DeleteDoesNotBlockUndoOfMove); --restore is the reversible path.
+    auto dups = dir / "dups";
+    std::filesystem::create_directories(dups);
+    { std::ofstream(dups / "a.txt") << "same-content"; }
+    { std::ofstream(dups / "b.txt") << "same-content"; }
+    auto db = (dir / "t.db").string();
+
+    std::filesystem::current_path(dir);
+    ASSERT_EQ(run_cli("duplicates --db=" + db + " \"" + dups.string() + "\"", dir).code, 0);
+    ASSERT_EQ(run_cli("delete-duplicates --apply --db=" + db + " \"" + dups.string() + "\"", dir).code, 0);
+
+    // Exactly one duplicate was quarantined and is recoverable.
+    auto qdir = dups / "to-delete";
+    ASSERT_TRUE(std::filesystem::exists(qdir)) << "quarantine folder missing";
+    int quarantined = 0;
+    for (const auto& e : std::filesystem::directory_iterator(qdir)) {
+        (void)e; ++quarantined;
+    }
+    ASSERT_EQ(quarantined, 1);
+
+    // Plain undo still refuses the delete batch (existing contract).
+    auto undo = run_cli("undo --db=" + db, dir);
+    EXPECT_NE(undo.code, 0) << undo.out;
+
+    // --restore reverses the quarantine: the file is back on its
+    // original path and the quarantine folder is empty.
+    auto restore = run_cli("undo --restore --format=json --db=" + db, dir);
+    EXPECT_EQ(restore.code, 0) << restore.out;
+    EXPECT_NE(restore.out.find("\"success\": true"), std::string::npos) << restore.out;
+    int back = 0;
+    for (const auto& e : std::filesystem::directory_iterator(dups)) {
+        if (e.is_regular_file()) ++back;
+    }
+    EXPECT_EQ(back, 2) << "restored file did not return to its original path";
+    int left = 0;
+    for (const auto& e : std::filesystem::directory_iterator(qdir)) {
+        (void)e; ++left;
+    }
+    EXPECT_EQ(left, 0) << "quarantine folder not emptied by restore";
+
+    // The batch is fully reversed: nothing more to undo. (Empty-journal
+    // undo exits 0 with a message — the documented best-effort contract —
+    // so assert the message, not a non-zero code.)
+    auto again = run_cli("undo --db=" + db, dir);
+    EXPECT_EQ(again.code, 0) << again.out;
+    EXPECT_NE(again.out.find("No operations to undo"), std::string::npos) << again.out;
+}
+
+TEST_F(CliFixture, UndoRestoreRefusesRecreatedSource) {
+    // Restore must never clobber a file that appeared at the
+    // original path after the quarantine (stale-authorization
+    // class): that record is skipped with a reason and the
+    // quarantined bytes stay put.
+    auto dups = dir / "dups";
+    std::filesystem::create_directories(dups);
+    { std::ofstream(dups / "a.txt") << "same-content"; }
+    { std::ofstream(dups / "b.txt") << "same-content"; }
+    auto db = (dir / "t.db").string();
+
+    std::filesystem::current_path(dir);
+    ASSERT_EQ(run_cli("duplicates --db=" + db + " \"" + dups.string() + "\"", dir).code, 0);
+    ASSERT_EQ(run_cli("delete-duplicates --apply --db=" + db + " \"" + dups.string() + "\"", dir).code, 0);
+
+    // Which file the keep strategy quarantined is an implementation
+    // detail — discover it instead of guessing, then recreate a
+    // DIFFERENT file at that original path before restoring.
+    auto qdir = dups / "to-delete";
+    ASSERT_TRUE(std::filesystem::exists(qdir));
+    std::string quarantined_name;
+    for (const auto& e : std::filesystem::directory_iterator(qdir)) {
+        quarantined_name = e.path().filename().string();
+    }
+    ASSERT_FALSE(quarantined_name.empty()) << "no quarantined file to test against";
+    { std::ofstream(dups / quarantined_name) << "recreated-user-data"; }
+
+    auto restore = run_cli("undo --restore --format=json --db=" + db, dir);
+    // Best-effort contract: exit 0 with per-record skip reasons.
+    EXPECT_EQ(restore.code, 0) << restore.out;
+    EXPECT_NE(restore.out.find("source path was recreated"), std::string::npos)
+        << "restore did not name its skip reason" << restore.out;
+    // The recreated file's content must be untouched.
+    {
+        std::ifstream in(dups / quarantined_name);
+        std::string content((std::istreambuf_iterator<char>(in)), {});
+        EXPECT_EQ(content, "recreated-user-data") << "restore clobbered a recreated source";
+    }
+    // And the quarantined bytes must still be in quarantine.
+    bool still_quarantined = false;
+    for (const auto& e : std::filesystem::directory_iterator(qdir)) {
+        if (e.is_regular_file()) still_quarantined = true;
+    }
+    EXPECT_TRUE(still_quarantined) << "quarantined copy was moved despite the skip";
+}
+
 TEST_F(CliFixture, UndoSkipsStaleRecords) {
     // If the newest move's destination was deleted externally, undo
     // must skip that stale record and undo the older move instead of

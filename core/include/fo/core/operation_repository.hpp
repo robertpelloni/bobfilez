@@ -107,6 +107,20 @@ public:
     // through to the next older batch, mirroring undo_last.
     UndoOutcome undo_last_batch();
 
+    // Reverse the newest batch even when it quarantined files.
+    // delete-duplicates never hard-deletes — the bytes sit in the
+    // to-delete/ folder — so a quarantine record is reversible by
+    // moving the file back to its original path: the exact inverse
+    // of the quarantine move. Same identity verification and
+    // no-replace guarantees as every other undo direction; a record
+    // whose quarantined file vanished or whose original path was
+    // recreated is skipped with a reason, never clobbered. Non-delete
+    // records in the same batch are reversed normally. The default
+    // undo_last_batch() refusal contract is unchanged: plain `undo`
+    // still refuses delete batches so scripts keep their explicit
+    // escape hatches (--restore / --dismiss).
+    UndoOutcome restore_last_batch();
+
     // Mark the newest non-undone batch as acknowledged without
     // reversing it (the explicit escape after a delete batch).
     // Returns the number of records dismissed.
@@ -119,6 +133,14 @@ public:
     void clear_old(int days = 30);
 
     static OperationType string_to_operation_type(const std::string& str);
+
+private:
+    // Shared walk for undo_last_batch() / restore_last_batch(); the
+    // only difference is whether Delete records are restored from
+    // quarantine or refused (the public default).
+    UndoOutcome undo_last_batch_impl(bool restore_deletes);
+
+public:
 
     // Platform file identity that survives renames but not
     // replacement: "volume:index" on Windows, "dev:inode" on
