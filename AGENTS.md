@@ -154,12 +154,13 @@ existing functionality.
 no new submodules (existing ones untouched per Robert); no architectural rewrites
 while integrations are unfinished.
 
-## Current Status (v6.5.155)
+## Current Status (v6.5.156)
 
 > Historical changelog-style entries below. Claims predating the 2026-12-01
 > verdict pass are historical records — the **Product Verdict & Direction**
 > section above is the source of truth for what is shipped/partial/scaffold.
 
+- ✅ **Windows Filename-Hazard Lint Rules (v6.5.156)**: std linter detects ReservedName (CON/PRN/AUX/NUL/COM1-9/LPT1-9), TrailingDotSpace, and LongPath (>259) — the same classes organize refuses to write are now findable on existing trees. Pure predicates (filesystem cannot create these hazards faithfully) + clean-tree no-false-positive integration. Tests 568 → 572.
 - ✅ **Cloud Scanners Real Again (v6.5.155)**: pagination stress mode (1,250 objects x 3 providers, all pass) exposed and fixed three bugs — the Azure `env_lookup` thread_local aliasing bug (container name became the connection string; every Azure scan died with WinHTTP 12005), the URI path-gate rejection (`gdrive://` roots), and harness assertions that counted dict keys instead of items. Open item "pagination stress tests" CLOSED.
 - ✅ **Rename-Batch Crash Windows (v6.5.154)**: `RenameBatchCrashWindowsLoseNothing` — intent-commit and post-rename kill windows lose nothing; partial batches complete on re-run and fully undo by batch.
 - ✅ **Safety Contract Page (v6.5.153)**: `/safety.html` documents the seven tested guarantees (preview-first, quarantine not delete, full undo/--restore/--dismiss, crash safety, tamper-evident ledger, forged-journal refusal, vault sealing), each pinned to its test by name. Linked from all three dashboard lanes. **Roadmap Phase B (Trust & Safety) complete.**
@@ -329,6 +330,22 @@ while integrations are unfinished.
 ## Handoff Protocol
 
 Update this section when finishing a session:
+
+---
+
+### Update: 2026-12-08 (Session 54)
+
+**Author:** Claude (autopilot)
+
+**Scope:** v6.5.156 Windows filename-hazard lint rules
+
+**Delivered:**
+
+- ✅ Three new LintTypes: `ReservedName`, `TrailingDotSpace`, `LongPath` — the hazard classes `organize` refuses to WRITE are now DETECTABLE on existing trees (audit before mutation).
+- ✅ Pure predicates in `lint_interface.hpp` (the filesystem cannot faithfully create these hazards through normal APIs — Win32 strips "bad." to "bad" and refuses CON.txt — so rules are proven directly: case/extension variants, near-misses, exact 259/260 boundary) + clean-tree no-false-positive integration + long-path walk leg.
+- ✅ CLI labels: RESERVED NAME / TRAILING DOT-SPACE / LONG PATH. Live smoke clean. Tests 568 → 572.
+
+**Next:** benchmark dataset acquisition (BOSS/Synthetic-1M — network retry), further linter rules if warranted, Phase A remainder.
 
 ---
 

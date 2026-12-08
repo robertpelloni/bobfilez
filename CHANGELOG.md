@@ -1,5 +1,30 @@
 # Changelog
 
+## [6.5.156] - 2026-12-08 — Windows Filename-Hazard Lint Rules
+
+The std linter now detects the three Windows filename hazard classes
+that `organize` already refuses to WRITE: lint finds them on existing
+trees, so a tree copied from another OS can be audited before any
+mutation touches it.
+
+### Added
+
+- **`ReservedName`** — DOS device names (CON, PRN, AUX, NUL, COM1-9,
+  LPT1-9) in any case, with or without extension. Win32 redirects
+  these to devices, not files.
+- **`TrailingDotSpace`** — path segments ending in `.` or ` `, which
+  Win32 strips silently (the class where a move lands "somewhere the
+  journal does not say").
+- **`LongPath`** — absolute paths past the 259-char MAX_PATH class.
+- Rules are pure predicates in `lint_interface.hpp`
+  (`is_reserved_windows_name`, `has_trailing_dot_or_space`,
+  `exceeds_max_path`) because the filesystem cannot faithfully CREATE
+  these hazards through normal APIs — tests prove the predicates
+  directly (case variants, extension variants, near-misses, the exact
+  259/260 boundary) plus a clean-tree no-false-positive integration leg
+  and a long-path walk leg. CLI labels: `RESERVED NAME`,
+  `TRAILING DOT-SPACE`, `LONG PATH`. Tests 568 → 572.
+
 ## [6.5.155] - 2026-12-08 — Cloud Scanners: Pagination Stress + Azure Alias Bug
 
 The cloud-scanner integration suite is real again. Stress mode runs

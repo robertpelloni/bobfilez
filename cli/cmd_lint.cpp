@@ -33,6 +33,9 @@ std::string lint_type_name(fo::core::LintType t) {
         case fo::core::LintType::DuplicateName: return "DUPLICATE NAME";
         case fo::core::LintType::LargeFile: return "LARGE FILE";
         case fo::core::LintType::DeepNesting: return "DEEP NESTING";
+        case fo::core::LintType::ReservedName: return "RESERVED NAME";
+        case fo::core::LintType::TrailingDotSpace: return "TRAILING DOT-SPACE";
+        case fo::core::LintType::LongPath: return "LONG PATH";
     }
     return "UNKNOWN";
 }

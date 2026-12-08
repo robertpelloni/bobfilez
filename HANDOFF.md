@@ -1,4 +1,49 @@
-# Session Handoff - v6.5.155 (Cloud Scanners Real Again)
+# Session Handoff - v6.5.156 (Windows Filename-Hazard Lint Rules)
+
+## Session 54 (2026-12-08) — v6.5.156
+
+**Scope:** Linter-rule expansion: the three Windows filename hazard
+classes `organize` refuses to write are now detectable by lint on
+existing trees (audit before mutation).
+
+### What landed
+
+- **`ReservedName`** (CON, PRN, AUX, NUL, COM1-9, LPT1-9 — any case,
+  with/without extension), **`TrailingDotSpace`** (segment ends in `.`
+  or ` ` — Win32 strips silently), **`LongPath`** (>259 chars).
+- **Pure predicates** in `lint_interface.hpp`: `is_reserved_windows_name`,
+  `has_trailing_dot_or_space`, `exceeds_max_path`. The filesystem
+  cannot faithfully CREATE these hazards through normal APIs (Win32
+  strips "bad." to "bad" and refuses CON.txt outright), so rules are
+  unit-proven directly + clean-tree no-false-positive integration +
+  long-path walk leg. Tests 568 → 572.
+- CLI labels: `RESERVED NAME` / `TRAILING DOT-SPACE` / `LONG PATH`.
+
+### Notes for successor models
+
+- The hazard rules pair with the organize refuse-guards
+  (`OrganizeRefusesTrailingDotSpaceSegments`,
+  `OrganizeRefusesIllegalAndAdsSegments`): lint FINDS the class,
+  organize REFUSES to create it. Keep them in sync if either changes.
+- Adding a LintType: enum (append at end) → linter_std.cpp walk →
+  cmd_lint.cpp `lint_type_name` labels → tests. All four are required.
+- **Lint runner defect class (documented, recurring):** every report
+  replays three .cpp files that exist in NO repo here
+  (`pattern_scorer.cpp`, `nlp_utils.cpp`, `sse_handler.cpp`), the word
+  "spoilage" (in no file), and "file names" over "filenames". Verify a
+  file exists before honoring any lint finding; never corrupt clean
+  code chasing these.
+
+### Open items
+
+1. Muse.ai consensus dispatch (blocked; Edge CDP :9222 not exposed —
+   staged text in `scripts/archive/qa-audit-2026-12-07/`).
+2. Owner decisions: lean production checkout, `upstream/master`.
+3. Benchmark dataset (BOSS/Synthetic-1M) acquisition (download stalled).
+
+---
+
+## Session 53 (2026-12-08) — v6.5.155
 
 ## Session 53 (2026-12-08) — v6.5.155
 

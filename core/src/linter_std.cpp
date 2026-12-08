@@ -59,6 +59,29 @@ public:
                     continue; 
                 }
 
+                // 9-11. Windows filename hazards — checked for every entry
+                // (files AND directories) because a broken segment breaks the
+                // whole subtree. Reported per segment occurrence; these are
+                // the classes Win32 silently normalizes or refuses, so a
+                // program that writes them produces files the journal can
+                // not faithfully describe (see OrganizeRefuses* tests).
+                {
+                    const std::string seg = path.filename().string();
+                    if (is_reserved_windows_name(seg)) {
+                        results.push_back({path, LintType::ReservedName,
+                            "DOS device name (" + seg + "): Win32 redirects it to a device, not a file"});
+                    }
+                    if (has_trailing_dot_or_space(seg)) {
+                        results.push_back({path, LintType::TrailingDotSpace,
+                            "Segment ends in '.' or ' ' (" + seg + "): Win32 strips it silently"});
+                    }
+                    if (exceeds_max_path(path)) {
+                        results.push_back({path, LintType::LongPath,
+                            "Path is " + std::to_string(path.string().size()) +
+                            " chars (> 259): MAX_PATH-era tools cannot open it"});
+                    }
+                }
+
                 // 2. Empty Files
                 if (entry.is_regular_file()) {
                     auto fsize = entry.file_size(ec);
