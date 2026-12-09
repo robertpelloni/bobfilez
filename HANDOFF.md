@@ -1,4 +1,28 @@
-# Session Handoff - v6.5.169 (History Refresh + Honest SQLite Errors)
+# Session Handoff - v6.5.170 (Labeled Benchmark Datasets)
+
+## Session 63 (2026-12-08) — v6.5.170
+
+### What landed
+
+- **Roadmap Phase A dataset gap closed**: `benchmarks/make_datasets.py`
+  (seeded, reproducible) generates five scenarios under
+  `benchmarks/datasets/` — small/medium/large (200/2k/20k files),
+  duplicates (50 exact + 10 near groups), exif (20 JPEGs, half with
+  EXIF via Pillow; skips cleanly without it). Each carries a
+  `ground_truth.json` (`fo-bench-dataset/1`).
+- **`fo_benchmarks` gained `BM_Dataset_*`**: scan x3, hash-duplicates
+  (strong-hash cost model), metadata-exif. Missing scenarios skip with
+  a generation hint; `FO_BENCH_DATASETS` overrides the root. Stack-
+  based walk (recursive_directory_iterator ban holds here too).
+- **Smoke-verified** at `--quick` scale: all five families produce
+  real numbers (scan 5.0/6.3/25.9 ms small/medium/large).
+
+### Gotchas (successors)
+
+- `IHasher::strong()` returns `std::optional<std::string>` — typing
+  it as `std::string` is a C2440 compile error (hit and fixed here).
+- Datasets are gitignored on purpose (deterministic seeds make them
+  reproducible); the generator + schema are the committed truth.
 
 ## Session 62 (2026-12-08) — v6.5.169
 
