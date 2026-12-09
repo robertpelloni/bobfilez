@@ -58,6 +58,13 @@ By default, the UI is served at `http://localhost:3131`.
   `/api/quit`; the dashboard header has the same Quit). Needs `pystray` +
   `Pillow`; without them it falls back to a small tkinter window with the
   same actions.
+  - *Verified 2026-12-08*: lifecycle chain (quit → port-free wait → restart)
+    tested live against an externally started server; the duplicate-spawn
+    guard refuses to start a second server when one is already healthy, so
+    the historical `EADDRINUSE` log noise no longer occurs. Launch note:
+    `powershell Start-Process` cannot spawn the tray on hosts whose
+    environment contains both `Home` and `HOME` (the cmdlet dies on a
+    dictionary case-collision); launch from cmd/bash or `tray.bat` instead.
 - **Full dev loop**: `scripts\dev_all.bat` — headless build → `fo_tests.exe`
   → CLI smoke → dashboard wiring tests (`node --test test\` in `bobui_web`)
   → server. Run heavy builds BelowNormal on shared machines.
