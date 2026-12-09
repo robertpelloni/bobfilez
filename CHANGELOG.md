@@ -1,5 +1,10 @@
 # Changelog
 
+## [6.5.175] - 2026-12-08 — OmniFlow Watcher Teardown (UAF Class Closed)
+
+- **Engine destruction with a live daemon was use-after-free**: `OmniFlowEngineImpl` never stopped its folder-watcher thread — the watcher callback captures `this`, so `clear_shared_instances()` (or any scope exit after `start_daemon()`) destroyed the engine under a running thread. The destructor now joins the watcher via a new idempotent `stop_daemon()` (also added to `IOmniFlowEngine`, the only implementer updated). The watcher's `stop()` joins the worker thread, so teardown is safe by construction.
+- **Regression test**: `AutonomousProtocolE2ETest.DestroyWithLiveDaemonJoinsWatcher` starts a daemon and immediately scope-exits without stopping it — the exact former UAF path. The e2e teardown comment documents the contract.
+
 ## [6.5.174] - 2026-12-08 — Known-Bug Sweep: ADS Cache + Dead Declaration
 
 - **ADSCache cache-miss bug fixed** (two real root causes, both found empirically): (1) writing ANY NTFS data stream bumps the file's last-write time, so `set_hash` stored a pre-write mtime that was stale the instant the entry landed — `set_hash`/`clear` now capture the mtime before touching the ADS and restore it after (SetFileTime sets, it does not re-bump); (2) the mtime line was serialized with a default-constructed ostringstream, which follows `std::locale::global` — an ambient digit-grouping locale (activated by the autonomous-protocol test path) formatted the mtime as `134,412,668,...` and `std::stoll` parsed `134`, so every lookup missed forever. The cache line and `to_hex64` are now classic-locale serialized. Tests upgraded from "doesn't crash" to real round-trip assertions + `SetHashDoesNotBumpFileMtime` + `RoundTripSurvivesDigitGroupingLocale` (8/8 ADS cache tests, verified in the poisoning sequence that exposed the locale bug).

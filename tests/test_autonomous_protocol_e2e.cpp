@@ -24,6 +24,11 @@ protected:
     }
 
     void TearDown() override {
+        // Destroying the engine with a live daemon used to be the
+        // use-after-free class (the watcher callback captures the
+        // engine's `this`). The engine destructor now joins the
+        // watcher thread, so dropping the shared instances here is
+        // safe by construction; the lifecycle test pins it.
         Registry<IOmniFlowEngine>::instance().clear_shared_instances();
         std::filesystem::remove_all(test_base);
     }
@@ -71,4 +76,36 @@ TEST_F(AutonomousProtocolE2ETest, FolderWatcherToMoveWorkflow) {
     // 5. Verify the file moved to outbox
     EXPECT_FALSE(std::filesystem::exists(test_file));
     EXPECT_TRUE(std::filesystem::exists(outbox / "test_doc.txt"));
+}
+
+// Lifecycle regression: destroying the engine while its watcher
+// thread runs was a use-after-free (the callback captures `this`,
+// and the old engine destructor never stopped the watcher). The
+// destructor now joins the thread, so an immediate scope-exit after
+// start_daemon() must be safe, and stop_daemon() must be idempotent.
+TEST_F(AutonomousProtocolE2ETest, DestroyWithLiveDaemonJoinsWatcher) {
+    {
+        EngineConfig cfg;
+        cfg.db_path = db_path.string();
+        Engine engine(cfg);
+        auto& flow = engine.omniflow_engine();
+
+        Workflow wf;
+        wf.id = "e2e-lifecycle";
+        wf.name = "Lifecycle Probe";
+        wf.is_active = true;
+        wf.nodes.push_back({"trig1", "Trigger.FolderWatcher", FlowNodeType::Trigger,
+                            {{"path", inbox.string()}}});
+        wf.nodes.push_back({"act1", "Action.MoveTo", FlowNodeType::Action,
+                            {{"target_dir", outbox.string()}}});
+        wf.connections.push_back({"trig1", "out", "act1", "in"});
+        flow.register_workflow(wf);
+
+        flow.start_daemon();
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        // Deliberately NO stop_daemon(): the destructor must join.
+    }
+    // If the destructor raced the watcher thread, we would have
+    // crashed above; reaching this line is the assertion.
+    SUCCEED();
 }

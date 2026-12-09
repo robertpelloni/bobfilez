@@ -67,6 +67,11 @@ public:
 
     /// Start the background daemon that listens for triggers (File Watcher, Timers)
     virtual void start_daemon() = 0;
+
+    /// Stop the background daemon and join its watcher thread.
+    /// Must be called before destroying the engine while a daemon is
+    /// running; destructors call it automatically as a backstop.
+    virtual void stop_daemon() = 0;
 };
 
 } // namespace fo::core

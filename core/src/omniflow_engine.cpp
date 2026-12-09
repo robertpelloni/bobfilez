@@ -435,6 +435,20 @@ public:
         return true;
     }
 
+    // Destroying the engine while the watcher thread runs is the
+    // use-after-free class: the thread's callback captures `this`.
+    // The destructor joins it; clear_shared_instances() and ordinary
+    // scope exits are both safe because of this backstop.
+    ~OmniFlowEngineImpl() override {
+        stop_daemon();
+    }
+
+    void stop_daemon() override {
+        if (!daemon_running_) return;
+        daemon_running_ = false;
+        if (watcher_) watcher_->stop();  // joins the worker thread
+    }
+
     void start_daemon() override {
         if (daemon_running_) return;
         if (!watcher_) {
