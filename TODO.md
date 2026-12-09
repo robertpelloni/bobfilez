@@ -1,11 +1,26 @@
 # filez TODO List
 
-## Current Open (2026-12-08) - the live list; everything below is history
+## Current Open (2026-12-09) - the live list; everything below is history
 
 - [ ] **Unblock the cross-agent/multi-model audit legs** - Muse.ai
   (login wall), Gemini (signed out), ChatGPT (Cloudflare challenge)
   all blocked at auth in the Edge :9222 tabs. Owner sign-in needed;
   dispatch prompts ready (see `docs/ai/testing/E2E_AUDIT_2026-12-08.md`).
+- [x] **Parallel-test interference caveat** - CLOSED 2026-12-09
+  (v6.5.176): re-verified the full gate at `ctest -j4` and `-j8` —
+  590/590 both ways (the five former interference failures were a
+  consequence of the OmniFlow watcher UAF class closed in v6.5.175).
+  `-j1` is no longer required; the parallel gate is the fast default.
+- [x] **False-negative CLI injection probe** - CLOSED 2026-12-09
+  (v6.5.176): `ConvertRefusesExistingOutputAndQuoteInjection` sent
+  its payload through `run_cli` (cmd.exe via `std::system`), so the
+  harness shell executed `echo pwned > pwned.txt` itself and the
+  marker assertion checked the wrong directory — the test could not
+  catch a quoting regression. Probe now travels shell-free
+  (`run_cli_wide`/CreateProcessW, the Node bridge's exact delivery),
+  pins the refusal message, and checks the marker in both the child
+  and process CWDs. CLI itself verified safe: quote-bearing
+  `--output` refused (exit 2) before any shell command is built.
 - [x] **Watch: transient `/api/history` 500 under parallel bridge
   load** - CLOSED 2026-12-08 (v6.5.168): root cause was concurrent
   `fo_cli` instances racing on `fo.db`. All bridge CLI calls
@@ -28,12 +43,8 @@
   class) and 2 stale-test drifts (regex-era ignore patterns;
   DistributedSync test broadcasting before its peer existed).
   Suite 95 → 566 GTest cases.
-  CAVEAT 2026-12-08: ctest `-j4` shows 5 parallel-interference
-  failures (AutonomousDev/AutonomousSync/Ingestion suites share
-  fixed fixture dirs + CWD state across concurrent test processes);
-  all 5 pass serially and in-process. Run the gate as
-  `ctest --test-dir build-msvc -j1` (or fix the fixtures to use
-  per-process unique temp dirs).
+  (2026-12-09: the `-j4` parallel-interference caveat below is
+  closed — 590/590 at `-j4` and `-j8`, see the live list.)
 - [x] **vcpkg tree repair + fresh build validation** - DONE
   2026-12-08 (verified across v6.5.156-157 cycle): `aws-cpp-sdk-*`
   complete again (libs + DLLs); `build-lean-deps` staged store

@@ -1,4 +1,44 @@
-# Session Handoff - v6.5.175 (OmniFlow Watcher Teardown)
+# Session Handoff - v6.5.176 (Test-Harness Honesty)
+
+## Session 69 (2026-12-09) — v6.5.176
+
+### What landed
+
+- **Injection-probe false negative closed.**
+  `ConvertRefusesExistingOutputAndQuoteInjection` ran its payload
+  through `run_cli`, which wraps commands in `cmd.exe` (`std::system`)
+  — the harness shell executed `echo pwned > pwned.txt` itself (the
+  stray file in the repo root was exactly this), and the marker
+  assertion checked `dir/` while the shell wrote to the process CWD.
+  Proof-by-construction that the old test was vacuous: the marker
+  file demonstrably appeared while the test kept passing.
+- The probe now uses `run_cli_wide` (CreateProcessW — same delivery
+  as the Node bridge), pins the refusal message (`refusing to build
+  a shell command`), and checks the marker in both the child and
+  process CWDs. Independently verified the CLI guard is real: a
+  quote-bearing `--output` is refused (exit 2) before any shell
+  command is built — the CLI was never vulnerable, only the test
+  was dishonest.
+- **Parallel gate unblocked**: 590/590 at `ctest -j4` AND `-j8`
+  (36–38 s). The five v6.5.151-era interference failures no longer
+  reproduce — they were downstream of the watcher UAF class closed
+  in v6.5.175. The TODO caveat and the `-j1` requirement are
+  retired; run the gate in parallel.
+- **Root clutter archived** to `scripts/archive/root-clutter-
+  2026-12-09/` (logs, stray obj, QA JSONs + provenance README).
+  Tracked QA JSONs stay tracked at the new path.
+
+### Gotchas (successors)
+
+- **Test-harness shell honesty**: `run_cli` re-parses through
+  cmd.exe. Any test that asserts on *side effects of an injected
+  string* must use `run_cli_wide`/argv-spawn, or the harness shell
+  itself produces the side effect. Marker-file assertions must also
+  cover the process CWD, not just the fixture dir.
+- The `git commit --amend` rescue this session: the first commit
+  claimed the test fix in its message but staged only the archive
+  moves (the test file was left unstaged). Always `git show --stat`
+  after committing when the message lists multiple work items.
 
 ## Session 68 (2026-12-08) — v6.5.175
 
