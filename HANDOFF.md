@@ -1,4 +1,26 @@
-# Session Handoff - v6.5.172 (Parallel std Scanner)
+# Session Handoff - v6.5.173 (Undo Coverage Audit)
+
+## Session 66 (2026-12-08) — v6.5.173
+
+### What landed
+
+- **Phase B closed — undo coverage audit** (`docs/ai/testing/
+  UNDO_COVERAGE_2026-12-08.md`): every journaled family
+  (organize/rename/rename-batch/copy) has a tested undo path;
+  Delete is deliberately journal-only for audit and recovers via
+  the tested quarantine-restore path; replace is backup-based with
+  a tested `SearchEngine::undo_replace`; vault journals no file
+  moves. All 8 undo-safety refusal guards are test-pinned.
+- Roadmap Phase A effectively complete (datasets + I/O parallelism:
+  search 5-8x, scan 6.8x), Phase B complete. Phase C is owner-
+  dependent (WiX/Linux/macOS hosts, lean checkout decision);
+  Phase D stays deferred per consensus.
+
+### Gotchas (successors)
+
+- The journaled `delete` type is filtered out of `get_undoable` ON
+  PURPOSE (no backup to reverse; auto-undo would block real undos).
+  Do not "fix" that filter — the quarantine path is the undo.
 
 ## Session 65 (2026-12-08) — v6.5.172
 
