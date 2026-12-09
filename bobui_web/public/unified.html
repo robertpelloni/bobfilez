@@ -755,7 +755,7 @@
 
       <footer>
         bobfilez unified dashboard · single page, grouped by value · hover ⓘ for
-        guidance ·
+        guidance · press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd> to search ·
         <a style="color: var(--acc)" href="/react/">legacy React UI</a> ·
         <a style="color: var(--acc)" href="/safety.html">safety contract</a> ·
         <a style="color: var(--acc)" href="/">classic shell</a>
@@ -792,6 +792,33 @@
         const b = document.getElementById("tier-toggle");
         if (b) b.textContent = on ? "◐ Standard view" : "⚡ Power view";
       }
+      // ── Keyboard-first chrome (Everything parity, UI_PARITY_SPEC.md
+      // §1.2): / or Ctrl+K jumps to the Search input; Esc releases the
+      // focused control back to browsing. Suppressed while the user is
+      // already typing in an input/textarea/select so a literal slash
+      // in a query never gets stolen.
+      document.addEventListener("keydown", (e) => {
+        const t = e.target;
+        const typing =
+          t &&
+          (t.tagName === "INPUT" ||
+            t.tagName === "TEXTAREA" ||
+            t.tagName === "SELECT" ||
+            t.isContentEditable);
+        if (e.key === "Escape" && typing) {
+          t.blur();
+          return;
+        }
+        if (typing) return;
+        if (e.key === "/" || (e.ctrlKey && e.key.toLowerCase() === "k")) {
+          const q = document.querySelector('[data-search-query="1"]');
+          if (q) {
+            e.preventDefault(); // keep '/' from landing in the input
+            q.focus();
+            q.select();
+          }
+        }
+      });
       const $ = (s, r) => (r || document).querySelector(s);
       function log(msg, cls) {
         const c = $("#console");
@@ -2129,6 +2156,10 @@
           inp.title = fld.tip || "";
         }
         inp.dataset.key = fld.k;
+        // Keyboard-first marker (Everything parity, UI_PARITY_SPEC.md
+        // §1.2): the / and Ctrl+K shortcuts focus this input.
+        if (sec.e === "/api/search" && fld.k === "query")
+          inp.dataset.searchQuery = "1";
         wrap.appendChild(inp);
         return wrap;
       }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.184] - 2026-12-09 — Keyboard-First Chrome (Search Parity Gap Closed)
+
+- **Keyboard shortcuts on the unified dashboard** (UI_PARITY_SPEC.md §1.2 parity gap closed — the last Everything-parity item on Search): **`/`** or **`Ctrl+K`** jumps to the Search input (with select-all so typing replaces the query), **`Esc`** releases the focused control back to browsing. Suppressed while typing in any input/textarea/select/contenteditable so a literal slash in a query is never stolen, and `preventDefault` keeps the pressed key from landing in the freshly focused input.
+- Footer advertises the shortcuts (`press / or Ctrl+K to search`) — discoverability is part of the parity contract, not a hidden easter egg.
+- Search input carries a `data-search-query` marker so the shortcut targets it without a fragile DOM-wide name lookup.
+- **Verified**: UI JS syntax clean; 49/49 Node wiring tests pass.
+
 ## [6.5.183] - 2026-12-09 — WinDirStat-Parity Web Treemap (Stats Parity Gap Closed)
 
 - **Treemap + extension legend on the Stats surface** (UI_PARITY_SPEC.md §1.3 parity gap closed): the web twin of WinDirStat's treemap pane. `stats --format=json` extensions data (`ext/count/size`) renders as a mosaic — rectangle area = bytes, color = deterministic hue per extension class — with a swatch legend below carrying each class's file count, size, and percentage share. Parity surface: visible in both Standard and Power tiers.
