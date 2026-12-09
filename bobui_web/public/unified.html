@@ -726,11 +726,38 @@
               " ms)",
             "o",
           );
+          // Journal-mutating endpoints invalidate the History
+          // snapshot; refresh it in place so the undo timeline never
+          // shows stale data after an apply.
+          if (MUTATION_PATHS.includes(path)) refreshHistoryIfLoaded();
         } catch (e) {
           outEl.textContent = "ERROR: " + e.message;
           log('<span class="e">FAIL</span> ' + path + ": " + e.message, "e");
         }
         btn && (btn.disabled = false);
+      }
+      // Endpoints whose success writes to the journal/history (Move,
+      // Rename, Delete/quarantine, Vault, Replace families). Dry-run
+      // previews are harmless here: a refresh is cheap and keeps the
+      // timeline honest either way.
+      const MUTATION_PATHS = [
+        "/api/organize",
+        "/api/rename",
+        "/api/rename-batch",
+        "/api/delete-duplicates",
+        "/api/replace",
+        "/api/undo",
+        "/api/restore-deletion",
+        "/api/vault/store",
+        "/api/vault/extract",
+      ];
+      function refreshHistoryIfLoaded() {
+        const out = document.querySelector('pre.out[data-history-out]');
+        if (!out || out.textContent.startsWith("Not run yet")) return;
+        const card = out.closest(".card");
+        const btn = card && card.querySelector("button.go");
+        out.textContent = "Refreshing after mutation…";
+        api("/api/history", undefined, out, btn);
       }
       function quitServer() {
         if (!confirm("Quit the bobfilez dashboard server?")) return;
@@ -1762,6 +1789,9 @@
         const out = document.createElement("pre");
         out.className = "out";
         out.title = 'Result of the last run of "' + sec.t + '".';
+        // Stable handle so mutation completions can refresh the
+        // History card without a DOM-wide search.
+        if (sec.e === "/api/history") out.dataset.historyOut = "1";
         out.textContent =
           "Not run yet — fill the fields above and press " + sec.s + ".";
         btn.onclick = () => {

@@ -8,6 +8,53 @@
 
 namespace fo::core {
 
+namespace {
+// SQLite failures used to reach CLI users verbatim ("SQL error: no
+// such column: foo in statement: SELECT ..."), which reads like a
+// crash dump and leaks internal SQL. Translate the common failure
+// modes into one actionable line and keep the raw SQLite hint as a
+// short trailing detail for bug reports.
+std::string describe_sqlite_failure(int rc, const char* raw,
+                                    const std::string& what) {
+    std::string hint = raw ? raw : "unknown error";
+    std::string reason;
+    switch (rc & 0xff) {  // primary result code (strip extended bits)
+        case SQLITE_BUSY:
+        case SQLITE_LOCKED:
+            reason = "the database is busy (another fo process is writing)";
+            break;
+        case SQLITE_READONLY:
+            reason = "the database file is read-only";
+            break;
+        case SQLITE_FULL:
+            reason = "the disk is full";
+            break;
+        case SQLITE_CANTOPEN:
+            reason = "the database file or its folder cannot be opened (missing path or permissions)";
+            break;
+        case SQLITE_CORRUPT:
+            reason = "the database file is corrupt";
+            break;
+        case SQLITE_NOTADB:
+            reason = "the file is not a bobfilez database";
+            break;
+        case SQLITE_IOERR:
+            reason = "a disk I/O error occurred";
+            break;
+        case SQLITE_CONSTRAINT:
+            reason = "a database constraint was violated";
+            break;
+        case SQLITE_MISUSE:
+            reason = "internal database misuse (please report this)";
+            break;
+        default:
+            reason = "internal database error";
+            break;
+    }
+    return what + ": " + reason + " (SQLite: " + hint + ")";
+}
+}  // namespace
+
 // --- Migrations ---
 
 static const char* MIGRATION_1 = R"(
@@ -275,7 +322,9 @@ void DatabaseManager::open(const std::filesystem::path& db_path) {
         std::string err = db_ ? sqlite3_errmsg(db_) : "Unknown error";
         if (db_) sqlite3_close(db_);
         db_ = nullptr;
-        throw std::runtime_error("Failed to open database: " + err);
+        throw std::runtime_error(describe_sqlite_failure(
+            rc, err.c_str(),
+            "Cannot open the bobfilez database at " + db_path.string()));
     }
 
     // Enable foreign keys
@@ -312,7 +361,11 @@ void DatabaseManager::execute(const std::string& sql) {
     if (rc != SQLITE_OK) {
         std::string err = errMsg ? errMsg : "Unknown error";
         sqlite3_free(errMsg);
-        throw std::runtime_error("SQL error: " + err + " in statement: " + sql);
+        // The raw SQL statement is deliberately not surfaced: it is
+        // internal detail that reads like a crash dump to users, and
+        // the SQLite hint already carries the actionable specifics.
+        throw std::runtime_error(describe_sqlite_failure(
+            rc, err.c_str(), "The bobfilez database could not run an internal operation"));
     }
 }
 
@@ -320,7 +373,9 @@ int DatabaseManager::query_int(const std::string& sql) {
     sqlite3_stmt* stmt;
     int rc = sqlite3_prepare_v2(db_, sql.c_str(), -1, &stmt, nullptr);
     if (rc != SQLITE_OK) {
-        throw std::runtime_error("Failed to prepare statement: " + std::string(sqlite3_errmsg(db_)));
+        throw std::runtime_error(describe_sqlite_failure(
+            rc, sqlite3_errmsg(db_),
+            "The bobfilez database could not run an internal query"));
     }
 
     int result = 0;

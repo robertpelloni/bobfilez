@@ -59,4 +59,49 @@ TEST_F(DatabaseFixture, ConcurrentWriterWaitsInsteadOfFailing) {
     b.close();
 }
 
+// SQLite failures must surface as one actionable line with a short
+// trailing hint -- not a raw crash-dump carrying internal SQL text
+// (the old "SQL error: ... in statement: SELECT ..." form).
+TEST_F(DatabaseFixture, NonDatabaseFileThrowsActionableMessage) {
+    auto path = dir / "not-a-db.txt";
+    {
+        std::ofstream f(path);
+        f << "just some text, not a sqlite file";
+    }
+    fo::core::DatabaseManager db;
+    std::string error;
+    try {
+        db.open(path);
+    } catch (const std::exception& e) {
+        error = e.what();
+    }
+    EXPECT_FALSE(error.empty()) << "opening a non-database must throw";
+    EXPECT_NE(error.find("not a bobfilez database"), std::string::npos)
+        << error;
+    EXPECT_EQ(error.find("in statement:"), std::string::npos)
+        << "raw SQL must not leak: " << error;
+}
+
+TEST_F(DatabaseFixture, BadStatementDoesNotLeakSqlText) {
+    auto path = dir / "clean.db";
+    fo::core::DatabaseManager db;
+    db.open(path);
+    std::string error;
+    try {
+        db.execute("SELECT * FROM no_such_table_xyz;");
+    } catch (const std::exception& e) {
+        error = e.what();
+    }
+    EXPECT_FALSE(error.empty()) << "bad SQL must throw";
+    EXPECT_NE(error.find("internal operation"), std::string::npos) << error;
+    // The SQLite hint may name the missing object (that is the useful
+    // specificity), but the raw statement text and the old
+    // "in statement:" dump format must never surface.
+    EXPECT_EQ(error.find("in statement:"), std::string::npos)
+        << "raw SQL must not leak: " << error;
+    EXPECT_EQ(error.find("SELECT *"), std::string::npos)
+        << "raw statement must not leak: " << error;
+    db.close();
+}
+
 } // namespace

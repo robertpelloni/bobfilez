@@ -2765,6 +2765,9 @@ function App() {
 							.then((r) => r.json())
 							.then((data) => {
 								setOrganizeResult(JSON.stringify(data, null, 2));
+								// An organize apply journals moves; refresh the
+								// History snapshot so the undo timeline isn't stale.
+								loadHistory();
 							})
 							.catch((err) => {
 								setOrganizeResult(`Error: ${err.message}`);

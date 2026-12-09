@@ -1,5 +1,11 @@
 # Changelog
 
+## [6.5.169] - 2026-12-08 — History Refresh + Honest SQLite Errors
+
+- **History snapshot stays fresh after mutations** (audit defect): the unified dashboard now auto-refreshes the History/undo-timeline card after any journal-mutating endpoint succeeds (organize, rename, rename-batch, delete-duplicates, replace, undo, restore-deletion, vault store/extract), and the React app reloads history after an organize run. The History tab no longer shows a stale timeline after an apply.
+- **SQLite failures now speak human** (audit defect): `DatabaseManager` no longer dumps raw SQLite text and internal SQL (`SQL error: ... in statement: ...`). Failures translate to one actionable line (busy/locked, read-only, disk full, corrupt, not-a-database, I/O, constraint) with the raw SQLite hint kept as a short trailing detail. The old format also leaked full internal SQL statements to users.
+- **Verified**: 3/3 DatabaseFixture tests (new error-contract assertions: actionable message, no statement leak), 49/49 Node wiring tests, React bundle syntax clean.
+
 ## [6.5.168] - 2026-12-08 — Bridge fo.db Serialization (Transient-500 Fix)
 
 - **FIFO gate for all `fo_cli` invocations**: concurrent bridge calls raced on the shared SQLite `fo.db` (observed: transient `/api/history` 500 under parallel load). Every CLI invocation — including the SSE scan stream, which holds the gate for the child's lifetime — now passes a single FIFO gate in `bobui_web/server.js`. The existing 8-way in-flight cap still fail-fasts overload as retryable 429s instead of queueing forever.
