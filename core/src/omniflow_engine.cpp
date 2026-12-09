@@ -249,8 +249,14 @@ public:
 
         auto t1 = std::chrono::steady_clock::now();
         double duration = std::chrono::duration<double>(t1 - t0).count();
-        
-        auto nexus = Registry<INexus>::instance().create("default");
+
+        // get_shared, not create: this used to construct a throwaway
+        // NexusImpl per workflow execution purely to report two
+        // metrics - a 32-worker thread pool spun up and joined on
+        // every run (and every flow test), which was both wasteful
+        // and the amplifier behind the teardown lost-wakeup race.
+        // Every other engine in the tree already shares the instance.
+        auto nexus = Registry<INexus>::instance().get_shared("default");
         if (nexus) {
             nexus->report_metric("OmniFlow", "ExecutionCount", 1.0);
             nexus->report_metric("OmniFlow", "LastExecutionDuration", duration);
