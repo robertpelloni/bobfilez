@@ -325,6 +325,49 @@
       .dupe-card .meta {
         color: var(--mut);
       }
+      /* dupeGuru-parity results table (docs/ai/design/UI_PARITY_SPEC.md
+         §1.1): columns Name · Folder · Size · Kind · Details, one tint
+         per duplicate group, wasted-space summary below. This is a
+         parity surface — always visible, both tiers. */
+      .dupe-table-wrap {
+        margin: 10px 0;
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+      .dupe-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+      }
+      .dupe-table th {
+        text-align: left;
+        color: var(--mut);
+        font-weight: 600;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--line);
+        background: #0a0f1f;
+      }
+      .dupe-table td {
+        padding: 5px 8px;
+        border-bottom: 1px solid rgba(34, 49, 79, 0.5);
+        word-break: break-all;
+      }
+      .dupe-table td.name {
+        color: var(--acc);
+        font-weight: 600;
+      }
+      .dupe-table tr.grp-a {
+        background: rgba(56, 189, 248, 0.05);
+      }
+      .dupe-table tr.grp-b {
+        background: rgba(52, 211, 153, 0.05);
+      }
+      .dupe-summary {
+        color: var(--mut);
+        font-size: 11px;
+        margin: 6px 0 10px;
+      }
       .undo-timeline {
         margin: 10px 0;
         padding: 0;
@@ -731,31 +774,91 @@
             );
             return;
           }
-          if (j && j.groups && Array.isArray(j.groups) && j.groups.length > 0) {
-            let gridHtml = '<div class="dupe-grid">';
-            j.groups.forEach((g, gi) => {
-              (g.files || g.items || []).forEach((f, fi) => {
-                const p = typeof f === "string" ? f : f.path || f;
-                const sz = f.size ? (f.size / 1024).toFixed(1) + " KB" : "";
-                gridHtml +=
-                  '<div class="dupe-card"><div class="name">Group ' +
-                  (gi + 1) +
-                  " · File " +
-                  (fi + 1) +
-                  '</div><div class="meta">' +
-                  p.split(/[\/]/).pop() +
-                  '</div><div class="meta">' +
-                  sz +
-                  "</div></div>";
+          // ── Duplicate-group results (dupeGuru parity table) ──
+          // /api/duplicates returns items[] where each item is one group
+          // {size, hash, mode, files[]}; /api/similar uses the same shape.
+          // The old code keyed the grid on j.groups (never present) and the
+          // history branch below then misfired on these same items, painting
+          // duplicate groups as empty "move" timeline entries. Detect by
+          // shape instead of by key: a group item carries a files array.
+          const isDupGroup = (it) => it && Array.isArray(it.files);
+          const dupGroups = Array.isArray(j && j.items)
+            ? j.items.filter(isDupGroup)
+            : Array.isArray(j && j.groups)
+              ? j.groups.filter((g) => g && (Array.isArray(g.files) || Array.isArray(g.items)))
+              : [];
+          if (dupGroups.length > 0) {
+            let dupFiles = 0;
+            let wasted = 0;
+            let tableHtml =
+              '<div class="dupe-table-wrap"><table class="dupe-table"><thead><tr>' +
+              "<th>Group</th><th>Name</th><th>Folder</th><th>Size</th><th>Kind</th><th>Details</th>" +
+              "</tr></thead><tbody>";
+            dupGroups.forEach((g, gi) => {
+              const files = g.files || g.items || [];
+              const size =
+                g.size ||
+                (typeof files[0] === "object" && files[0] && files[0].size) ||
+                0;
+              dupFiles += files.length;
+              if (files.length > 1) wasted += size * (files.length - 1);
+              // Details column: a perceptual match % when the finder
+              // provided one (similar), otherwise the verification level
+              // for this group (fast = size+hash, safe = strong hash,
+              // paranoid = byte compare) — honest about how sure we are.
+              const pct = g.match ?? g.similarity ?? g.match_pct;
+              const details =
+                pct != null
+                  ? (pct <= 1 ? (pct * 100).toFixed(1) : pct) + "% similar"
+                  : (g.mode || "exact") + " match";
+              // One tint per group (dupeGuru colors groups), alternating
+              // two subtle shades so adjacent groups stay distinguishable.
+              const tint = gi % 2 === 0 ? "grp-a" : "grp-b";
+              files.forEach((f, fi) => {
+                const p = typeof f === "string" ? f : f.path || String(f);
+                const parts = p.split(/[\\/]/);
+                const name = parts.pop();
+                const folder = parts.join("/") || ".";
+                const kind = name.includes(".")
+                  ? name.split(".").pop().toLowerCase()
+                  : "";
+                const fsz =
+                  typeof f === "object" && f && f.size ? f.size : size;
+                tableHtml +=
+                  '<tr class="' + tint + '">' +
+                  "<td>" +
+                  (fi === 0 ? "G" + (gi + 1) + " · " + files.length + " copies" : "") +
+                  "</td>" +
+                  '<td class="name">' + name + "</td>" +
+                  "<td>" + folder + "</td>" +
+                  "<td>" + (fsz / 1024).toFixed(1) + " KB</td>" +
+                  "<td>" + kind + "</td>" +
+                  "<td>" + (fi === 0 ? details : "") + "</td>" +
+                  "</tr>";
               });
             });
-            gridHtml += "</div>";
-            outWrap.insertAdjacentHTML("afterend", gridHtml);
+            tableHtml +=
+              "</tbody></table></div>" +
+              '<p class="dupe-summary">' +
+              dupGroups.length +
+              " duplicate group" +
+              (dupGroups.length === 1 ? "" : "s") +
+              " · " +
+              dupFiles +
+              " files · " +
+              (wasted / 1024).toFixed(1) +
+              " KB wasted (one copy of each group is kept)</p>";
+            outWrap.insertAdjacentHTML("afterend", tableHtml);
           }
-          // Render history as a visual undo timeline
-          if (j && j.items && Array.isArray(j.items) && j.items.length > 0) {
+          // Render history as a visual undo timeline — only real history
+          // entries (carrying an operation type/timestamp), never the
+          // duplicate-group items handled above.
+          const histItems = Array.isArray(j && j.items)
+            ? j.items.filter((it) => it && !Array.isArray(it.files))
+            : [];
+          if (histItems.length > 0) {
             let tlHtml = '<ul class="undo-timeline">';
-            j.items.slice(-20).forEach((item) => {
+            histItems.slice(-20).forEach((item) => {
               const type = item.type || item.operation || "move";
               const cls = type.toLowerCase().includes("delete")
                 ? "delete"
