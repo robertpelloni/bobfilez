@@ -1,4 +1,28 @@
-# Session Handoff - v6.5.167 (React Option Parity + E2E Audit)
+# Session Handoff - v6.5.168 (Bridge fo.db Serialization + Tray Audit)
+
+## Session 61 (2026-12-08) — v6.5.168
+
+### What landed
+
+- **Root cause closed — transient `/api/history` 500**: concurrent
+  `fo_cli` instances raced on the shared SQLite `fo.db`. All bridge CLI
+  invocations, including the SSE scan stream (holds the gate for the
+  child's lifetime), now pass one FIFO gate (`acquireCliGate()` in
+  `bobui_web/server.js`). 16-way parallel hammer: 11x 200 + 5x 429
+  (by-design retryable overload cap), **0x 500**. 49/49 wiring tests.
+- **Tray lifecycle audit** (directive): `bobui_web/tray.py` run live —
+  controls verified, stop->down->start->up chain tested, duplicate-spawn
+  guard confirmed (historical EADDRINUSE noise no longer occurs).
+
+### Gotchas (successors)
+
+- `powershell Start-Process` cannot spawn python on this host: the env
+  has both `Home` and `HOME`, and the cmdlet dies on the dictionary
+  case-collision. Launch background processes via bash or cmd.
+- `node --test test/` misfires on Node 24 (runs a phantom "test" and
+  fails); use the explicit file: `node --test test/wiring.test.js`.
+- HANDOFF.md session headings are `## Session N (date) — vX.Y.Z`; the
+  top title line also carries the current version — update both.
 
 ## Session 60 (2026-12-08) — v6.5.167
 
