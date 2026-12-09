@@ -644,6 +644,16 @@ TEST_F(CliFixture, ConvertRefusesExistingOutputAndQuoteInjection) {
     // built shell commands with an unchecked --output path: a
     // quote in it breaks out of the quoted argument under
     // cmd.exe. Both must be refused before any tool runs.
+    //
+    // The injection probe below must NOT travel through run_cli:
+    // that helper wraps the whole command in cmd.exe (std::system),
+    // and cmd.exe itself executes the payload's `& echo pwned > ...`
+    // before fo_cli sees a byte. The marker check then reports the
+    // harness's shell, not fo_cli's command construction - and it
+    // passes vacuously even if fo_cli regresses. The probe goes
+    // through run_cli_wide (CreateProcessW, the Node bridge's exact
+    // delivery), where the only shell left to break out of is the
+    // ffmpeg command fo_cli builds itself.
     auto inbox = dir / "inbox";
     std::filesystem::create_directories(inbox);
     write_tone_wav(inbox / "tone.wav");
@@ -657,10 +667,37 @@ TEST_F(CliFixture, ConvertRefusesExistingOutputAndQuoteInjection) {
     std::stringstream ss; ss << in.rdbuf();
     EXPECT_EQ(ss.str(), "previous conversion");
 
-    auto inj = run_cli("convert --to=flac --output=\"evil\\\" & echo pwned > pwned.txt & \\\"\" --db=" + db +
-                       " \"" + (inbox / "tone.wav").string() + "\"", dir);
+#ifdef _WIN32
+    // Stale markers make the absence check flaky (the payload's
+    // echo lands in whichever CWD the test process runs from, and
+    // earlier cmd.exe-harness runs littered the repo root) - clear
+    // both candidate locations before probing.
+    std::error_code ec;
+    std::filesystem::remove(dir / "pwned.txt", ec);
+    std::filesystem::remove(original_cwd / "pwned.txt", ec);
+
+    // Deliver the payload verbatim as one argument: the embedded
+    // quote is exactly what the old code interpolated into its
+    // ffmpeg shell command.
+    auto inj = run_cli_wide(L"convert --to=flac --output=\"evil\\\" & echo pwned > pwned.txt & \\\"\" --db=" +
+                                std::filesystem::path(db).wstring() + L" \"" +
+                                (inbox / "tone.wav").wstring() + L"\"",
+                            dir);
     EXPECT_NE(inj.code, 0) << inj.out;
+    // Pin the refusal itself, not merely "some failure": dropping
+    // the quoting guard while still failing downstream (ffmpeg
+    // error, missing tool) must not satisfy this test.
+    EXPECT_NE(inj.out.find("refusing to build a shell command"), std::string::npos) << inj.out;
+    // Nothing may execute anywhere: neither the child's CWD (dir)
+    // nor the test process's CWD may show the payload's marker.
     EXPECT_FALSE(std::filesystem::exists(dir / "pwned.txt")) << inj.out;
+    EXPECT_FALSE(std::filesystem::exists(original_cwd / "pwned.txt")) << inj.out;
+#else
+    // The shell-free delivery (run_cli_wide) is Windows-only; the
+    // cmd.exe- and sh-wrapping helpers cannot host this probe
+    // without executing the payload themselves.
+    GTEST_SKIP() << "quote-injection probe requires the shell-free spawn path";
+#endif
 }
 
 TEST_F(CliFixture, IgnoreAddRemoveReportTruthfully) {
