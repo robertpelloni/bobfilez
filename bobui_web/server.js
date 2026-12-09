@@ -699,6 +699,7 @@ app.post("/api/search", async (req, res) => {
 			wholeWord = false,
 			invert = false,
 			maxResults,
+			exts,
 		} = req.body;
 		if (!query)
 			return res.status(400).json({
@@ -714,6 +715,14 @@ app.post("/api/search", async (req, res) => {
 		if (caseSensitive) args.push("--case-sensitive");
 		if (wholeWord) args.push("--whole-word");
 		if (invert) args.push("--invert");
+		// Extension-class filter (Everything-style chips fill this with a
+		// whole class like "jpg,png,pdf"). fo_cli --ext= takes a
+		// comma-separated list; forward it only when non-empty so an
+		// unfiltered search keeps its all-types default.
+		if (exts) {
+			const list = Array.isArray(exts) ? exts.join(",") : String(exts);
+			if (list.trim()) args.push(`--ext=${list.trim()}`);
+		}
 		if (maxResults) args.push(`--max-results=${parseInt(maxResults, 10) || 0}`);
 		args.push(...paths);
 		const { stdout } = await runCli(args);

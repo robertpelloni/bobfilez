@@ -368,6 +368,38 @@
         font-size: 11px;
         margin: 6px 0 10px;
       }
+      /* Everything-style extension-class filter chips (parity surface,
+         UI_PARITY_SPEC.md §1.2): one-click filters that fill the exts
+         input with a whole class, like voidtools' filter bar. */
+      .chips-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin: 4px 0;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .chip {
+        background: #0a0f1f;
+        border: 1px solid var(--line);
+        color: var(--mut);
+        border-radius: 6px;
+        padding: 3px 10px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .chip:hover {
+        color: var(--txt);
+        border-color: var(--acc);
+      }
+      .chip.active {
+        background: rgba(56, 189, 248, 0.15);
+        color: var(--acc);
+        border-color: var(--acc);
+      }
       .undo-timeline {
         margin: 10px 0;
         padding: 0;
@@ -1006,6 +1038,29 @@
               l: "Folders (optional)",
               tip: "Limit scope. Blank searches the default scope.",
               ph: "D:/Photos",
+            },
+            {
+              k: "exts",
+              l: "File types (ext)",
+              tip: "Comma-separated extension filter, e.g. jpg,png,pdf. Leave blank for all types. The chips below fill this for you.",
+              ph: "jpg,png,pdf",
+              compact: true,
+            },
+            {
+              k: "typeChips",
+              l: "Quick type filters",
+              tip: "Everything-style one-click filters: sets File types to a whole extension class.",
+              type: "chips",
+              target: "exts",
+              opts: [
+                { label: "All", value: "", tip: "Clear the type filter — search every file." },
+                { label: "Audio", value: "aac,ac3,aif,aiff,ape,au,flac,m4a,mid,midi,mp3,ogg,wav,wma", tip: "Audio files (mp3, wav, flac, …)." },
+                { label: "Compressed", value: "7z,bz2,gz,jar,rar,tar,tgz,xz,zip", tip: "Archives (zip, 7z, rar, tar, …)." },
+                { label: "Document", value: "c,cpp,csv,doc,docx,h,hpp,log,md,pdf,ppt,pptx,rtf,txt,xls,xlsx", tip: "Documents and text (pdf, docx, txt, md, …)." },
+                { label: "Executable", value: "app,bat,cmd,com,cpl,dll,exe,msi,ps1,scr,vbs", tip: "Programs and scripts (exe, bat, ps1, …)." },
+                { label: "Picture", value: "bmp,gif,ico,jpg,jpeg,png,psd,tif,tiff,webp", tip: "Images (jpg, png, gif, webp, …)." },
+                { label: "Video", value: "3gp,avi,flv,m4v,mkv,mov,mp4,mpeg,mpg,webm,wmv", tip: "Video files (mp4, mkv, avi, …)." },
+              ],
             },
             {
               k: "content",
@@ -1862,6 +1917,45 @@
 
       // ── Rendering ──
       function fieldInput(sec, fld, vals) {
+        // Everything-style filter chips (parity, UI_PARITY_SPEC.md §1.2):
+        // a row of one-click extension-class filters that write a whole
+        // class into the field named by fld.target (the visible exts
+        // input stays editable — chips are a fast path, not a cage).
+        // Returns a div, not a label: buttons inside a <label> trigger
+        // label activation on click, stealing focus to the first input.
+        if (fld.type === "chips") {
+          const row = document.createElement("div");
+          row.className = "f chips-row";
+          row.title = fld.tip || "";
+          row.innerHTML =
+            "<span>" +
+            fld.l +
+            ' <span style="color:var(--acc)" title="' +
+            (fld.tip || "").replace(/"/g, "&quot;") +
+            '">ⓘ</span></span>';
+          const holder = document.createElement("span");
+          holder.className = "chips";
+          (fld.opts || []).forEach((o) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "chip";
+            b.textContent = o.label;
+            b.title = o.tip || ("Filter to " + o.label + " files");
+            b.onclick = () => {
+              const tgt = row.parentElement.querySelector(
+                '[data-key="' + fld.target + '"]',
+              );
+              if (tgt) tgt.value = o.value;
+              holder
+                .querySelectorAll(".chip")
+                .forEach((c) => c.classList.remove("active"));
+              b.classList.add("active");
+            };
+            holder.appendChild(b);
+          });
+          row.appendChild(holder);
+          return row;
+        }
         const v = vals[fld.k];
         const wrap = document.createElement("label");
         wrap.className = "f" + (fld.compact ? " compact" : "");

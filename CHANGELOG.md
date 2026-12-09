@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.182] - 2026-12-09 — Everything-Style Filter Chips (Search Parity Gap Closed)
+
+- **One-click extension-class filter chips on the Search surface** (UI_PARITY_SPEC.md §1.2 parity gap closed): a voidtools-Everything-style chip row — **All · Audio · Compressed · Document · Executable · Picture · Video** — each filling the File types field with a whole extension class (e.g. Picture = `jpg,png,gif,webp,…`). Parity surface: visible in both Standard and Power tiers. The `exts` input stays fully editable — chips are a fast path, not a cage — and the active chip highlights so the current filter class reads at a glance.
+- **`/api/search` now forwards `exts`** to `fo_cli search --ext=` (comma-separated; array or string accepted, empty string = all types). Previously the bridge silently dropped the parameter, so no extension filtering was possible from the UI at all. Verified end-to-end: `--ext=txt` returns only `.txt` matches, `--ext=dat` cleanly excludes, unfiltered default unchanged.
+- **New `chips` field type in the form renderer**: renders as a `div` (not a `label` — buttons inside a label trigger label activation and steal focus to the first input on click), targets a named sibling input, single-select with active highlighting. Available to any future card.
+- **Verified**: server + UI JS syntax clean; 49/49 Node wiring tests pass.
+
 ## [6.5.181] - 2026-12-09 — dupeGuru-Parity Results Table + Duplicates Rendering Bug Fix
 
 - **Real rendering bug found while building the parity table**: `/api/duplicates` returns `items[]` where each item is one duplicate group (`{size, hash, mode, files[]}`), but the dashboard renderer keyed its dupe grid on `j.groups` — which the CLI never emits — so duplicate results rendered as **nothing** in the grid, and the history-timeline branch (keyed on `j.items`) then **misfired on the duplicate groups themselves**, painting them as empty "move" entries in the undo timeline. Both surfaces were wrong for every duplicates run. The renderer now detects by response *shape* (a group item carries a `files` array) instead of by key: groups go to the results table, history items (type/timestamp) go to the timeline, and neither can leak into the other.
