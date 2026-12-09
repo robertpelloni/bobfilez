@@ -1033,40 +1033,59 @@
           if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
           wizPlan = { path: path.trim(), keep };
           const res = j.results || [];
+          const review = document.getElementById("wiz-review");
           if (!res.length) {
-            document.getElementById("wiz-review").innerHTML =
-              '<p class="why">No duplicates found — nothing to clean. ' +
-              (j.groups || 0) +
-              " group(s) scanned.</p>";
+            review.replaceChildren(
+              el(
+                "p",
+                "why",
+                "No duplicates found — nothing to clean. " +
+                  (j.groups || 0) +
+                  " group(s) scanned.",
+              ),
+            );
             document.getElementById("wiz-clean").style.display = "none";
           } else {
             // Review table mirrors the dupeGuru parity columns: one row
-            // per file, keep rows green, quarantine rows amber.
-            let html =
-              '<p class="dupe-summary">' +
+            // per file, keep rows green, quarantine rows amber. Built as
+            // DOM nodes with textContent — paths are untrusted.
+            const summary = el(
+              "p",
+              "dupe-summary",
               (j.groups || 0) +
-              " group(s) · " +
-              (j.kept || 0) +
-              " kept · " +
-              (j.deleted || 0) +
-              " to quarantine · strategy " +
-              (j.strategy || keep) +
-              "</p><div class=\"dupe-table-wrap\"><table class=\"dupe-table\"><thead><tr>" +
-              "<th>Decision</th><th>File</th></tr></thead><tbody>";
+                " group(s) · " +
+                (j.kept || 0) +
+                " kept · " +
+                (j.deleted || 0) +
+                " to quarantine · strategy " +
+                (j.strategy || keep),
+            );
+            const thead = el("thead");
+            const htr = el("tr");
+            htr.append(el("th", "", "Decision"), el("th", "", "File"));
+            thead.appendChild(htr);
+            const tbody = el("tbody");
             res.forEach((grp) => {
-              html +=
-                '<tr class="grp-a"><td class="wiz-keep">✓ keep</td><td class="name">' +
-                grp.kept +
-                "</td></tr>";
+              const kr = el("tr", "grp-a");
+              kr.append(
+                el("td", "wiz-keep", "✓ keep"),
+                el("td", "name", grp.kept || ""),
+              );
+              tbody.appendChild(kr);
               (grp.deleted || []).forEach((d) => {
-                html +=
-                  '<tr class="grp-b"><td class="wiz-gone">→ quarantine</td><td>' +
-                  d +
-                  "</td></tr>";
+                const dr = el("tr", "grp-b");
+                dr.append(
+                  el("td", "wiz-gone", "→ quarantine"),
+                  el("td", "", d),
+                );
+                tbody.appendChild(dr);
               });
             });
-            html += "</tbody></table></div>";
-            document.getElementById("wiz-review").innerHTML = html;
+            const table = el("table", "dupe-table");
+            table.append(thead, tbody);
+            const wrap = el("div", "dupe-table-wrap");
+            wrap.appendChild(table);
+            review.replaceChildren(summary, wrap);
             document.getElementById("wiz-clean").style.display = "";
           }
           wizGo(2);
@@ -1095,13 +1114,18 @@
           });
           const j = await r.json();
           if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
-          document.getElementById("wiz-done").innerHTML =
-            '<p class="why">Done — ' +
-            (j.deleted || 0) +
-            " file(s) quarantined into <code>" +
-            (j.to_delete || "to-delete/") +
-            "</code>. Nothing is ever hard-deleted; restore any file with " +
-            "<code>fo undo --restore</code>.</p>";
+          const done = document.getElementById("wiz-done");
+          const p = el("p", "why");
+          p.append(
+            "Done — " +
+              (j.deleted || 0) +
+              " file(s) quarantined into ",
+            el("code", "", j.to_delete || "to-delete/"),
+            ". Nothing is ever hard-deleted; restore any file with ",
+            el("code", "", "fo undo --restore"),
+            ".",
+          );
+          done.replaceChildren(p);
           wizGo(3);
           log('<span class="o">OK</span> quarantined ' + (j.deleted || 0) + " file(s)", "o");
         } catch (e) {
@@ -1143,34 +1167,46 @@
           if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
           const moves = j.moves || [];
           orgPlan = { path: path.trim(), rule: rule.trim(), count: moves.length };
+          const review = document.getElementById("org-review");
           if (!moves.length) {
-            document.getElementById("org-review").innerHTML =
-              '<p class="why">No files match — nothing to organize. ' +
-              (j.failed ? j.failed + " file(s) failed." : "") +
-              "</p>";
+            review.replaceChildren(
+              el(
+                "p",
+                "why",
+                "No files match — nothing to organize. " +
+                  (j.failed ? j.failed + " file(s) failed." : ""),
+              ),
+            );
             document.getElementById("org-apply").style.display = "none";
           } else {
             // Review table: source → destination per file. Parity with
             // the dupeGuru table shape so the two wizards feel identical.
-            let html =
-              '<p class="dupe-summary">' +
-              moves.length +
-              " move(s) planned · rule <code>" +
-              (j.rule || orgPlan.rule) +
-              "</code>" +
-              (j.failed ? " · " + j.failed + " failed" : "") +
-              '</p><div class="dupe-table-wrap"><table class="dupe-table"><thead><tr>' +
-              "<th>Source</th><th>Destination</th></tr></thead><tbody>";
+            // DOM-built (textContent): paths and the user-typed rule are
+            // untrusted input and must never become markup.
+            const summary = el("p", "dupe-summary");
+            summary.append(
+              moves.length + " move(s) planned · rule ",
+              el("code", "", j.rule || orgPlan.rule),
+              j.failed ? " · " + j.failed + " failed" : "",
+            );
+            const thead = el("thead");
+            const htr = el("tr");
+            htr.append(el("th", "", "Source"), el("th", "", "Destination"));
+            thead.appendChild(htr);
+            const tbody = el("tbody");
             moves.forEach((m) => {
-              html +=
-                '<tr class="grp-a"><td class="name">' +
-                m.source +
-                '</td><td class="wiz-keep">→ ' +
-                m.dest +
-                "</td></tr>";
+              const tr = el("tr", "grp-a");
+              tr.append(
+                el("td", "name", m.source),
+                el("td", "wiz-keep", "→ " + m.dest),
+              );
+              tbody.appendChild(tr);
             });
-            html += "</tbody></table></div>";
-            document.getElementById("org-review").innerHTML = html;
+            const table = el("table", "dupe-table");
+            table.append(thead, tbody);
+            const wrap = el("div", "dupe-table-wrap");
+            wrap.appendChild(table);
+            review.replaceChildren(summary, wrap);
             const apply = document.getElementById("org-apply");
             apply.style.display = "";
             apply.textContent = "Apply " + moves.length + " move(s)";
@@ -1204,13 +1240,18 @@
           });
           const j = await r.json();
           if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
-          document.getElementById("org-done").innerHTML =
-            '<p class="why">Done — ' +
-            (j.moved != null ? j.moved : (j.moves || []).length) +
-            " file(s) organized" +
-            (j.failed ? " · " + j.failed + " failed" : "") +
-            ". Moves are journaled: reverse the whole batch with " +
-            "<code>fo undo</code> (or the History &amp; Undo group).</p>";
+          const done = document.getElementById("org-done");
+          const p = el("p", "why");
+          p.append(
+            "Done — " +
+              (j.moved != null ? j.moved : (j.moves || []).length) +
+              " file(s) organized" +
+              (j.failed ? " · " + j.failed + " failed" : "") +
+              ". Moves are journaled: reverse the whole batch with ",
+            el("code", "", "fo undo"),
+            " (or the History & Undo group).",
+          );
+          done.replaceChildren(p);
           orgGo(3);
           log('<span class="o">OK</span> organize applied', "o");
         } catch (e) {
@@ -1221,14 +1262,45 @@
         btn.textContent = "Apply " + (orgPlan ? orgPlan.count : "") + " move(s)";
       }
       const $ = (s, r) => (r || document).querySelector(s);
+      // XSS guard: file paths, extension names, error strings and
+      // user-typed rule templates are UNTRUSTED — a crafted filename is
+      // attacker-controlled input. Every renderer builds DOM nodes whose
+      // text goes through textContent (never parsed as markup) via `el()`;
+      // `esc()` remains as the escape hatch for any future HTML-string
+      // path. There are no HTML-injection sinks (raw markup assignment
+      // APIs) in this page — keep it that way; the no-inner-markup lint
+      // guards it.
+      const esc = (s) =>
+        String(s).replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[c]);
+      const el = (tag, cls, text) => {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined && text !== null) n.textContent = text;
+        return n;
+      };
       function log(msg, cls) {
         const c = $("#console");
         const d = document.createElement("div");
-        d.innerHTML =
-          '<span class="t">[' +
-          new Date().toLocaleTimeString() +
-          "]</span> " +
-          msg;
+        d.appendChild(el("span", "t", "[" + new Date().toLocaleTimeString() + "] "));
+        // Call sites pass a trusted status prefix ('<span class="o">OK</span> '
+        // / '<span class="e">FAIL</span> ') followed by plain text that may
+        // embed untrusted strings (paths, e.message). Rebuild the prefix as
+        // a real element and append the tail as a TEXT node so nothing in
+        // it can ever become markup.
+        const s = String(msg);
+        const m = /^<span class="([oe])">([^<]*)<\/span> ?/.exec(s);
+        if (m) {
+          d.appendChild(el("span", m[1], m[2] + " "));
+          d.appendChild(document.createTextNode(s.slice(m[0].length)));
+        } else {
+          d.appendChild(document.createTextNode(s));
+        }
         if (cls) d.className = cls;
         c.appendChild(d);
         c.scrollTop = c.scrollHeight;
@@ -1291,10 +1363,18 @@
           if (dupGroups.length > 0) {
             let dupFiles = 0;
             let wasted = 0;
-            let tableHtml =
-              '<div class="dupe-table-wrap"><table class="dupe-table"><thead><tr>' +
-              "<th>Group</th><th>Name</th><th>Folder</th><th>Size</th><th>Kind</th><th>Details</th>" +
-              "</tr></thead><tbody>";
+            // DOM-built (el()/textContent): names, folders and details
+            // come from filesystem paths — untrusted input that must
+            // never become markup.
+            const tableWrap = el("div", "dupe-table-wrap");
+            const table = el("table", "dupe-table");
+            const thead = el("thead");
+            const htr = el("tr");
+            ["Group", "Name", "Folder", "Size", "Kind", "Details"].forEach(
+              (h) => htr.appendChild(el("th", "", h)),
+            );
+            thead.appendChild(htr);
+            const tbody = el("tbody");
             dupGroups.forEach((g, gi) => {
               const files = g.files || g.items || [];
               const size =
@@ -1325,31 +1405,41 @@
                   : "";
                 const fsz =
                   typeof f === "object" && f && f.size ? f.size : size;
-                tableHtml +=
-                  '<tr class="' + tint + '">' +
-                  "<td>" +
-                  (fi === 0 ? "G" + (gi + 1) + " · " + files.length + " copies" : "") +
-                  "</td>" +
-                  '<td class="name">' + name + "</td>" +
-                  "<td>" + folder + "</td>" +
-                  "<td>" + (fsz / 1024).toFixed(1) + " KB</td>" +
-                  "<td>" + kind + "</td>" +
-                  "<td>" + (fi === 0 ? details : "") + "</td>" +
-                  "</tr>";
+                const tr = el("tr", tint);
+                tr.append(
+                  el(
+                    "td",
+                    "",
+                    fi === 0
+                      ? "G" + (gi + 1) + " · " + files.length + " copies"
+                      : "",
+                  ),
+                  el("td", "name", name),
+                  el("td", "", folder),
+                  el("td", "", (fsz / 1024).toFixed(1) + " KB"),
+                  el("td", "", kind),
+                  el("td", "", fi === 0 ? details : ""),
+                );
+                tbody.appendChild(tr);
               });
             });
-            tableHtml +=
-              "</tbody></table></div>" +
-              '<p class="dupe-summary">' +
-              dupGroups.length +
-              " duplicate group" +
-              (dupGroups.length === 1 ? "" : "s") +
-              " · " +
-              dupFiles +
-              " files · " +
-              (wasted / 1024).toFixed(1) +
-              " KB wasted (one copy of each group is kept)</p>";
-            outWrap.insertAdjacentHTML("afterend", tableHtml);
+            table.append(thead, tbody);
+            tableWrap.appendChild(table);
+            outWrap.after(
+              tableWrap,
+              el(
+                "p",
+                "dupe-summary",
+                dupGroups.length +
+                  " duplicate group" +
+                  (dupGroups.length === 1 ? "" : "s") +
+                  " · " +
+                  dupFiles +
+                  " files · " +
+                  (wasted / 1024).toFixed(1) +
+                  " KB wasted (one copy of each group is kept)",
+              ),
+            );
           }
           // ── WinDirStat-parity treemap + extension legend ──
           // stats returns extensions[{ext,count,size}]; render bytes as
@@ -1373,47 +1463,48 @@
             }));
             const rects = [];
             squarify(items, 0, 0, 100, 100, rects); // percentage space
-            let tmHtml = '<div class="treemap-wrap"><div class="treemap">';
+            // DOM-built: extension names come from filenames (untrusted).
+            const tmWrap = el("div", "treemap-wrap");
+            const tm = el("div", "treemap");
             rects.forEach((r) => {
               const hue = hueOf(r.item.ext);
-              tmHtml +=
-                '<div class="tm-cell" style="left:' +
-                r.x +
-                "%;top:" +
-                r.y +
-                "%;width:" +
-                r.w +
-                "%;height:" +
-                r.h +
-                "%;background:hsl(" +
-                hue +
-                ',55%,38%)" title="' +
+              const cell = el("div", "tm-cell", r.item.ext);
+              cell.style.left = r.x + "%";
+              cell.style.top = r.y + "%";
+              cell.style.width = r.w + "%";
+              cell.style.height = r.h + "%";
+              cell.style.background = "hsl(" + hue + ",55%,38%)";
+              cell.title =
                 r.item.ext +
                 " · " +
                 r.item.count +
                 " files · " +
                 (r.item.size / 1024).toFixed(1) +
-                ' KB"><span>' +
-                r.item.ext +
-                "</span></div>";
+                " KB";
+              tm.appendChild(cell);
             });
-            tmHtml += '</div><ul class="tm-legend">';
+            const legend = el("ul", "tm-legend");
             items.forEach((it) => {
-              tmHtml +=
-                '<li><span class="swatch" style="background:hsl(' +
-                hueOf(it.ext) +
-                ',55%,38%)"></span>' +
-                it.ext +
-                " · " +
-                it.count +
-                " files · " +
-                (it.size / 1024).toFixed(1) +
-                " KB · " +
-                (total ? ((it.size * 100) / total).toFixed(1) : 0) +
-                "%</li>";
+              const li = el("li");
+              const sw = el("span", "swatch");
+              sw.style.background = "hsl(" + hueOf(it.ext) + ",55%,38%)";
+              li.append(
+                sw,
+                document.createTextNode(
+                  it.ext +
+                    " · " +
+                    it.count +
+                    " files · " +
+                    (it.size / 1024).toFixed(1) +
+                    " KB · " +
+                    (total ? ((it.size * 100) / total).toFixed(1) : 0) +
+                    "%",
+                ),
+              );
+              legend.appendChild(li);
             });
-            tmHtml += "</ul></div>";
-            outWrap.insertAdjacentHTML("afterend", tmHtml);
+            tmWrap.append(tm, legend);
+            outWrap.after(tmWrap);
           }
           // Render history as a visual undo timeline — only real history
           // entries (carrying an operation type/timestamp), never the
@@ -1422,7 +1513,8 @@
             ? j.items.filter((it) => it && !Array.isArray(it.files))
             : [];
           if (histItems.length > 0) {
-            let tlHtml = '<ul class="undo-timeline">';
+            // DOM-built: op detail carries file paths (untrusted).
+            const tl = el("ul", "undo-timeline");
             histItems.slice(-20).forEach((item) => {
               const type = item.type || item.operation || "move";
               const cls = type.toLowerCase().includes("delete")
@@ -1431,12 +1523,18 @@
                   ? "rename"
                   : "move";
               const detail = item.source || item.path || item.description || "";
-              const time = item.timestamp ? new Date(item.timestamp * 1000).toLocaleString() : "";
-              tlHtml +=
-                '<li class="' + cls + '"><span class="op-type">' + type + '</span><span class="op-detail">' + detail + '</span><span class="op-time">' + time + "</span></li>";
+              const time = item.timestamp
+                ? new Date(item.timestamp * 1000).toLocaleString()
+                : "";
+              const li = el("li", cls);
+              li.append(
+                el("span", "op-type", type),
+                el("span", "op-detail", detail),
+                el("span", "op-time", time),
+              );
+              tl.appendChild(li);
             });
-            tlHtml += "</ul>";
-            outWrap.insertAdjacentHTML("afterend", tlHtml);
+            outWrap.after(tl);
           }
           outEl.textContent = (txt || "(empty response)").slice(0, 20000);
           log(
@@ -2495,12 +2593,12 @@
           const row = document.createElement("div");
           row.className = "f chips-row";
           row.title = fld.tip || "";
-          row.innerHTML =
-            "<span>" +
-            fld.l +
-            ' <span style="color:var(--acc)" title="' +
-            (fld.tip || "").replace(/"/g, "&quot;") +
-            '">ⓘ</span></span>';
+          const lbl = el("span");
+          const info = el("span", "", "ℹ");
+          info.style.color = "var(--acc)";
+          info.title = fld.tip || "";
+          lbl.append(document.createTextNode(fld.l + " "), info);
+          row.appendChild(lbl);
           const holder = document.createElement("span");
           holder.className = "chips";
           (fld.opts || []).forEach((o) => {
@@ -2528,12 +2626,12 @@
         const wrap = document.createElement("label");
         wrap.className = "f" + (fld.compact ? " compact" : "");
         wrap.title = fld.tip || "";
-        wrap.innerHTML =
-          "<span>" +
-          fld.l +
-          ' <span style="color:var(--acc)" title="' +
-          (fld.tip || "").replace(/"/g, "&quot;") +
-          '">ⓘ</span></span>';
+        const lbl = el("span");
+        const info = el("span", "", "ℹ");
+        info.style.color = "var(--acc)";
+        info.title = fld.tip || "";
+        lbl.append(document.createTextNode(fld.l + " "), info);
+        wrap.appendChild(lbl);
         let inp;
         if (fld.type === "check") {
           inp = document.createElement("input");

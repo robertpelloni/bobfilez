@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.5.187] - 2026-12-09 — XSS Hardening: Zero HTML-Injection Sinks in the Unified Dashboard
+
+- **All renderers converted from HTML-string building to DOM construction** (pi-lens no-inner-html-js blockers, P0 class): file paths, extension names, error strings and user-typed rule templates are attacker-controlled input (a crafted filename is a real vector), and the dupe table, treemap, treemap legend, undo timeline, both step-wizard review/done panes, the console log, and both field-label builders all flowed them into markup strings. Every one now builds DOM nodes via `el()` with `textContent` — untrusted strings can never become markup. The page now contains **zero** raw-markup assignment sinks.
+- **Console log hardened**: `log()` now parses only its trusted status prefix (`OK`/`FAIL` span) and appends the message tail as a text node; `e.message` and paths in log lines can no longer inject.
+- **Field labels hardened**: the ⓘ-tooltip label builder (chips row and standard fields) builds its caption via textContent instead of string-concatenated markup (tip text was previously only quote-escaped).
+- **One real regression caught and fixed during the conversion**: a duplicated `if (!moves.length) {` line in the organize wizard stole the try-block brace and broke the whole page script (`Unexpected token 'catch'`) — caught by the JS syntax gate before landing, not by eyeballing.
+- `esc()` retained as the sanctioned escape hatch for any future HTML-string path; a guard comment pins the no-sink rule.
+- **Verified**: 0 injection sinks by grep; UI JS syntax clean; 49/49 Node wiring tests pass.
+
 ## [6.5.186] - 2026-12-09 — Organize Step Wizard (Second §1.7 Consumer)
 
 - **Scan → Review → Apply wizard on the Organize surface** (UI_PARITY_SPEC.md §1.7, second consumer of the guided three-step flow). Step 1 previews every move via `/api/organize` dry-run (folder + rule template + one-click presets: by date, by extension, by folder+year); step 2 shows the full source→destination plan in the dupeGuru-parity table with a live "Apply N move(s)" button; step 3 applies journaled moves and states the reversal path (`fo undo` / History & Undo group) at the moment of use.
