@@ -1,4 +1,29 @@
-# Session Handoff - v6.5.171 (Honest Benchmarks + Dataset Baseline)
+# Session Handoff - v6.5.172 (Parallel std Scanner)
+
+## Session 65 (2026-12-08) — v6.5.172
+
+### What landed
+
+- **Parallel std scanner** (Phase A I/O target): `StdFsScanner` walks
+  directories on a bounded worker pool (min(8, hw-concurrency)
+  threads, shared queue, per-worker shards merged + URI-sorted for
+  deterministic output). Safety semantics preserved exactly:
+  per-level error-code walks (MAX_PATH crash fix), quarantine
+  (to-delete/) skip, NTFS-junction link skip, ext filter, file roots.
+- **Measured on full datasets**: 2.5x / 5.6x / **6.8x** speedup on
+  small/medium/large (14.4->5.8, 94.0->16.8, 728.2->106.8 ms).
+  Toy ~200-file fixture gains little (thread-spawn overhead).
+- **Verified**: 13/13 scanner + deep-walk tests; full suite green
+  (581 pass / 1 skip / 0 fail).
+
+### Gotchas (successors)
+
+- Scan output order is now deterministic-by-URI (was DFS-LIFO).
+  No test depended on the old order, but anything diffing scan
+  output across versions will see reordered results.
+- The worker-pool pattern (queue + outstanding counter + per-worker
+  shards + notify_all on zero) matches the v6.5.166 parallel-search
+  pattern — reuse it for the next I/O-bound pass.
 
 ## Session 64 (2026-12-08) — v6.5.171
 
