@@ -19,8 +19,11 @@
 ### Gotchas (successors)
 
 - Thread-captures-this + owner destruction is the recurring bug
-  class here (EnhancedCopyEngine's detached thread is the known
-  deliberate exception). When adding engines with worker threads,
+  class here. All known members are now closed: AutoDev loop join
+  (v6.5.151), EnhancedCopyEngine managed workers (earlier session —
+  verified this session: no `.detach()` remains anywhere, destructor
+  joins outside queue_mtx_, 5x stress run clean), and the OmniFlow
+  watcher (this session). When adding engines with worker threads,
   join in the destructor and add a destroy-while-live test.
 
 ## Session 67 (2026-12-08) — v6.5.174
