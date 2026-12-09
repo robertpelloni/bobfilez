@@ -1,5 +1,11 @@
 # Changelog
 
+## [6.5.185] - 2026-12-09 — CCleaner-Parity Cleanup Wizard (Last Open §3 Gap Closed)
+
+- **Scan → Review → Clean wizard on the Duplicates surface** (UI_PARITY_SPEC.md §1.7): the guided three-step cleanup flow — CCleaner's core interaction pattern. Step 1 (Scan) runs a dry-run through `/api/delete-duplicates` (the bridge populates duplicate groups internally first) with folder + Keep strategy inputs; step 2 (Review) shows every keep/quarantine decision in the dupeGuru-parity table (✓ keep in green, → quarantine in amber, one row per file, summary line with group/kept/quarantine counts and strategy); step 3 (Clean) applies and states the safety guarantee at the moment of use: quarantined into `to-delete/`, never hard-deleted, restorable with `fo undo --restore`. Back and Start-over navigation; empty-result path says "nothing to clean" instead of dead-ending.
+- **With this, every §3 parity gap in the spec register is closed**: Everything filter chips (6.5.182), keyboard-first chrome (6.5.184), WinDirStat web treemap (6.5.183), dupeGuru match-%/color-group results (6.5.181), CCleaner step wizard (this release). The customer-facing surface now presents competitor-equivalent layout and function in every catalogued dimension, with the unique/beyond-competition layer behind the Standard/Power switch.
+- **Verified**: UI JS syntax clean; 49/49 Node wiring tests pass.
+
 ## [6.5.184] - 2026-12-09 — Keyboard-First Chrome (Search Parity Gap Closed)
 
 - **Keyboard shortcuts on the unified dashboard** (UI_PARITY_SPEC.md §1.2 parity gap closed — the last Everything-parity item on Search): **`/`** or **`Ctrl+K`** jumps to the Search input (with select-all so typing replaces the query), **`Esc`** releases the focused control back to browsing. Suppressed while typing in any input/textarea/select/contenteditable so a literal slash in a query is never stolen, and `preventDefault` keeps the pressed key from landing in the freshly focused input.

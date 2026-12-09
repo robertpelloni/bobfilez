@@ -441,6 +441,48 @@
         margin-right: 5px;
         vertical-align: middle;
       }
+      /* CCleaner-parity cleanup wizard (parity surface, UI_PARITY_SPEC.md
+         §1.7): Scan → Review → Clean steps with one primary action per
+         step, so an intimidating cleanup becomes three small decisions. */
+      .wiz {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px;
+        margin: 12px 0;
+        background: rgba(10, 15, 31, 0.5);
+      }
+      .wiz-steps {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .wiz-step {
+        flex: 1;
+        text-align: center;
+        padding: 6px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        color: var(--mut);
+        font-size: 12px;
+      }
+      .wiz-step.active {
+        border-color: var(--acc);
+        color: var(--acc);
+        background: rgba(56, 189, 248, 0.1);
+      }
+      .wiz-step.done {
+        border-color: var(--ok);
+        color: var(--ok);
+      }
+      .wiz-pane[hidden] {
+        display: none;
+      }
+      .wiz-keep {
+        color: var(--ok);
+      }
+      .wiz-gone {
+        color: var(--warn);
+      }
       .undo-timeline {
         margin: 10px 0;
         padding: 0;
@@ -621,6 +663,59 @@
           Find byte-identical and near-identical files. Safe deletion always
           previews first.
         </p>
+        <!-- CCleaner-parity cleanup wizard (UI_PARITY_SPEC.md §1.7):
+             Scan → Review → Clean. Step 1 runs a dry-run (the bridge
+             populates duplicate groups internally first), step 2 shows
+             every keep/quarantine decision for review, step 3 applies —
+             and "clean" means quarantine into to-delete/, never a hard
+             delete. Start over returns to step 1 with the same folder. -->
+        <div class="wiz" id="clean-wiz">
+          <div class="wiz-steps">
+            <div class="wiz-step active" id="wiz-step-1">1 · Scan</div>
+            <div class="wiz-step" id="wiz-step-2">2 · Review</div>
+            <div class="wiz-step" id="wiz-step-3">3 · Clean</div>
+          </div>
+          <div class="wiz-pane" id="wiz-pane-1">
+            <label class="f compact"
+              ><span
+                >Folder to clean
+                <span
+                  style="color: var(--acc)"
+                  title="Duplicates inside this folder are found and previewed. Nothing is touched until step 3."
+                  >ⓘ</span
+                ></span
+              ><input id="wiz-path" placeholder="D:/Downloads"
+            /></label>
+            <label class="f compact"
+              ><span
+                >Keep strategy
+                <span
+                  style="color: var(--acc)"
+                  title="Which copy survives in each group: oldest, newest, or shortest path. The others are quarantined."
+                  >ⓘ</span
+                ></span
+              ><select id="wiz-keep">
+                <option value="oldest">oldest</option>
+                <option value="newest">newest</option>
+                <option value="shortest">shortest path</option>
+              </select>
+            </label>
+            <button class="go" id="wiz-scan" onclick="wizScan()">
+              Scan &amp; preview
+            </button>
+          </div>
+          <div class="wiz-pane" id="wiz-pane-2" hidden>
+            <div id="wiz-review"></div>
+            <button class="go ghost" onclick="wizGo(1)">← Back</button>
+            <button class="go warn" id="wiz-clean" onclick="wizClean()">
+              Quarantine marked copies
+            </button>
+          </div>
+          <div class="wiz-pane" id="wiz-pane-3" hidden>
+            <div id="wiz-done"></div>
+            <button class="go ghost" onclick="wizGo(1)">↺ Start over</button>
+          </div>
+        </div>
       </div>
       <div id="sec-b"></div>
 
@@ -819,6 +914,122 @@
           }
         }
       });
+      // ── CCleaner-parity cleanup wizard (UI_PARITY_SPEC.md §1.7) ──
+      // Scan → Review → Clean over /api/delete-duplicates. Step 1 is
+      // always a dry-run; the bridge populates the duplicate groups
+      // internally first. Step 3 "clean" quarantines into to-delete/
+      // (never a hard delete), and the done pane says so — the same
+      // guarantee as the Safety Contract, stated at the moment of use.
+      const wizGo = (step) => {
+        for (let i = 1; i <= 3; i++) {
+          const pane = document.getElementById("wiz-pane-" + i);
+          const chip = document.getElementById("wiz-step-" + i);
+          if (pane) pane.hidden = i !== step;
+          if (chip) {
+            chip.classList.toggle("active", i === step);
+            chip.classList.toggle("done", i < step);
+          }
+        }
+      };
+      let wizPlan = null; // last dry-run plan, reused verbatim for apply
+      async function wizScan() {
+        const path = (document.getElementById("wiz-path") || {}).value || "";
+        const keep = (document.getElementById("wiz-keep") || {}).value || "oldest";
+        const btn = document.getElementById("wiz-scan");
+        if (!path.trim()) {
+          alert("Enter a folder to clean first.");
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = "Scanning…";
+        try {
+          const r = await fetch("/api/delete-duplicates", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ path: path.trim(), keep, dryRun: true }),
+          });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+          wizPlan = { path: path.trim(), keep };
+          const res = j.results || [];
+          if (!res.length) {
+            document.getElementById("wiz-review").innerHTML =
+              '<p class="why">No duplicates found — nothing to clean. ' +
+              (j.groups || 0) +
+              " group(s) scanned.</p>";
+            document.getElementById("wiz-clean").style.display = "none";
+          } else {
+            // Review table mirrors the dupeGuru parity columns: one row
+            // per file, keep rows green, quarantine rows amber.
+            let html =
+              '<p class="dupe-summary">' +
+              (j.groups || 0) +
+              " group(s) · " +
+              (j.kept || 0) +
+              " kept · " +
+              (j.deleted || 0) +
+              " to quarantine · strategy " +
+              (j.strategy || keep) +
+              "</p><div class=\"dupe-table-wrap\"><table class=\"dupe-table\"><thead><tr>" +
+              "<th>Decision</th><th>File</th></tr></thead><tbody>";
+            res.forEach((grp) => {
+              html +=
+                '<tr class="grp-a"><td class="wiz-keep">✓ keep</td><td class="name">' +
+                grp.kept +
+                "</td></tr>";
+              (grp.deleted || []).forEach((d) => {
+                html +=
+                  '<tr class="grp-b"><td class="wiz-gone">→ quarantine</td><td>' +
+                  d +
+                  "</td></tr>";
+              });
+            });
+            html += "</tbody></table></div>";
+            document.getElementById("wiz-review").innerHTML = html;
+            document.getElementById("wiz-clean").style.display = "";
+          }
+          wizGo(2);
+          log('<span class="o">OK</span> cleanup preview: ' + res.length + " group(s)", "o");
+        } catch (e) {
+          alert("Scan failed: " + e.message);
+          log('<span class="e">FAIL</span> cleanup preview: ' + e.message, "e");
+        }
+        btn.disabled = false;
+        btn.textContent = "Scan & preview";
+      }
+      async function wizClean() {
+        if (!wizPlan) return;
+        const btn = document.getElementById("wiz-clean");
+        btn.disabled = true;
+        btn.textContent = "Quarantining…";
+        try {
+          const r = await fetch("/api/delete-duplicates", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              path: wizPlan.path,
+              keep: wizPlan.keep,
+              dryRun: false,
+            }),
+          });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+          document.getElementById("wiz-done").innerHTML =
+            '<p class="why">Done — ' +
+            (j.deleted || 0) +
+            " file(s) quarantined into <code>" +
+            (j.to_delete || "to-delete/") +
+            "</code>. Nothing is ever hard-deleted; restore any file with " +
+            "<code>fo undo --restore</code>.</p>";
+          wizGo(3);
+          log('<span class="o">OK</span> quarantined ' + (j.deleted || 0) + " file(s)", "o");
+        } catch (e) {
+          alert("Quarantine failed: " + e.message);
+          log('<span class="e">FAIL</span> quarantine: ' + e.message, "e");
+        }
+        btn.disabled = false;
+        btn.textContent = "Quarantine marked copies";
+      }
       const $ = (s, r) => (r || document).querySelector(s);
       function log(msg, cls) {
         const c = $("#console");

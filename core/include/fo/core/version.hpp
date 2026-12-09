@@ -4,6 +4,6 @@
 
 namespace fo::core {
 
-constexpr std::string_view FO_VERSION = "6.5.184";
+constexpr std::string_view FO_VERSION = "6.5.185";
 
 } // namespace fo::core
