@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.186] - 2026-12-09 — Organize Step Wizard (Second §1.7 Consumer)
+
+- **Scan → Review → Apply wizard on the Organize surface** (UI_PARITY_SPEC.md §1.7, second consumer of the guided three-step flow). Step 1 previews every move via `/api/organize` dry-run (folder + rule template + one-click presets: by date, by extension, by folder+year); step 2 shows the full source→destination plan in the dupeGuru-parity table with a live "Apply N move(s)" button; step 3 applies journaled moves and states the reversal path (`fo undo` / History & Undo group) at the moment of use.
+- **Rule templates documented where they're typed**: the rule field's ⓘ tooltip and the wizard comment carry the real token set (`{year} {month} {day} {ext} {extension} {name} {filename} {parent}` — `rule_engine.cpp` `expand_template`), ending the long-standing confusion between CLI enum guesses and the actual template contract (research this session: `--rule=` forwards to `add_rule({"cli_rule", "", template})`, tokens expand per file).
+- **Shared `stepSwitch` navigation**: the cleanup and organize wizards now drive identical three-pane/step-chip navigation from one implementation (`stepSwitch(prefix, step)`; `wizGo`/`orgGo` are thin bindings). Zero divergence between the two flows going forward.
+- **Verified**: UI JS syntax clean; 49/49 Node wiring tests pass.
+
 ## [6.5.185] - 2026-12-09 — CCleaner-Parity Cleanup Wizard (Last Open §3 Gap Closed)
 
 - **Scan → Review → Clean wizard on the Duplicates surface** (UI_PARITY_SPEC.md §1.7): the guided three-step cleanup flow — CCleaner's core interaction pattern. Step 1 (Scan) runs a dry-run through `/api/delete-duplicates` (the bridge populates duplicate groups internally first) with folder + Keep strategy inputs; step 2 (Review) shows every keep/quarantine decision in the dupeGuru-parity table (✓ keep in green, → quarantine in amber, one row per file, summary line with group/kept/quarantine counts and strategy); step 3 (Clean) applies and states the safety guarantee at the moment of use: quarantined into `to-delete/`, never hard-deleted, restorable with `fo undo --restore`. Back and Start-over navigation; empty-result path says "nothing to clean" instead of dead-ending.

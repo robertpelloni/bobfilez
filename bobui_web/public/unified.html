@@ -737,6 +737,81 @@
           Sort into rule-based folders, rename individually or in bulk, prune
           stale database entries.
         </p>
+        <!-- CCleaner-parity organize wizard (UI_PARITY_SPEC.md §1.7):
+             Scan → Review → Apply over /api/organize. Rules are path
+             templates — {year} {month} {day} {ext} {extension} {name}
+             {filename} {parent} expand per file (rule_engine.cpp). Step 1
+             previews every move; step 3 applies journaled moves that
+             `fo undo` reverses as one batch. -->
+        <div class="wiz" id="org-wiz">
+          <div class="wiz-steps">
+            <div class="wiz-step active" id="org-step-1">1 · Scan</div>
+            <div class="wiz-step" id="org-step-2">2 · Review</div>
+            <div class="wiz-step" id="org-step-3">3 · Apply</div>
+          </div>
+          <div class="wiz-pane" id="org-pane-1">
+            <label class="f compact"
+              ><span
+                >Folder to organize
+                <span
+                  style="color: var(--acc)"
+                  title="Files in this folder are sorted into subfolders by the rule template below. Previewed first; nothing moves until step 3."
+                  >ⓘ</span
+                ></span
+              ><input id="org-path" placeholder="D:/Downloads"
+            /></label>
+            <label class="f compact"
+              ><span
+                >Rule template
+                <span
+                  style="color: var(--acc)"
+                  title="Path template expanded per file. Tokens: {year} {month} {day} {ext} {extension} {name} {filename} {parent}. Example: /Photos/{year}/{month}"
+                  >ⓘ</span
+                ></span
+              ><input
+                id="org-rule"
+                value="/{year}/{month}"
+                placeholder="/Photos/{year}/{month}"
+            /></label>
+            <div style="margin: 6px 0 10px">
+              <button
+                class="chip"
+                onclick="document.getElementById('org-rule').value='/{year}/{month}'"
+                title="Sort into year/month folders by file date"
+              >
+                by date
+              </button>
+              <button
+                class="chip"
+                onclick="document.getElementById('org-rule').value='/{ext}'"
+                title="Sort into one folder per extension"
+              >
+                by extension
+              </button>
+              <button
+                class="chip"
+                onclick="document.getElementById('org-rule').value='/{parent}/{year}'"
+                title="Keep source-folder grouping, then by year"
+              >
+                by folder + year
+              </button>
+            </div>
+            <button class="go" id="org-scan" onclick="orgScan()">
+              Preview moves
+            </button>
+          </div>
+          <div class="wiz-pane" id="org-pane-2" hidden>
+            <div id="org-review"></div>
+            <button class="go ghost" onclick="orgGo(1)">← Back</button>
+            <button class="go warn" id="org-apply" onclick="orgApply()">
+              Apply moves
+            </button>
+          </div>
+          <div class="wiz-pane" id="org-pane-3" hidden>
+            <div id="org-done"></div>
+            <button class="go ghost" onclick="orgGo(1)">↺ Start over</button>
+          </div>
+        </div>
       </div>
       <div id="sec-c"></div>
 
@@ -920,10 +995,15 @@
       // internally first. Step 3 "clean" quarantines into to-delete/
       // (never a hard delete), and the done pane says so — the same
       // guarantee as the Safety Contract, stated at the moment of use.
-      const wizGo = (step) => {
+      // Shared step-wizard switcher: drives any <p>-pane/step-chip pair
+      // by id prefix ("wiz" = cleanup, "org" = organize). Both wizards
+      // use the same three-pane Scan→Review→Apply contract
+      // (UI_PARITY_SPEC.md §1.7), so the navigation logic is identical
+      // and lives in exactly one place.
+      const stepSwitch = (p, step) => {
         for (let i = 1; i <= 3; i++) {
-          const pane = document.getElementById("wiz-pane-" + i);
-          const chip = document.getElementById("wiz-step-" + i);
+          const pane = document.getElementById(p + "-pane-" + i);
+          const chip = document.getElementById(p + "-step-" + i);
           if (pane) pane.hidden = i !== step;
           if (chip) {
             chip.classList.toggle("active", i === step);
@@ -931,6 +1011,7 @@
           }
         }
       };
+      const wizGo = (step) => stepSwitch("wiz", step);
       let wizPlan = null; // last dry-run plan, reused verbatim for apply
       async function wizScan() {
         const path = (document.getElementById("wiz-path") || {}).value || "";
@@ -1029,6 +1110,115 @@
         }
         btn.disabled = false;
         btn.textContent = "Quarantine marked copies";
+      }
+      // ── Organize wizard (Scan → Review → Apply, UI_PARITY_SPEC.md
+      // §1.7 second consumer). Rules are PATH TEMPLATES, not enum names:
+      // /api/organize forwards --rule=<template> and rule_engine expands
+      // {year} {month} {day} {ext} {extension} {name} {filename} {parent}
+      // (rule_engine.cpp expand_template). Preview is a dry-run; apply is
+      // journaled, so /api/undo reverses the whole batch.
+      const orgGo = (step) => stepSwitch("org", step);
+      let orgPlan = null; // {path, rule, count} from the dry-run
+      async function orgScan() {
+        const path = (document.getElementById("org-path") || {}).value || "";
+        const rule = (document.getElementById("org-rule") || {}).value || "";
+        const btn = document.getElementById("org-scan");
+        if (!path.trim() || !rule.trim()) {
+          alert("Enter a folder and a rule template first.");
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = "Scanning…";
+        try {
+          const r = await fetch("/api/organize", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              paths: [path.trim()],
+              rule: rule.trim(),
+              dryRun: true,
+            }),
+          });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+          const moves = j.moves || [];
+          orgPlan = { path: path.trim(), rule: rule.trim(), count: moves.length };
+          if (!moves.length) {
+            document.getElementById("org-review").innerHTML =
+              '<p class="why">No files match — nothing to organize. ' +
+              (j.failed ? j.failed + " file(s) failed." : "") +
+              "</p>";
+            document.getElementById("org-apply").style.display = "none";
+          } else {
+            // Review table: source → destination per file. Parity with
+            // the dupeGuru table shape so the two wizards feel identical.
+            let html =
+              '<p class="dupe-summary">' +
+              moves.length +
+              " move(s) planned · rule <code>" +
+              (j.rule || orgPlan.rule) +
+              "</code>" +
+              (j.failed ? " · " + j.failed + " failed" : "") +
+              '</p><div class="dupe-table-wrap"><table class="dupe-table"><thead><tr>' +
+              "<th>Source</th><th>Destination</th></tr></thead><tbody>";
+            moves.forEach((m) => {
+              html +=
+                '<tr class="grp-a"><td class="name">' +
+                m.source +
+                '</td><td class="wiz-keep">→ ' +
+                m.dest +
+                "</td></tr>";
+            });
+            html += "</tbody></table></div>";
+            document.getElementById("org-review").innerHTML = html;
+            const apply = document.getElementById("org-apply");
+            apply.style.display = "";
+            apply.textContent = "Apply " + moves.length + " move(s)";
+          }
+          orgGo(2);
+          log(
+            '<span class="o">OK</span> organize preview: ' + moves.length + " move(s)",
+            "o",
+          );
+        } catch (e) {
+          alert("Preview failed: " + e.message);
+          log('<span class="e">FAIL</span> organize preview: ' + e.message, "e");
+        }
+        btn.disabled = false;
+        btn.textContent = "Preview moves";
+      }
+      async function orgApply() {
+        if (!orgPlan) return;
+        const btn = document.getElementById("org-apply");
+        btn.disabled = true;
+        btn.textContent = "Applying…";
+        try {
+          const r = await fetch("/api/organize", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              paths: [orgPlan.path],
+              rule: orgPlan.rule,
+              dryRun: false,
+            }),
+          });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error || "HTTP " + r.status);
+          document.getElementById("org-done").innerHTML =
+            '<p class="why">Done — ' +
+            (j.moved != null ? j.moved : (j.moves || []).length) +
+            " file(s) organized" +
+            (j.failed ? " · " + j.failed + " failed" : "") +
+            ". Moves are journaled: reverse the whole batch with " +
+            "<code>fo undo</code> (or the History &amp; Undo group).</p>";
+          orgGo(3);
+          log('<span class="o">OK</span> organize applied', "o");
+        } catch (e) {
+          alert("Apply failed: " + e.message);
+          log('<span class="e">FAIL</span> organize apply: ' + e.message, "e");
+        }
+        btn.disabled = false;
+        btn.textContent = "Apply " + (orgPlan ? orgPlan.count : "") + " move(s)";
       }
       const $ = (s, r) => (r || document).querySelector(s);
       function log(msg, cls) {
