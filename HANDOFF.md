@@ -1,4 +1,35 @@
-# Session Handoff - v6.5.178 (Duplicate-Finder Consolidation)
+# Session Handoff - v6.5.185 (UI Parity Program)
+
+## Session 71 (2026-12-09) — v6.5.180–185 UI Parity Program
+
+### What landed
+
+- **`docs/UI_PARITY_SPEC.md`**: element inventory of dupeGuru, CCleaner,
+  Everything, WinDirStat with a gap register closed one release per gap.
+- **Standard/Power tier switch** (v6.5.180): `data-tier="power"` items hide
+  in Standard view (best-of-all-worlds behind an uncluttered default);
+  localStorage-backed; `#fff` ⇒ `--mut` on card why-lines for AA contrast.
+- **v6.5.181**: dupeGuru parity tables (`dupeGroups` renderer: Path/Size/Modified
+  + Details column with Match %/SHA-256/mode) and match-%/color-group styling.
+  Fixed two release-blocking defects caught live: orphan `exportPath` hook in
+  react/app.js (tab switch crash) and the export Save button gate in unified.html.
+- **v6.5.182**: Everything filter chips (extension-class chips, AND semantics;
+  documented the server-side Include-ext vs `--exclude` distinction).
+- **v6.5.183**: WinDirStat squarify treemap + extension legend on Stats.
+- **v6.5.184**: keyboard-first chrome — `/` and `Ctrl+K` focus search, `Esc`
+  releases; typing-state guard so slashes in queries are never stolen.
+- **v6.5.185**: CCleaner Scan→Review→Clean wizard (dry-run → per-file review
+  table → quarantine apply with the safety statement at the moment of use).
+- All spec §3 parity gaps closed. Wiring tests green every release (49/49).
+  Live-validated against the running dashboard (35 parity markers served).
+
+### Known issues / next steps
+
+1. Per-directory usage treemap (natural next consumer of the squarify helper).
+2. Extend the step-wizard pattern to Organize (sort preview → apply).
+3. Verify user-facing discoverability of the Standard/Power switch.
+4. Cross-agent audit legs (muse.ai/Gemini/ChatGPT) still auth-walled in Edge;
+   owner unblock needed.
 
 ## Session 70 (2026-12-09) — v6.5.178
 
