@@ -1,5 +1,6 @@
 #include "fo/core/engine.hpp"
 #include "fo/core/path_locale.hpp"
+#include "fo/core/duplicate_finders.hpp"
 #include "fo/core/operation_repository.hpp"
 #include "fo/core/ads_cache.hpp"
 #include "fo/core/search_interface.hpp"
@@ -226,7 +227,7 @@ std::vector<FileInfo> Engine::scan(const std::vector<std::filesystem::path>& roo
 
 std::vector<DuplicateGroup> Engine::find_duplicates(const std::vector<FileInfo>& files) {
     if (!hasher_) throw std::runtime_error("hasher not found: " + cfg_.hasher);
-    // use size+fast64 strategy for now
+    // Canonical consolidated finder (size+fast64, parallel, ADS-cache aware).
     SizeHashDuplicateFinder local(cfg_.use_ads_cache);
     auto groups = local.group(files, *hasher_);
 
@@ -254,69 +255,6 @@ std::vector<DuplicateGroup> Engine::find_duplicates(const std::vector<FileInfo>&
         throw;
     }
 
-    return groups;
-}
-
-std::vector<DuplicateGroup> Engine::SizeHashDuplicateFinder::group(const std::vector<FileInfo>& files, IHasher& hasher) {
-    // Forward to the implementation in dupe_size_fast.cpp without exposing it
-    // Duplicate minimal logic here to avoid cross-odr issues
-    //
-    // Hardlink collapse first (alias-boundary class): two
-    // names for one inode are one file. Grouping them claims
-    // reclaimable bytes that unlinking cannot free, so keep
-    // a single representative per file identity.
-    std::vector<const FileInfo*> distinct;
-    distinct.reserve(files.size());
-    {
-        std::unordered_map<std::string, bool> seen_ids;
-        for (auto& f : files) {
-            auto id = OperationRepository::file_identity(std::filesystem::path(f.uri));
-            if (!id.empty()) {
-                if (seen_ids.count(id)) continue;
-                seen_ids[id] = true;
-            }
-            distinct.push_back(&f);
-        }
-    }
-    std::unordered_map<std::uintmax_t, std::vector<const FileInfo*>> by_size;
-    by_size.reserve(distinct.size());
-    for (auto* fp : distinct) {
-        if (fp->size == static_cast<std::uintmax_t>(-1)) continue;
-        by_size[fp->size].push_back(fp);
-    }
-
-    std::vector<DuplicateGroup> groups;
-    for (auto& kv : by_size) {
-        auto& vec = kv.second;
-        if (vec.size() < 2) continue;
-        std::unordered_map<std::string, std::vector<const FileInfo*>> by_fast;
-        for (auto* fi : vec) {
-            std::string h;
-
-            // Try ADS cache first if enabled
-            if (use_ads_) {
-                auto cached = ADSCache::get_hash(fi->uri, "fast64");
-                if (cached) {
-                    h = *cached;
-                } else {
-                    h = hasher.fast64(fi->uri);
-                    ADSCache::set_hash(fi->uri, "fast64", h);
-                }
-            } else {
-                h = hasher.fast64(fi->uri);
-            }
-
-            by_fast[h].push_back(fi);
-        }
-        for (auto& hv : by_fast) {
-            if (hv.second.size() < 2) continue;
-            DuplicateGroup g;
-            g.size = kv.first;
-            g.fast64 = hv.first;
-            for (auto* fi : hv.second) g.files.push_back(*fi);
-            groups.push_back(std::move(g));
-        }
-    }
     return groups;
 }
 

@@ -1,31 +1,35 @@
-# Session Handoff - v6.5.177 (Parallel-Gate Stability)
+# Session Handoff - v6.5.178 (Duplicate-Finder Consolidation)
 
-## Session 69b (2026-12-09) — v6.5.177
+## Session 70 (2026-12-09) — v6.5.178
 
 ### What landed
 
-- **NexusImpl lost-wakeup fixed (real production hang class)**: the
-  destructor cleared `running_` + `notify_all()` without holding
-  `queue_mutex_` — a worker between predicate-eval and `wait()`
-  enqueue missed the wake-up and slept forever, hanging `join()`.
-  Symptoms it explained at once: `RegistryFixture.FlowFailure-
-  Propagates` 120s ctest timeouts at `[ RUN ]`, and stress processes
-  that printed PASSED then never exited. `execute_workflow` builds a
-  throwaway 32-worker Nexus per call just to report 2 metrics, so
-  flow tests hit the race constantly. Fixed per the textbook CV
-  pattern (state change under the mutex); `resource_cv_` waiters get
-  a wake-up too. Guard: `NexusTest.RapidConstructionTeardownNever-
-  Hangs` (8-thread construct/destroy hammer; end-of-test = pass).
-- **Fixture-collision sweep closed**: 10 fixtures used fixed
-  CWD/temp dir names shared across concurrently-running test
-  processes (gtest_discover_tests = one process per case). One
-  case's TearDown remove_all() ate siblings' fixtures mid-run — the
-  mechanism behind the old v6.5.151 “5 parallel-interference
-  failures”. All per-test-name unique now (CliFixture pattern).
-- **Watcher tests load-tolerant**: the two fixed-sleep/single-assert
-  watcher tests now poll with a bounded deadline.
-- **Verified: 5 consecutive `ctest -j8` gates, 591/591 each.** The
-  parallel gate is real now, not luck.
+- **Duplicate-finder ODR violation fixed by consolidation**: three
+  divergent `SizeHashDuplicateFinder` definitions existed — the
+  header-declared `fo::core` one (serial, hashed every file),
+  `core/src/dupe_size_fast.cpp` (a rogue second definition of the
+  SAME class name with the better size-first bucketing algorithm —
+  the linker silently resolved the ODR violation by link order), and
+  `Engine`'s private nested copy (ADS cache + hardlink collapse).
+  All three merged into the canonical `core/src/duplicate_finders.cpp`:
+  size-first bucketing, unknown-size (`UINTMAX_MAX`) filter, hardlink
+  collapse via `file_identity`, ADS hash cache behind `use_ads`, and
+  parallel hashing on a bounded pool (`min(n, hw, 8)`). Grouping is
+  deterministic (sorted map on (size, fast64), input order within
+  groups) regardless of thread scheduling. `dupe_size_fast.cpp` is an
+  archived provenance stub — do not reintroduce class defs there.
+- **`SizeHashByteDuplicateFinder` parallelized too** (two-tier design
+  kept: prefilter → byte-verify); the byte-verify compares run on the
+  same bounded pool with results collected by index.
+- **10 new finder tests** (previously dormant `DupeFinderTest`), incl.
+  `ByteFinderRejectsFast64Collision`: two 96KB files identical in
+  fast64's sampled first/middle/last-16KB windows but different in the
+  unsampled gap — size+fast64 groups them (by design, cheap prefilter),
+  the byte-verifying finder must reject. Plus determinism-across-runs,
+  hardlink collapse, unknown-size skip, ADS/plain parity.
+- **Benchmark: `BM_Dataset_DupeGroup` 85.47ms → 31.65ms (2.7×)** on the
+  176-file dataset; HashDuplicatesFast/Strong unchanged (no regression).
+- **Verified**: 0 warnings /W4 MSVC, **601/601 ctest**, 10/10 finder tests.
 
 ### Gotchas (successors)
 

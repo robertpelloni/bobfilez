@@ -77,16 +77,6 @@ public:
     AutonomousHealth get_autonomous_health();
 
 private:
-    // local implementation of duplicate finder from dupe_size_fast.cpp
-    class SizeHashDuplicateFinder : public IDuplicateFinder {
-    public:
-        explicit SizeHashDuplicateFinder(bool use_ads = false) : use_ads_(use_ads) {}
-        std::string name() const override { return "size+fast64"; }
-        std::vector<DuplicateGroup> group(const std::vector<FileInfo>& files, IHasher& hasher) override;
-    private:
-        bool use_ads_ = false;
-    };
-
     EngineConfig cfg_{};
     std::unique_ptr<IFileScanner> scanner_{};
     std::unique_ptr<IHasher> hasher_{};

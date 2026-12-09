@@ -212,6 +212,7 @@ BENCHMARK_REGISTER_F(SearchFixture, ContentLiteral);
 // ── Linter Benchmark ──────────────────────────────────────────────────
 
 #include "fo/core/lint_interface.hpp"
+#include "fo/core/duplicate_finders.hpp"
 
 static void BM_Linter_Std(benchmark::State& state) {
     fo::core::register_all_providers();
@@ -388,5 +389,38 @@ static void BM_Dataset_MetadataExif(benchmark::State& state) {
     }
 }
 BENCHMARK(BM_Dataset_MetadataExif);
+
+// End-to-end duplicate grouping (size-first bucketing + fast64 over
+// same-size candidates) — the Engine::find_duplicates hot path.
+// Kept separate from BM_Dataset_HashDuplicatesFast (raw hasher
+// throughput) so grouping/bucketing overhead is visible too.
+static void BM_Dataset_DupeGroup(benchmark::State& state) {
+    fs::path root = bench_dataset_root() / "duplicates";
+    if (!fs::exists(root)) {
+        state.SkipWithError("dataset missing; run: python benchmarks/make_datasets.py");
+        return;
+    }
+    auto hasher = fo::core::Registry<fo::core::IHasher>::instance().create("fast64");
+    if (!hasher) { state.SkipWithError("fast64 hasher not found"); return; }
+    std::vector<fs::path> paths = collect_files(root);
+    if (paths.empty()) { state.SkipWithError("dataset has no files"); return; }
+    std::vector<fo::core::FileInfo> files;
+    files.reserve(paths.size());
+    for (const auto& p : paths) {
+        std::error_code ec;
+        auto sz = fs::file_size(p, ec);
+        if (ec) continue;
+        fo::core::FileInfo fi;
+        fi.uri = p.string();
+        fi.size = sz;
+        files.push_back(fi);
+    }
+    for (auto _ : state) {
+        auto groups = fo::core::SizeHashDuplicateFinder().group(files, *hasher);
+        benchmark::DoNotOptimize(groups);
+    }
+    state.SetItemsProcessed(state.iterations() * static_cast<long long>(files.size()));
+}
+BENCHMARK(BM_Dataset_DupeGroup);
 
 BENCHMARK_MAIN();
