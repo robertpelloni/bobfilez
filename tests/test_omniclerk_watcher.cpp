@@ -11,10 +11,19 @@ using namespace fo::core;
 
 class OmniClerkWatcherTest : public ::testing::Test {
 protected:
-    std::filesystem::path inbox = "test_inbox";
-    std::filesystem::path archive = "test_archive";
+    std::filesystem::path inbox;
+    std::filesystem::path archive;
 
     void SetUp() override {
+        // Unique per test case: gtest_discover_tests runs each case as
+        // its own process in a shared CWD, so fixed dir names let a
+        // concurrent sibling's TearDown remove_all() this test's
+        // fixtures mid-run (the old parallel-gate interference class).
+        auto base = std::filesystem::temp_directory_path() /
+                    ("bobfilez-clerk-" + std::string(::testing::UnitTest::GetInstance()
+                                                         ->current_test_info()->name()));
+        inbox = base / "test_inbox";
+        archive = base / "test_archive";
         std::filesystem::create_directories(inbox);
         std::filesystem::create_directories(archive);
     }
@@ -42,20 +51,25 @@ TEST_F(OmniClerkWatcherTest, RealTimeTrigger) {
         ofs.flush();
     }
 
-    // Wait for debounce and processing
-    // Debounce is 1s, processing is ~1.2s
-    std::this_thread::sleep_for(std::chrono::milliseconds(3000));
+    // Poll instead of one fixed sleep: debounce is 1s and processing
+    // ~1.2s on an idle box, but under parallel test load the watcher
+    // startup and debounce slip well past any fixed deadline - a
+    // single-shot check turned that scheduling noise into a false
+    // failure. Bounded polling keeps the same assertion while
+    // tolerating load; the bound is generous but finite.
+    bool found = false;
+    for (int i = 0; i < 150 && !found; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        for (auto& rec : clerk->get_processing_history()) {
+            if (rec.original_path.filename() == "new_document.pdf") {
+                found = true;
+                break;
+            }
+        }
+    }
 
     auto history = clerk->get_processing_history();
     EXPECT_GE(history.size(), 1);
-    
-    bool found = false;
-    for (auto& rec : history) {
-        if (rec.original_path.filename() == "new_document.pdf") {
-            found = true;
-            break;
-        }
-    }
     EXPECT_TRUE(found);
 
     clerk->stop_listener();

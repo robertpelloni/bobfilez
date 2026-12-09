@@ -13,10 +13,17 @@ using namespace fo::core;
 
 class AutonomousSyncTest : public ::testing::Test {
 protected:
-    std::filesystem::path local_dir = "test_sync_local";
+    std::filesystem::path local_dir;
 
     void SetUp() override {
         register_all_providers();
+        // Unique per test case: gtest_discover_tests runs each case as
+        // its own process in a shared CWD, so a fixed dir name lets a
+        // concurrent sibling's TearDown remove_all() this test's
+        // fixtures mid-run (the old parallel-gate interference class).
+        local_dir = std::filesystem::temp_directory_path() /
+                    ("bobfilez-sync-" + std::string(::testing::UnitTest::GetInstance()
+                                                        ->current_test_info()->name()));
         std::filesystem::create_directories(local_dir);
     }
 

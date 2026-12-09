@@ -13,7 +13,13 @@ protected:
         register_all_providers();
         
         // Create a temporary test file
-        test_file = std::filesystem::temp_directory_path() / "fo_test_file.txt";
+        // Unique per test case: gtest_discover_tests runs each case as
+        // its own process against a shared temp dir, so a fixed name
+        // lets concurrent siblings clobber each other's fixtures.
+        test_file = std::filesystem::temp_directory_path() /
+                    ("fo_test_file-" + std::string(::testing::UnitTest::GetInstance()
+                                                       ->current_test_info()->name()) +
+                     ".txt");
         std::ofstream ofs(test_file);
         ofs << "Hello, World!";
         ofs.close();
@@ -49,8 +55,13 @@ TEST_F(HasherTest, Fast64DifferentFilesProduceDifferentHashes) {
     auto hasher = Registry<IHasher>::instance().create("fast64");
     ASSERT_NE(hasher, nullptr);
     
-    // Create another test file with different content
-    auto test_file2 = std::filesystem::temp_directory_path() / "fo_test_file2.txt";
+    // Create another test file with different content. Per-test
+    // unique name: sibling cases run as concurrent processes under
+    // gtest_discover_tests and a shared name lets them clobber it.
+    auto test_file2 = std::filesystem::temp_directory_path() /
+                      ("fo_test_file2-" + std::string(::testing::UnitTest::GetInstance()
+                                                          ->current_test_info()->name()) +
+                       ".txt");
     std::ofstream ofs(test_file2);
     ofs << "Different content!";
     ofs.close();

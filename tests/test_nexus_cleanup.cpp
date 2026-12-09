@@ -73,6 +73,40 @@ TEST_F(NexusTest, DefaultEngineIsRegistered) {
     ASSERT_NE(nexus, nullptr);
 }
 
+// Regression guard for the ~NexusImpl lost wakeup (running_ was
+// cleared and notify_all() fired WITHOUT holding queue_mutex_, so a
+// worker between its predicate check and wait() enqueue missed the
+// wake-up and the destructor's join() hung - observed as 120s ctest
+// timeouts in RegistryFixture.FlowFailurePropagates under parallel
+// load, and stress runs that printed PASSED then never exited).
+// The race window is nanoseconds wide, so this is a stress guard,
+// not a deterministic repro: hammering construct/destroy across
+// threads raises the odds sharply. The requirement is absolute -
+// teardown must never hang, so reaching the end is the assertion.
+TEST_F(NexusTest, RapidConstructionTeardownNeverHangs) {
+    constexpr int kThreads = 8;
+    constexpr int kRounds = 40;
+    std::vector<std::thread> hammer;
+    for (int t = 0; t < kThreads; ++t) {
+        hammer.emplace_back([] {
+            for (int i = 0; i < kRounds; ++i) {
+                auto nexus = Registry<INexus>::instance().create("default");
+                if (nexus) {
+                    // Touch the worker pool so threads are live when
+                    // destruction starts - that is the race window.
+                    nexus->report_metric("teardown", "probe", 1.0);
+                }
+            }
+            // unique_ptr destruction joins 32 workers per round; a
+            // lost wakeup here deadlocks this thread forever.
+        });
+    }
+    for (auto& h : hammer) h.join();
+    // Reaching this line at all is the assertion: any lost wakeup
+    // hangs the join above and the test times out instead.
+    SUCCEED();
+}
+
 TEST_F(NexusTest, SubmitTaskExecutes) {
     auto nexus = Registry<INexus>::instance().create("default");
     ASSERT_NE(nexus, nullptr);

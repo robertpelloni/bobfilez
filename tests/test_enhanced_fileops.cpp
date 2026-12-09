@@ -10,7 +10,13 @@ namespace fs = std::filesystem;
 class EnhancedCopyRetryTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        test_dir = fs::temp_directory_path() / "fo_enhanced_test";
+        // Unique per test case: gtest_discover_tests runs each case as
+        // its own process in a shared CWD/temp dir, so a fixed name
+        // lets a concurrent sibling's TearDown remove_all() this
+        // test's fixtures mid-run (the parallel-gate interference class).
+        test_dir = fs::temp_directory_path() /
+                   ("fo_enhanced_test-" + std::string(::testing::UnitTest::GetInstance()
+                                                          ->current_test_info()->name()));
         if (fs::exists(test_dir)) fs::remove_all(test_dir);
         fs::create_directories(test_dir);
         src_file = test_dir / "src.txt";

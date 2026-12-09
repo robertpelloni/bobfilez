@@ -12,13 +12,23 @@ using namespace fo::core;
 
 class AutonomousProtocolE2ETest : public ::testing::Test {
 protected:
-    std::filesystem::path test_base = "test_e2e_autonomous";
-    std::filesystem::path inbox = test_base / "inbox";
-    std::filesystem::path outbox = test_base / "outbox";
-    std::filesystem::path db_path = test_base / "test.db";
+    std::filesystem::path test_base;
+    std::filesystem::path inbox;
+    std::filesystem::path outbox;
+    std::filesystem::path db_path;
 
     void SetUp() override {
         register_all_providers();
+        // Unique per test case: gtest_discover_tests runs each case as
+        // its own process in a shared CWD, so a fixed dir name lets a
+        // concurrent sibling's TearDown remove_all() this test's
+        // fixtures mid-run (the old parallel-gate interference class).
+        test_base = std::filesystem::temp_directory_path() /
+                    ("bobfilez-e2e-" + std::string(::testing::UnitTest::GetInstance()
+                                                       ->current_test_info()->name()));
+        inbox = test_base / "inbox";
+        outbox = test_base / "outbox";
+        db_path = test_base / "test.db";
         std::filesystem::create_directories(inbox);
         std::filesystem::create_directories(outbox);
     }
@@ -70,12 +80,21 @@ TEST_F(AutonomousProtocolE2ETest, FolderWatcherToMoveWorkflow) {
         ofs.flush();
     }
 
-    // 4. Wait for processing (debounce 1s + logic)
-    std::this_thread::sleep_for(std::chrono::milliseconds(2500));
+    // 4. Poll for the move (debounce 1s + logic on an idle box),
+    // instead of one fixed sleep: under parallel test load the
+    // watcher startup and debounce slip well past any fixed deadline,
+    // and a single-shot exists() check turned that scheduling noise
+    // into a false failure. Bounded polling keeps the same assertions
+    // while tolerating load; the bound is generous but finite.
+    const auto moved = outbox / "test_doc.txt";
+    for (int i = 0; i < 150; ++i) {
+        if (std::filesystem::exists(moved)) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
 
     // 5. Verify the file moved to outbox
     EXPECT_FALSE(std::filesystem::exists(test_file));
-    EXPECT_TRUE(std::filesystem::exists(outbox / "test_doc.txt"));
+    EXPECT_TRUE(std::filesystem::exists(moved));
 }
 
 // Lifecycle regression: destroying the engine while its watcher

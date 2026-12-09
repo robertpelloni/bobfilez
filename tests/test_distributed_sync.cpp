@@ -13,7 +13,13 @@ class DistributedSyncTest : public ::testing::Test {
 protected:
     void SetUp() override {
         fo::core::register_all_providers();
-        test_root_ = fs::current_path() / "test_dist_sync";
+        // Unique per test case: gtest_discover_tests runs each case as
+        // its own process in a shared CWD, so a fixed dir name lets a
+        // concurrent sibling's TearDown remove_all() this test's
+        // fixtures mid-run (the old parallel-gate interference class).
+        test_root_ = fs::temp_directory_path() /
+                     ("bobfilez-dist-sync-" + std::string(::testing::UnitTest::GetInstance()
+                                                              ->current_test_info()->name()));
         node1_root_ = test_root_ / "node1";
         node2_root_ = test_root_ / "node2";
         fs::create_directories(node1_root_);

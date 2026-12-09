@@ -41,7 +41,12 @@ public:
 } // namespace
 
 TEST(ThreadContainment, BatchConvertThrowingBackendFailsPerFile) {
-    auto dir = std::filesystem::temp_directory_path() / "bobfilez-thread-containment";
+    // Per-test unique dir: sibling cases run as concurrent processes
+    // under gtest_discover_tests and a shared name lets one's
+    // remove_all() eat another's fixtures mid-run.
+    auto dir = std::filesystem::temp_directory_path() /
+               ("bobfilez-thread-containment-" + std::string(::testing::UnitTest::GetInstance()
+                                                                ->current_test_info()->name()));
     std::error_code ec;
     std::filesystem::remove_all(dir, ec);
     std::filesystem::create_directories(dir);
@@ -98,7 +103,9 @@ TEST(ConversionResidue, FailedConversionLeavesNoOutputHusk) {
     // with "output already exists" until the user deletes the
     // husk by hand. The output path is minted fresh by the
     // engine, so residue there belongs to the failed attempt.
-    auto dir = std::filesystem::temp_directory_path() / "bobfilez-convert-residue";
+    auto dir = std::filesystem::temp_directory_path() /
+               ("bobfilez-convert-residue-" + std::string(::testing::UnitTest::GetInstance()
+                                                             ->current_test_info()->name()));
     std::error_code ec;
     std::filesystem::remove_all(dir, ec);
     std::filesystem::create_directories(dir);
@@ -115,7 +122,9 @@ TEST(ConversionResidue, FailedConversionLeavesNoOutputHusk) {
 
 TEST(ThreadContainment, BatchConvertThrowingBackendSingleThreadAlsoContained) {
     // The sequential path shares the same per-item contract.
-    auto dir = std::filesystem::temp_directory_path() / "bobfilez-thread-containment-1t";
+    auto dir = std::filesystem::temp_directory_path() /
+               ("bobfilez-thread-containment-1t-" + std::string(::testing::UnitTest::GetInstance()
+                                                                   ->current_test_info()->name()));
     std::error_code ec;
     std::filesystem::remove_all(dir, ec);
     std::filesystem::create_directories(dir);

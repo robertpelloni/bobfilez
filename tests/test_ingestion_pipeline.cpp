@@ -13,14 +13,23 @@ using namespace fo::core;
 
 class IngestionPipelineTest : public ::testing::Test {
 protected:
-    std::filesystem::path test_root = "test_ingestion";
-    std::filesystem::path inbox = test_root / "inbox";
-    std::filesystem::path archive = test_root / "archive";
-    std::filesystem::path db_path = test_root / "test.db";
+    std::filesystem::path test_root;
+    std::filesystem::path inbox;
+    std::filesystem::path archive;
+    std::filesystem::path db_path;
 
     void SetUp() override {
         register_all_providers();
-        if (std::filesystem::exists(test_root)) std::filesystem::remove_all(test_root);
+        // Unique per test case: gtest_discover_tests runs each case as
+        // its own process in a shared CWD, so a fixed dir name lets a
+        // concurrent sibling's TearDown remove_all() this test's
+        // fixtures mid-run (the old parallel-gate interference class).
+        test_root = std::filesystem::temp_directory_path() /
+                    ("bobfilez-ingest-" + std::string(::testing::UnitTest::GetInstance()
+                                                          ->current_test_info()->name()));
+        inbox = test_root / "inbox";
+        archive = test_root / "archive";
+        db_path = test_root / "test.db";
         std::filesystem::create_directories(inbox);
         std::filesystem::create_directories(archive);
     }

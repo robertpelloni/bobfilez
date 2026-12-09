@@ -73,8 +73,22 @@ public:
     }
 
     ~NexusImpl() override {
-        running_ = false;
+        {
+            // running_ must clear under the same mutex the worker
+            // predicate reads. Clearing it lock-free let a worker that
+            // had evaluated the wait predicate but not yet enqueued in
+            // wait() miss notify_all() entirely (lost wakeup): the
+            // worker slept forever and this join() hung the destroying
+            // thread - observed as 120s ctest timeouts mid-test and as
+            // processes that printed their summary then never exited.
+            std::lock_guard<std::mutex> lock(queue_mutex_);
+            running_ = false;
+        }
         queue_cv_.notify_all();
+        // Resource waiters block on a predicate that also exits on
+        // !running_; they need a wake-up of their own or a blocked
+        // acquire_resource() outlives the instance.
+        resource_cv_.notify_all();
         for (auto& w : workers_) if (w.joinable()) w.join();
     }
 

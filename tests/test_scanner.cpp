@@ -13,7 +13,12 @@ protected:
         register_all_providers();
         
         // Create a temporary test directory structure
-        test_dir = std::filesystem::temp_directory_path() / "fo_test_scan";
+        // Unique per test case: gtest_discover_tests runs each case as
+        // its own process against a shared temp dir, so a fixed name
+        // lets concurrent siblings clobber each other's fixtures.
+        test_dir = std::filesystem::temp_directory_path() /
+                   ("fo_test_scan-" + std::string(::testing::UnitTest::GetInstance()
+                                                      ->current_test_info()->name()));
         std::filesystem::create_directories(test_dir);
         std::filesystem::create_directories(test_dir / "subdir");
         

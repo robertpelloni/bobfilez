@@ -13,10 +13,17 @@ using namespace fo::core;
 
 class AutonomousDevProtocolTest : public ::testing::Test {
 protected:
-    std::filesystem::path test_repo = "test_autodev_repo";
+    std::filesystem::path test_repo;
 
     void SetUp() override {
         register_all_providers();
+        // Unique per test case: this suite runs as its own ctest
+        // binary in the shared build CWD alongside fo_tests processes,
+        // so a fixed dir name collides when siblings run concurrently
+        // (the old parallel-gate interference class).
+        test_repo = std::filesystem::temp_directory_path() /
+                    ("bobfilez-autodev-" + std::string(::testing::UnitTest::GetInstance()
+                                                           ->current_test_info()->name()));
         std::filesystem::create_directories(test_repo);
     }
 
