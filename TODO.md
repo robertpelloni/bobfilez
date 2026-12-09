@@ -6,11 +6,19 @@
   (login wall), Gemini (signed out), ChatGPT (Cloudflare challenge)
   all blocked at auth in the Edge :9222 tabs. Owner sign-in needed;
   dispatch prompts ready (see `docs/ai/testing/E2E_AUDIT_2026-12-08.md`).
+- [x] **NexusImpl teardown lost-wakeup + parallel-gate flakiness** -
+  CLOSED 2026-12-09 (v6.5.177): the destructor cleared running_ and
+  notified without holding queue_mutex_ (classic lost wakeup — join
+  hung; saw 120s ctest timeouts and PASSED-but-never-exited stress
+  runs). Fixed per the CV rule; plus a fixture-collision sweep (10
+  fixed-dir fixtures → per-test unique temp dirs) and bounded
+  polling in the two watcher tests. 5 consecutive ctest -j8 gates
+  at 591/591. The parallel gate is the default.
 - [x] **Parallel-test interference caveat** - CLOSED 2026-12-09
-  (v6.5.176): re-verified the full gate at `ctest -j4` and `-j8` —
-  590/590 both ways (the five former interference failures were a
-  consequence of the OmniFlow watcher UAF class closed in v6.5.175).
-  `-j1` is no longer required; the parallel gate is the fast default.
+  (v6.5.176, hardened in v6.5.177): re-verified the full gate at
+  `ctest -j4` and `-j8` — 590/590 both ways, then 591/591 × 5 after
+  the v6.5.177 Nexus/fixture/watcher fixes. `-j1` is no longer
+  required; the parallel gate is the fast default.
 - [x] **False-negative CLI injection probe** - CLOSED 2026-12-09
   (v6.5.176): `ConvertRefusesExistingOutputAndQuoteInjection` sent
   its payload through `run_cli` (cmd.exe via `std::system`), so the

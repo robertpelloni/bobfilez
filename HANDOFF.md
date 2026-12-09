@@ -1,4 +1,45 @@
-# Session Handoff - v6.5.176 (Test-Harness Honesty)
+# Session Handoff - v6.5.177 (Parallel-Gate Stability)
+
+## Session 69b (2026-12-09) — v6.5.177
+
+### What landed
+
+- **NexusImpl lost-wakeup fixed (real production hang class)**: the
+  destructor cleared `running_` + `notify_all()` without holding
+  `queue_mutex_` — a worker between predicate-eval and `wait()`
+  enqueue missed the wake-up and slept forever, hanging `join()`.
+  Symptoms it explained at once: `RegistryFixture.FlowFailure-
+  Propagates` 120s ctest timeouts at `[ RUN ]`, and stress processes
+  that printed PASSED then never exited. `execute_workflow` builds a
+  throwaway 32-worker Nexus per call just to report 2 metrics, so
+  flow tests hit the race constantly. Fixed per the textbook CV
+  pattern (state change under the mutex); `resource_cv_` waiters get
+  a wake-up too. Guard: `NexusTest.RapidConstructionTeardownNever-
+  Hangs` (8-thread construct/destroy hammer; end-of-test = pass).
+- **Fixture-collision sweep closed**: 10 fixtures used fixed
+  CWD/temp dir names shared across concurrently-running test
+  processes (gtest_discover_tests = one process per case). One
+  case's TearDown remove_all() ate siblings' fixtures mid-run — the
+  mechanism behind the old v6.5.151 “5 parallel-interference
+  failures”. All per-test-name unique now (CliFixture pattern).
+- **Watcher tests load-tolerant**: the two fixed-sleep/single-assert
+  watcher tests now poll with a bounded deadline.
+- **Verified: 5 consecutive `ctest -j8` gates, 591/591 each.** The
+  parallel gate is real now, not luck.
+
+### Gotchas (successors)
+
+- **CV rule**: `notify_all()` is only safe if the state the predicate
+  reads changes under the same mutex. The Nexus destructor violated
+  this; check `scanner_std.cpp`'s pool for comparison (it is correct
+  — state + notify both under `st.m`). Any new worker-pool teardown
+  must follow that shape.
+- **Test-fixture rule**: never a fixed path in a test fixture.
+  `gtest_discover_tests` gives each case its own process in a shared
+  CWD/temp dir; unique-ify with `current_test_info()->name()`.
+- `execute_workflow`'s per-call Nexus construction (32 threads for 2
+  metric writes) is wasteful and was the race amplifier — consider
+  a lazy shared instance in a future perf pass.
 
 ## Session 69 (2026-12-09) — v6.5.176
 
