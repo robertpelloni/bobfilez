@@ -306,9 +306,12 @@ FO_BENCH_DATASET(small);
 FO_BENCH_DATASET(medium);
 FO_BENCH_DATASET(large);
 
-// Strong-hash every file in the duplicates dataset: the cost model
-// behind duplicate detection (grouping itself is cheap CPU-side).
-static void BM_Dataset_HashDuplicates(benchmark::State& state) {
+// Duplicate detection runs two passes: fast64 bucketing over every
+// file, then a strong hash to confirm each candidate group. Bench both.
+// Never bench a no-op: a hasher without the needed primitive must
+// SkipWithError (IHasher::strong() defaults to std::nullopt, which
+// once made this loop report a fictitious 856 GiB/s).
+static void BM_Dataset_HashDuplicatesFast(benchmark::State& state) {
     fs::path root = bench_dataset_root() / "duplicates";
     if (!fs::exists(root)) {
         state.SkipWithError("dataset missing; run: python benchmarks/make_datasets.py");
@@ -321,16 +324,45 @@ static void BM_Dataset_HashDuplicates(benchmark::State& state) {
     for (const auto& f : files) total_bytes += fs::file_size(f);
     for (auto _ : state) {
         for (const auto& f : files) {
-            // strong() returns std::optional<std::string> (absent only
-            // on unreadable files) — keep the optional so a missing
-            // value is not silently turned into an empty hash.
+            std::string h = hasher->fast64(f);
+            benchmark::DoNotOptimize(h);
+        }
+    }
+    state.SetBytesProcessed(state.iterations() * total_bytes);
+}
+BENCHMARK(BM_Dataset_HashDuplicatesFast);
+
+static void BM_Dataset_HashDuplicatesStrong(benchmark::State& state) {
+    fs::path root = bench_dataset_root() / "duplicates";
+    if (!fs::exists(root)) {
+        state.SkipWithError("dataset missing; run: python benchmarks/make_datasets.py");
+        return;
+    }
+    // Prefer BLAKE3 (the engine's fast strong hasher), fall back to
+    // SHA-256; either way confirm the strong primitive really exists.
+    auto hasher = fo::core::Registry<fo::core::IHasher>::instance().create("blake3");
+    if (!hasher) hasher = fo::core::Registry<fo::core::IHasher>::instance().create("sha256");
+    if (!hasher) { state.SkipWithError("no strong hasher (blake3/sha256) built"); return; }
+    std::vector<fs::path> files = collect_files(root);
+    {
+        if (files.empty()) { state.SkipWithError("dataset has no files"); return; }
+        auto probe = hasher->strong(files.front());
+        if (!probe) {
+            state.SkipWithError((hasher->name() + " has no strong() implementation").c_str());
+            return;
+        }
+    }
+    long long total_bytes = 0;
+    for (const auto& f : files) total_bytes += fs::file_size(f);
+    for (auto _ : state) {
+        for (const auto& f : files) {
             auto h = hasher->strong(f);
             benchmark::DoNotOptimize(h);
         }
     }
     state.SetBytesProcessed(state.iterations() * total_bytes);
 }
-BENCHMARK(BM_Dataset_HashDuplicates);
+BENCHMARK(BM_Dataset_HashDuplicatesStrong);
 
 // Metadata reads over the labeled EXIF dataset (files written with
 // and without EXIF by the generator; ground_truth.json lists which).

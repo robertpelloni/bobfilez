@@ -1,5 +1,10 @@
 # Changelog
 
+## [6.5.171] - 2026-12-08 — Full-Scale Dataset Baseline + Dishonest-Bench Fix
+
+- **Dishonest benchmark fixed**: `BM_Dataset_HashDuplicates` timed `IHasher::strong()` on the fast64 hasher — whose base-class `strong()` returns `std::nullopt` instantly — reporting a fictitious 856 GiB/s of no-op overhead. Split into `BM_Dataset_HashDuplicatesFast` (fast64 bucketing pass) and `BM_Dataset_HashDuplicatesStrong` (BLAKE3/SHA-256 confirmation pass), each probing the primitive once and skipping honestly when absent.
+- **Full-scale dataset baseline captured** (recorded in `benchmarks/README.md`): scan 14.4 ms / 94.0 ms / 728.2 ms across small/medium/large (202 / 2,004 / 20,008 files), hash passes 76.8 ms (fast64) / 55.3 ms (BLAKE3) over the 175-file duplicates set, EXIF metadata 7.0 ms over 20 JPEGs. Honesty notes in the README: few-iteration runs are reference-grade, and tiny-file sets are dominated by per-file open/stat overhead (BLAKE3 "beating" fast64 here is that effect, not an algorithm ranking).
+
 ## [6.5.170] - 2026-12-08 — Labeled Benchmark Datasets (Roadmap Phase A)
 
 - **Benchmark datasets + ground truth** (roadmap Phase A): `benchmarks/make_datasets.py` generates five seeded, reproducible scenarios under `benchmarks/datasets/` (on demand, not committed): `small` (200 files), `medium` (2,000), `large` (20,000, depth-8 stress), `duplicates` (50 exact + 10 near-duplicate groups), and `exif` (20 JPEGs, half with EXIF; needs Pillow, skips cleanly without). Each scenario ships a `ground_truth.json` (`fo-bench-dataset/1` schema) with counts, byte totals, and the exact duplicate-group manifest.

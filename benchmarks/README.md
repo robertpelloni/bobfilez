@@ -63,11 +63,35 @@ python benchmarks\make_datasets.py --quick    # ~5% smoke mode
 build-msvc\benchmarks\fo_benchmarks.exe --benchmark_filter=BM_Dataset --benchmark_min_time=0.05s
 ```
 
-`BM_Dataset_Scan_{small,medium,large}`, `BM_Dataset_HashDuplicates`
-(strong-hash of every file — the duplicate-detection cost model) and
+`BM_Dataset_Scan_{small,medium,large}`, `BM_Dataset_HashDuplicatesFast`
+(fast64 bucketing pass) and `BM_Dataset_HashDuplicatesStrong`
+(BLAKE3/SHA-256 confirmation pass — the duplicate-detection cost
+model; `IHasher::strong()` defaults to `std::nullopt`, so the bench
+probes once and skips honestly rather than timing a no-op), and
 `BM_Dataset_MetadataExif` (metadata reads over the labeled EXIF tree)
 skip with a hint when a scenario is absent. `FO_BENCH_DATASETS`
 overrides the dataset root.
+
+### Full-scale dataset baseline (2026-12-08, v6.5.171)
+
+Full generated datasets on this host (`--benchmark_min_time=0.05s`):
+
+| Benchmark | Time (ns) | Throughput |
+|---|---|---|
+| BM_Dataset_Scan_small (202 files, 437 KiB) | 14,370,167 | — |
+| BM_Dataset_Scan_medium (2,004 files, 62 MiB) | 94,035,400 | — |
+| BM_Dataset_Scan_large (20,008 files, 160 MiB) | 728,161,800 | — |
+| BM_Dataset_HashDuplicatesFast (175 files, 829 KiB) | 76,823,200 | 13.1 MiB/s |
+| BM_Dataset_HashDuplicatesStrong (same set, BLAKE3) | 55,301,850 | 17.5 MiB/s |
+| BM_Dataset_MetadataExif (20 JPEGs) | 7,038,930 | — |
+
+Honesty notes: these runs take few iterations (single-shot heavy
+workloads), so treat as first-capture reference, not tight
+measurements. The tiny-file datasets are dominated by per-file open /
+stat overhead — hashing throughput (MiB/s) here measures the small-
+file regime, not bulk-hash speed (see the toy 1 MiB fixtures above for
+that: 3.16 GiB/s fast64, 288 MiB/s BLAKE3). BLAKE3 beating fast64 on
+this set is that overhead effect, not an algorithm ranking.
 
 ## Baseline (2026-12-08, v6.5.165)
 
