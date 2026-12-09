@@ -125,6 +125,87 @@ struct RGBHistogram {
     return hist;
 }
 
+// ─── ImageHistogram (declared in the interface) ─────────────────────────────
+//
+// Declared since the interface landed but never implemented: any
+// caller of ImageHistogram::compute died at link time (LNK2001).
+// Fills every channel (R/G/B/A + perceptual luminance) with the full
+// stats set the struct promises: 256 bins, max_count, mean, std_dev,
+// black/white points, and median.
+
+namespace {
+ChannelHistogram fill_channel(const uint32_t bins[256], uint32_t total) {
+    ChannelHistogram ch;
+    ch.bins.assign(bins, bins + 256);
+    if (total == 0) return ch;  // defaults: empty histogram, 0..255 range
+
+    double sum = 0.0;
+    for (int i = 0; i < 256; ++i) {
+        if (bins[i] > ch.max_count) ch.max_count = bins[i];
+        sum += static_cast<double>(i) * bins[i];
+    }
+    ch.mean = sum / total;
+
+    double var = 0.0;
+    int first = -1, last = -1;
+    uint32_t cumulative = 0;
+    bool median_set = false;  // bin 0 is a valid median; track it explicitly
+    for (int i = 0; i < 256; ++i) {
+        double d = i - ch.mean;
+        var += d * d * bins[i];
+        if (bins[i] > 0) {
+            if (first < 0) first = i;
+            last = i;
+            // Median = smallest bin where cumulative count reaches
+            // half the pixels (lower-median convention).
+            cumulative += bins[i];
+            if (!median_set && cumulative >= (total + 1) / 2) {
+                ch.median = static_cast<uint8_t>(i);
+                median_set = true;
+            }
+        }
+    }
+    ch.std_dev = std::sqrt(var / total);
+    ch.black_point = static_cast<uint8_t>(first < 0 ? 0 : first);
+    ch.white_point = static_cast<uint8_t>(last < 0 ? 255 : last);
+    return ch;
+}
+}  // namespace
+
+ImageHistogram ImageHistogram::compute(const std::vector<uint8_t>& rgba_data,
+                                       int width, int height) {
+    ImageHistogram out;
+    if (width <= 0 || height <= 0) return out;
+
+    // Defensive sizing: a short buffer must never read past the end
+    // (the struct is a plain compute helper; malformed input yields
+    // a histogram of whatever pixels were actually present).
+    const int64_t want = static_cast<int64_t>(width) * height;
+    const int64_t have = static_cast<int64_t>(rgba_data.size() / 4);
+    const int64_t total = std::min(want, have);
+    if (total == 0) return out;
+
+    uint32_t r[256] = {}, g[256] = {}, b[256] = {}, a[256] = {}, lum[256] = {};
+    for (int64_t i = 0; i < total; ++i) {
+        const uint8_t* px = &rgba_data[static_cast<size_t>(i) * 4];
+        r[px[0]]++;
+        g[px[1]]++;
+        b[px[2]]++;
+        a[px[3]]++;
+        // Same perceived-luminance formula as the RGB helper above.
+        uint8_t l = static_cast<uint8_t>(0.299 * px[0] + 0.587 * px[1] + 0.114 * px[2]);
+        lum[l]++;
+    }
+
+    const uint32_t t = static_cast<uint32_t>(total);
+    out.red = fill_channel(r, t);
+    out.green = fill_channel(g, t);
+    out.blue = fill_channel(b, t);
+    out.alpha = fill_channel(a, t);
+    out.luminance = fill_channel(lum, t);
+    return out;
+}
+
 
 // ─── Color Adjustments ─────────────────────────────────────────────────────
 

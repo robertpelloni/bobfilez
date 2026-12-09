@@ -109,8 +109,15 @@ bool ADSCache::set_hash(
     
     auto mtime_ns = current_mtime.time_since_epoch().count();
     
-    // Build cache line
+    // Build cache line. Locale-proof on purpose: a default-
+    // constructed ostringstream follows std::locale::global, and any
+    // consumer (or provider library) that sets a digit-grouping
+    // locale formats the mtime as "134,412,668,..." — std::stoll then
+    // parses "134" and every cache lookup misses forever (observed
+    // live: an ambient grouped locale broke the round-trip). The
+    // serialized form must never depend on ambient locale.
     std::ostringstream oss;
+    oss.imbue(std::locale::classic());
     oss << mtime_ns << "|" << hash_type << "|" << hash_value << "\n";
     std::string cache_line = oss.str();
     
@@ -159,7 +166,19 @@ bool ADSCache::set_hash(
     bool success = WriteFile(hFile, final_content.c_str(), 
         static_cast<DWORD>(final_content.size()), &bytesWritten, nullptr);
     CloseHandle(hFile);
-    
+
+    // Writing ANY NTFS data stream bumps the file's last-write
+    // time (empirically confirmed on this host), which made every
+    // mtime-keyed cache entry stale the moment it was written:
+    // get_hash could never hit. Restore the mtime captured before
+    // the write so a cache write is invisible to the main stream
+    // (SetFileTime sets, it does not re-bump). Best-effort: a
+    // failed restore costs a cache miss, never corruption.
+    if (success) {
+        std::error_code rec;
+        std::filesystem::last_write_time(path, current_mtime, rec);
+    }
+
     return success && bytesWritten == final_content.size();
 #else
     (void)path; (void)hash_type; (void)hash_value;
@@ -171,8 +190,20 @@ bool ADSCache::clear(const std::filesystem::path& path) {
 #ifdef _WIN32
     if (!is_supported(path)) return false;
 
+    // Deleting an ADS is a metadata operation that can bump the
+    // file's mtime too; capture/restore around it for the same
+    // reason set_hash does.
+    std::error_code ec;
+    auto mtime = std::filesystem::last_write_time(path, ec);
+
     std::wstring ads_path = path.wstring() + L":fo_cache";
-    return DeleteFileW(ads_path.c_str()) != 0;
+    bool ok = DeleteFileW(ads_path.c_str()) != 0;
+
+    if (ok && !ec) {
+        std::error_code rec;
+        std::filesystem::last_write_time(path, mtime, rec);
+    }
+    return ok;
 #else
     (void)path;
     return false;

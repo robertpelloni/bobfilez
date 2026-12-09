@@ -112,3 +112,53 @@ TEST_F(ImageViewerTest, ColorAdjustmentsDefaults) {
     EXPECT_DOUBLE_EQ(adj.input_black, 0.0);
     EXPECT_DOUBLE_EQ(adj.input_white, 255.0);
 }
+
+// ─── ImageHistogram::compute ─────────────────────────────────────────────
+// Declared with the interface but never implemented (callers died at
+// link time). Pins the full stats contract: bins, max_count, mean,
+// std_dev, black/white points, median — plus the defensive edges.
+
+TEST(ImageHistogramTest, TwoToneImageProducesExactStats) {
+    // 2x2 RGBA: two pixels pure black, two pure white.
+    std::vector<uint8_t> rgba = {
+        0, 0, 0, 255,   0, 0, 0, 255,
+        255, 255, 255, 255, 255, 255, 255, 255,
+    };
+    auto h = fo::core::ImageHistogram::compute(rgba, 2, 2);
+
+    // Luminance: black pixels -> bin 0, white -> bin 255.
+    EXPECT_EQ(h.luminance.bins[0], 2u);
+    EXPECT_EQ(h.luminance.bins[255], 2u);
+    EXPECT_EQ(h.luminance.max_count, 2u);
+    EXPECT_DOUBLE_EQ(h.luminance.mean, 127.5);
+    EXPECT_EQ(h.luminance.black_point, 0);
+    EXPECT_EQ(h.luminance.white_point, 255);
+    // Median (lower-median convention): cumulative reaches 2 at bin 0.
+    EXPECT_EQ(h.luminance.median, 0);
+
+    EXPECT_EQ(h.red.bins[0], 2u);
+    EXPECT_EQ(h.red.bins[255], 2u);
+    EXPECT_EQ(h.alpha.max_count, 4u);  // all four alpha=255
+    EXPECT_EQ(h.alpha.bins[255], 4u);
+}
+
+TEST(ImageHistogramTest, ShortBufferNeverReadsPastEnd) {
+    // Claims 4x4 (64 bytes) but supplies 2 pixels: must clamp, not crash.
+    std::vector<uint8_t> rgba(8, 128);
+    fo::core::ImageHistogram h;
+    EXPECT_NO_THROW(h = fo::core::ImageHistogram::compute(rgba, 4, 4));
+    uint32_t total = 0;
+    for (auto c : h.red.bins) total += c;
+    EXPECT_EQ(total, 2u);
+}
+
+TEST(ImageHistogramTest, EmptyInputYieldsDefaultHistogram) {
+    auto h = fo::core::ImageHistogram::compute({}, 10, 10);
+    EXPECT_EQ(h.luminance.max_count, 0u);
+    EXPECT_EQ(h.luminance.black_point, 0);
+    EXPECT_EQ(h.luminance.white_point, 255);
+    EXPECT_TRUE(h.luminance.bins.empty());
+
+    auto zero = fo::core::ImageHistogram::compute({}, 0, 0);
+    EXPECT_TRUE(zero.red.bins.empty());
+}

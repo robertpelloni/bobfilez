@@ -183,13 +183,35 @@ TEST_F(ADSCacheTest, SetAndGetHashRoundTrip) {
     bool set_ok = ADSCache::set_hash(test_dir / "cache_test.txt", "fast64", "abc123");
     EXPECT_TRUE(set_ok);
 
-    // get_hash may fail if file_clock mtime changed between set and get
-    // This tests that the ADS read/write round-trip doesn't crash
-    EXPECT_NO_THROW({
-        auto result = ADSCache::get_hash(test_dir / "cache_test.txt", "fast64");
-    });
+    // Regression (v6.5.174): writing the ADS bumps the file's mtime
+    // on NTFS, so the entry was stale the instant it was written and
+    // get_hash could never hit (the old test only asserted "doesn't
+    // crash" and tolerated the miss). set_hash now restores the
+    // captured mtime - assert the real round-trip contract.
+    auto result = ADSCache::get_hash(test_dir / "cache_test.txt", "fast64");
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, "abc123");
 
     ADSCache::clear(test_dir / "cache_test.txt");
+}
+
+TEST_F(ADSCacheTest, SetHashDoesNotBumpFileMtime) {
+    create_file(test_dir / "mtime_test.txt", "content");
+
+    bool supported = ADSCache::is_supported(test_dir / "mtime_test.txt");
+    if (!supported) GTEST_SKIP() << "NTFS ADS not supported on this filesystem";
+
+    auto before = std::filesystem::last_write_time(test_dir / "mtime_test.txt");
+    ASSERT_TRUE(ADSCache::set_hash(test_dir / "mtime_test.txt", "fast64", "h"));
+    auto after = std::filesystem::last_write_time(test_dir / "mtime_test.txt");
+    // A cache write must be invisible to the main stream: any mtime
+    // bump invalidates every mtime-keyed cache at once (this entry,
+    // the DB's scanned mtime, thumbnail caches).
+    EXPECT_EQ(before, after);
+
+    ASSERT_TRUE(ADSCache::clear(test_dir / "mtime_test.txt"));
+    auto after_clear = std::filesystem::last_write_time(test_dir / "mtime_test.txt");
+    EXPECT_EQ(before, after_clear);
 }
 
 TEST_F(ADSCacheTest, GetHashWrongTypeReturnsNullopt) {
@@ -226,11 +248,44 @@ TEST_F(ADSCacheTest, MultipleHashTypes) {
     EXPECT_TRUE(ADSCache::set_hash(test_dir / "multi_test.txt", "fast64", "fast_hash"));
     EXPECT_TRUE(ADSCache::set_hash(test_dir / "multi_test.txt", "sha256", "sha_hash"));
 
-    // Both types were written; verify the ADS doesn't crash on read
-    EXPECT_NO_THROW({
-        ADSCache::get_hash(test_dir / "multi_test.txt", "fast64");
-        ADSCache::get_hash(test_dir / "multi_test.txt", "sha256");
-    });
+    // Both types round-trip (multi-entry lines survive the mtime
+    // restore too).
+    auto fast = ADSCache::get_hash(test_dir / "multi_test.txt", "fast64");
+    auto sha = ADSCache::get_hash(test_dir / "multi_test.txt", "sha256");
+    ASSERT_TRUE(fast.has_value());
+    EXPECT_EQ(*fast, "fast_hash");
+    ASSERT_TRUE(sha.has_value());
+    EXPECT_EQ(*sha, "sha_hash");
 
     ADSCache::clear(test_dir / "multi_test.txt");
+}
+
+// The mtime line is serialized with a classic-locale stream on
+// purpose: an ambient digit-grouping locale (set by any consumer or
+// provider library through std::locale::global) once formatted the
+// mtime as "134,412,..." and std::stoll parsed "134" — every cache
+// lookup missed forever. Pin the locale-proof round-trip.
+namespace {
+class CommaNumpunct : public std::numpunct<char> {
+protected:
+    char do_thousands_sep() const override { return ','; }
+    std::string do_grouping() const override { return "\3"; }
+};
+}  // namespace
+
+TEST_F(ADSCacheTest, RoundTripSurvivesDigitGroupingLocale) {
+    create_file(test_dir / "locale_test.txt", "content");
+    if (!ADSCache::is_supported(test_dir / "locale_test.txt"))
+        GTEST_SKIP() << "NTFS ADS not supported on this filesystem";
+
+    auto saved = std::locale();
+    std::locale::global(std::locale(std::locale::classic(), new CommaNumpunct));
+    bool set_ok = ADSCache::set_hash(test_dir / "locale_test.txt", "fast64", "cafe1234");
+    auto result = ADSCache::get_hash(test_dir / "locale_test.txt", "fast64");
+    std::locale::global(saved);
+
+    ASSERT_TRUE(set_ok);
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, "cafe1234");
+    ADSCache::clear(test_dir / "locale_test.txt");
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.174] - 2026-12-08 — Known-Bug Sweep: ADS Cache + Dead Declaration
+
+- **ADSCache cache-miss bug fixed** (two real root causes, both found empirically): (1) writing ANY NTFS data stream bumps the file's last-write time, so `set_hash` stored a pre-write mtime that was stale the instant the entry landed — `set_hash`/`clear` now capture the mtime before touching the ADS and restore it after (SetFileTime sets, it does not re-bump); (2) the mtime line was serialized with a default-constructed ostringstream, which follows `std::locale::global` — an ambient digit-grouping locale (activated by the autonomous-protocol test path) formatted the mtime as `134,412,668,...` and `std::stoll` parsed `134`, so every lookup missed forever. The cache line and `to_hex64` are now classic-locale serialized. Tests upgraded from "doesn't crash" to real round-trip assertions + `SetHashDoesNotBumpFileMtime` + `RoundTripSurvivesDigitGroupingLocale` (8/8 ADS cache tests, verified in the poisoning sequence that exposed the locale bug).
+- **`ImageHistogram::compute` implemented** (was declared with no body — any caller died at LNK2001): full stats set per channel (R/G/B/A + luminance): 256 bins, max_count, mean, std_dev, black/white points, lower-median. Defensive: short buffers clamp (never read past the end), empty input yields default histograms. 3 new tests pin the contract (and caught a real median bug: bin 0 is a valid median and needs an explicit "set" flag).
+- **`set_speed_limit` ledger note closed as stale**: the name exists only in a historical CHANGELOG entry — no code, docs, or interface ever carried it.
+- **`fo_cli flow list` ledger note closed as stale**: verified working at HEAD in all forms (bare/list/json/bad-subcommand) — fixed earlier by the v6.5.160 flow-save wiring.
+
 ## [6.5.173] - 2026-12-08 — Undo Coverage Audit (Phase B Closed)
 
 - **Undo coverage review complete** (roadmap Phase B): every journaled mutation family has a matching tested undo path. Full matrix in `docs/ai/testing/UNDO_COVERAGE_2026-12-08.md`: organize/rename/rename-batch/copy reverse through `try_undo_record` / `undo_last_batch` (identity-verified, no-replace, untrusted-journal guards); Delete is deliberately journal-only for the audit trail and recovers via the tested quarantine-restore path; replace is backup-based by design with a tested `SearchEngine::undo_replace`; vault journals no file moves (audit-ledger events only). All eight undo-safety refusal guards are test-pinned.

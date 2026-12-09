@@ -8,7 +8,12 @@
 namespace fo::core {
 
 static std::string to_hex64(uint64_t v) {
+    // imbue classic: the hash string is serialized into caches and
+    // journals and compared verbatim; an ambient digit-grouping
+    // locale would inject commas into the hex digits (same class of
+    // bug as the ADS cache's mtime line).
     std::ostringstream oss;
+    oss.imbue(std::locale::classic());
     oss << std::hex << std::setfill('0') << std::setw(16) << v;
     return oss.str();
 }
