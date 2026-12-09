@@ -12,6 +12,9 @@ parity + full local E2E audit (routes/tabs/API).
   against a garbage root), new React **Similar** tab (threshold +
   phash select + pair table), Hash tab ADS-cache checkbox, Delete
   Dupes keep-strategy select. All four option paths live-verified.
+- **Full suite green after the cycle build**: 580 tests / 71 suites,
+  579 passed, 1 documented skip (0 failures), 969s — release gate
+  satisfied for v6.5.167.
 - **E2E audit complete (local leg)**: 5/5 routes, 17/17 React tabs,
   27/27 API endpoints contract-clean. Report:
   `docs/ai/testing/E2E_AUDIT_2026-12-08.md`.
