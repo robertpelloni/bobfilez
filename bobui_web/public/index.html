@@ -5,7 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>BobUI Web — OmniShell Dashboard</title>
     <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Google Fonts link removed 2026-12-09: it requested 'Segoe UI' (a Windows system font
+         already named in style.css's stack) over the network. On machines with broken outbound
+         TLS to font CDNs the request comes back as an opaque response and Chromium logs
+         net::ERR_BLOCKED_BY_ORB Stylesheet on every page load. Zero visual change: the font
+         stack resolves locally with sans-serif fallback. -->
 </head>
 <body class="dark-theme">
     <div id="shell">
