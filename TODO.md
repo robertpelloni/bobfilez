@@ -36,6 +36,12 @@
   `bobui_web/server.js`; 16-way parallel hammer shows 11× 200 +
   5× 429 (by-design overload cap), 0× 500.
 - [x] **React dashboard option parity + E2E audit** - DONE
+- [x] **UI parity program (2026-12-09)** - DONE. UI_PARITY_SPEC.md driven:
+  Standard/Power tier switch (best-of-all-worlds behind uncluttered default);
+  dupeGuru tables + match-%/color-group results; Everything filter chips +
+  keyboard-first chrome (/, Ctrl+K, Esc); WinDirStat treemap + extension
+  legend; CCleaner scan/review/clean wizard. All spec §3 parity gaps closed;
+  whitelabel default inherits competitor layout in Standard tier.
   2026-12-08 (v6.5.167): Export-path P1 fix, Similar tab,
   ADS-cache/keep/thumbnails wiring; 5/5 routes + 17/17 tabs +
   27/27 API contract-clean; sweep tool contract drift fixed.
