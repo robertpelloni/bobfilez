@@ -2,9 +2,12 @@
 #include "fo/core/registry.hpp"
 #include "fo/core/interfaces.hpp"
 #include "fo/core/provider_registration.hpp"
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <string>
+#include <vector>
 
 namespace fs = std::filesystem;
 
@@ -241,5 +244,117 @@ static void BM_Linter_Std(benchmark::State& state) {
     fs::remove_all(test_dir);
 }
 BENCHMARK(BM_Linter_Std);
+
+// ── Labeled-dataset benchmarks (benchmarks/make_datasets.py) ───────
+//
+// The fixtures above time self-generated toy trees. These run against
+// the seeded, labeled datasets produced by make_datasets.py
+// (small/medium/large/duplicates/exif, each with ground_truth.json)
+// so numbers describe real, comparable workloads across hosts. A
+// missing dataset skips with a hint instead of failing; regenerate
+// deterministically with: python benchmarks/make_datasets.py
+//
+// FO_BENCH_DATASETS overrides the dataset root (default:
+// benchmarks/datasets relative to the working directory).
+
+static fs::path bench_dataset_root() {
+    if (const char* env = std::getenv("FO_BENCH_DATASETS")) return env;
+    return fs::path("benchmarks") / "datasets";
+}
+
+// Stack-based walk: recursive_directory_iterator is banned in
+// shipped sources (it crashed on deep trees), benchmarks included.
+static std::vector<fs::path> collect_files(const fs::path& root) {
+    std::vector<fs::path> out;
+    std::vector<fs::path> stack = {root};
+    while (!stack.empty()) {
+        fs::path cur = stack.back();
+        stack.pop_back();
+        std::error_code ec;
+        fs::directory_iterator it(cur, ec);
+        if (ec) continue;
+        for (const auto& entry : it) {
+            if (entry.is_directory()) stack.push_back(entry.path());
+            else if (entry.is_regular_file()) out.push_back(entry.path());
+        }
+    }
+    return out;
+}
+
+static void bench_dataset_scan(benchmark::State& state, const char* scenario) {
+    fs::path root = bench_dataset_root() / scenario;
+    if (!fs::exists(root)) {
+        state.SkipWithError("dataset missing; run: python benchmarks/make_datasets.py");
+        return;
+    }
+    auto scanner = fo::core::Registry<fo::core::IFileScanner>::instance().create("std");
+    if (!scanner) { state.SkipWithError("std scanner not found"); return; }
+    std::vector<fs::path> roots = {root};
+    std::vector<std::string> exts;  // all
+    for (auto _ : state) {
+        auto files = scanner->scan(roots, exts, false);
+        benchmark::DoNotOptimize(files);
+    }
+}
+
+#define FO_BENCH_DATASET(SCENARIO)                                           \
+    static void BM_Dataset_Scan_##SCENARIO(benchmark::State& state) {        \
+        bench_dataset_scan(state, #SCENARIO);                                 \
+    }                                                                        \
+    BENCHMARK(BM_Dataset_Scan_##SCENARIO)
+FO_BENCH_DATASET(small);
+FO_BENCH_DATASET(medium);
+FO_BENCH_DATASET(large);
+
+// Strong-hash every file in the duplicates dataset: the cost model
+// behind duplicate detection (grouping itself is cheap CPU-side).
+static void BM_Dataset_HashDuplicates(benchmark::State& state) {
+    fs::path root = bench_dataset_root() / "duplicates";
+    if (!fs::exists(root)) {
+        state.SkipWithError("dataset missing; run: python benchmarks/make_datasets.py");
+        return;
+    }
+    auto hasher = fo::core::Registry<fo::core::IHasher>::instance().create("fast64");
+    if (!hasher) { state.SkipWithError("fast64 hasher not found"); return; }
+    std::vector<fs::path> files = collect_files(root);
+    long long total_bytes = 0;
+    for (const auto& f : files) total_bytes += fs::file_size(f);
+    for (auto _ : state) {
+        for (const auto& f : files) {
+            // strong() returns std::optional<std::string> (absent only
+            // on unreadable files) — keep the optional so a missing
+            // value is not silently turned into an empty hash.
+            auto h = hasher->strong(f);
+            benchmark::DoNotOptimize(h);
+        }
+    }
+    state.SetBytesProcessed(state.iterations() * total_bytes);
+}
+BENCHMARK(BM_Dataset_HashDuplicates);
+
+// Metadata reads over the labeled EXIF dataset (files written with
+// and without EXIF by the generator; ground_truth.json lists which).
+static void BM_Dataset_MetadataExif(benchmark::State& state) {
+    fs::path root = bench_dataset_root() / "exif";
+    if (!fs::exists(root)) {
+        state.SkipWithError("dataset missing; run: python benchmarks/make_datasets.py");
+        return;
+    }
+    auto provider = fo::core::Registry<fo::core::IMetadataProvider>::instance().create("tinyexif");
+    if (!provider) {
+        // Optional dependency: honest skip, never a fake number.
+        state.SkipWithError("tinyexif provider not built (optional dependency)");
+        return;
+    }
+    std::vector<fs::path> files = collect_files(root);
+    for (auto _ : state) {
+        for (const auto& f : files) {
+            fo::core::ImageMetadata meta;
+            bool ok = provider->read(f, meta);
+            benchmark::DoNotOptimize(ok);
+        }
+    }
+}
+BENCHMARK(BM_Dataset_MetadataExif);
 
 BENCHMARK_MAIN();

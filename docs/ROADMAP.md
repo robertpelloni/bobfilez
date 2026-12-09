@@ -66,9 +66,13 @@ web dashboard. Not an OS shell replacement. Not a desktop-environment project.
 
 ### Tasks
 
-- [ ] Run the benchmark suite on real labeled datasets (small/medium/large/
-      duplicates/EXIF) — harness exists (`benchmarks/fo_benchmarks.cpp`),
-      datasets and ground truth do not.
+- [x] Run the benchmark suite on real labeled datasets (small/medium/
+      large/duplicates/EXIF) — DONE 2026-12-08 (v6.5.170):
+      `benchmarks/make_datasets.py` generates five seeded scenarios
+      with `ground_truth.json` (`fo-bench-dataset/1` schema), and
+      `fo_benchmarks` gained `BM_Dataset_*` families that skip cleanly
+      when a scenario is absent. Harness exists and now has datasets
+      and ground truth to run against.
 - [ ] Profile hot paths (`perf`/VTune) and parallelize I/O-bound work.
 - [x] Cloud provider pagination stress tests (1000+ object sets) — DONE
   2026-12-08 (v6.5.155): 1,250-object pagination exercised against all

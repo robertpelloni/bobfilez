@@ -43,6 +43,32 @@ The in-process Google Benchmark fixtures are intentionally small (~200
 files); for tree-shaped scanner numbers at scale, prefer
 `fo_cli scan --time` against a generated tree.
 
+## Labeled datasets (roadmap Phase A)
+
+`benchmarks/make_datasets.py` generates five seeded, reproducible
+scenarios under `benchmarks/datasets/` (not committed — regenerate on
+demand), each with a `ground_truth.json` (`fo-bench-dataset/1` schema):
+
+| Scenario | Contents |
+|---|---|
+| `small/` | 200 files, 10 dirs — the old inline fixture baseline |
+| `medium/` | 2,000 files, mixed depth 1–4 |
+| `large/` | 20,000 files, depth up to 8 (deep-tree stress) |
+| `duplicates/` | 50 exact-duplicate groups + 10 near-duplicate (1-byte variant) groups, all listed in ground truth |
+| `exif/` | 20 JPEGs, half with EXIF (Make/Model/DateTime) — needs Pillow, skips cleanly without it |
+
+```powershell
+python benchmarks\make_datasets.py            # full datasets
+python benchmarks\make_datasets.py --quick    # ~5% smoke mode
+build-msvc\benchmarks\fo_benchmarks.exe --benchmark_filter=BM_Dataset --benchmark_min_time=0.05s
+```
+
+`BM_Dataset_Scan_{small,medium,large}`, `BM_Dataset_HashDuplicates`
+(strong-hash of every file — the duplicate-detection cost model) and
+`BM_Dataset_MetadataExif` (metadata reads over the labeled EXIF tree)
+skip with a hint when a scenario is absent. `FO_BENCH_DATASETS`
+overrides the dataset root.
+
 ## Baseline (2026-12-08, v6.5.165)
 
 First captured full-suite baseline on this host (16-core, VS18 clang-cl

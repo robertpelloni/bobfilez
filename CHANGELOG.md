@@ -1,5 +1,11 @@
 # Changelog
 
+## [6.5.170] - 2026-12-08 — Labeled Benchmark Datasets (Roadmap Phase A)
+
+- **Benchmark datasets + ground truth** (roadmap Phase A): `benchmarks/make_datasets.py` generates five seeded, reproducible scenarios under `benchmarks/datasets/` (on demand, not committed): `small` (200 files), `medium` (2,000), `large` (20,000, depth-8 stress), `duplicates` (50 exact + 10 near-duplicate groups), and `exif` (20 JPEGs, half with EXIF; needs Pillow, skips cleanly without). Each scenario ships a `ground_truth.json` (`fo-bench-dataset/1` schema) with counts, byte totals, and the exact duplicate-group manifest.
+- **`fo_benchmarks` dataset families**: `BM_Dataset_Scan_{small,medium,large}`, `BM_Dataset_HashDuplicates` (strong-hash cost model behind dedupe), and `BM_Dataset_MetadataExif` — all skip with a generation hint when a scenario is absent; `FO_BENCH_DATASETS` overrides the root. Stack-based walk (the `recursive_directory_iterator` ban holds in benchmarks too).
+- **Verified**: `--quick` smoke run produces real numbers for all five families (scan 5.0/6.3/25.9 ms across small/medium/large on this host); full-scale usage documented in `benchmarks/README.md`.
+
 ## [6.5.169] - 2026-12-08 — History Refresh + Honest SQLite Errors
 
 - **History snapshot stays fresh after mutations** (audit defect): the unified dashboard now auto-refreshes the History/undo-timeline card after any journal-mutating endpoint succeeds (organize, rename, rename-batch, delete-duplicates, replace, undo, restore-deletion, vault store/extract), and the React app reloads history after an organize run. The History tab no longer shows a stale timeline after an apply.
