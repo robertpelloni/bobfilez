@@ -1,0 +1,42 @@
+[
+  {
+    "route": "http://localhost:3131/unified.html",
+    "consoleProblems": [],
+    "exceptions": [],
+    "logEntries": [],
+    "networkFailures": [],
+    "httpErrors": []
+  },
+  {
+    "route": "http://localhost:3131/index.html",
+    "consoleProblems": [],
+    "exceptions": [],
+    "logEntries": [],
+    "networkFailures": [],
+    "httpErrors": []
+  },
+  {
+    "route": "http://localhost:3131/safety.html",
+    "consoleProblems": [],
+    "exceptions": [],
+    "logEntries": [],
+    "networkFailures": [],
+    "httpErrors": []
+  },
+  {
+    "route": "http://localhost:3131/react/",
+    "consoleProblems": [],
+    "exceptions": [],
+    "logEntries": [],
+    "networkFailures": [],
+    "httpErrors": []
+  },
+  {
+    "route": "http://localhost:3131/api/health",
+    "consoleProblems": [],
+    "exceptions": [],
+    "logEntries": [],
+    "networkFailures": [],
+    "httpErrors": []
+  }
+]

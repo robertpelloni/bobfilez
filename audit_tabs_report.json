@@ -1,0 +1,87 @@
+[
+  {
+    "tab": "Dashboard",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Scanner",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Duplicates",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Statistics",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Hasher",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Metadata",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Lint",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "History",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Ignore Rules",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Search",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Flow",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Scrub",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Similar",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Export",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Organize",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Count",
+    "status": "PASS",
+    "issues": []
+  },
+  {
+    "tab": "Delete Dupes",
+    "status": "PASS",
+    "issues": []
+  }
+]

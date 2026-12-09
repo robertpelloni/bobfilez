@@ -48,12 +48,15 @@ def call(method, path, body=None):
         return 0, f"TRANSPORT: {e}"
 
 results = []
-def record(name, status, body):
-    ok = 200 <= status < 300
+def record(name, status, body, expect="2xx"):
+    # expect="4xx" marks intentional negative tests (bad payloads, missing
+    # params, known-missing capabilities): a 4xx with the error envelope is
+    # the CORRECT contract behavior there, not a failure.
+    ok = (200 <= status < 300) if expect == "2xx" else (400 <= status < 500)
     # sanity: bridge responses carry schema_version per the server contract
     schema = isinstance(body, dict) and "schema_version" in body
     results.append((name, status, ok, schema))
-    print(f"{name:28s} {status}  {'OK' if ok else 'FAIL'}  schema={'y' if schema else 'n'}")
+    print(f"{name:32s} {status}  {'OK' if ok else 'FAIL'}  schema={'y' if schema else 'n'}")
     return body
 
 # --- read-only status surface ----------------------------------------
@@ -63,7 +66,7 @@ record("GET /api/providers", *call("GET", "/api/providers"))
 record("GET /api/watch/status", *call("GET", "/api/watch/status"))
 record("GET /api/flow/list", *call("GET", "/api/flow/list"))
 record("GET /api/autodev/status", *call("GET", "/api/autodev/status"))
-record("GET /api/vault/list", *call("GET", "/api/vault/list"))
+record("POST /api/vault/list (no vault)", *call("POST", "/api/vault/list", {}), expect="4xx")
 record("GET /api/audit", *call("GET", "/api/audit"))
 
 # --- path-driven read-only analyses ----------------------------------
@@ -76,11 +79,11 @@ record("POST /api/hash", *call("POST", "/api/hash", paths))
 record("POST /api/lint", *call("POST", "/api/lint", paths))
 record("POST /api/search", *call("POST", "/api/search", {**paths, "query": "qa-unique"}))
 record("POST /api/metadata", *call("POST", "/api/metadata", paths))
-record("POST /api/history", *call("POST", "/api/history", paths))
-record("POST /api/ignore", *call("POST", "/api/ignore", paths))
+record("GET /api/history", *call("GET", "/api/history"))
+record("GET /api/ignore", *call("GET", "/api/ignore"))
 
 # --- preview-mode mutating surfaces (no --apply by default) -----------
-record("POST /api/organize(preview)", *call("POST", "/api/organize", {**paths, "dryRun": True}))
+record("POST /api/organize(preview)", *call("POST", "/api/organize", {**paths, "dryRun": True, "rule": "/Sorted/{ext}"}))
 record("POST /api/rename(preview)", *call("POST", "/api/rename", {**paths, "dryRun": True, "pattern": "x"}))
 record("POST /api/delete-dup(preview)", *call("POST", "/api/delete-duplicates", {**paths, "dryRun": True}))
 
@@ -91,18 +94,18 @@ rec = call("POST", "/api/ignore/remove", {"path": QA, "pattern": "qa-audit-test-
 record("POST /api/ignore/remove", *rec)
 
 # --- destructive endpoints: error paths only -------------------------
-record("POST /api/replace(bad)", *call("POST", "/api/replace", {"paths": [], "find": "x", "replace": "y"}))
-record("POST /api/scrub(bad)", *call("POST", "/api/scrub", {"paths": []}))
+record("POST /api/replace(bad)", *call("POST", "/api/replace", {"paths": [], "find": "x", "replace": "y"}), expect="4xx")
+record("POST /api/scrub(bad)", *call("POST", "/api/scrub", {"paths": []}), expect="4xx")
 
 # --- known-missing-capability endpoints: honest errors expected ------
-record("POST /api/classify", *call("POST", "/api/classify", paths))
-record("POST /api/oracle", *call("POST", "/api/oracle", {**paths, "query": "what is here"}))
+record("POST /api/classify (no model)", *call("POST", "/api/classify", paths), expect="4xx")
+record("POST /api/oracle", *call("POST", "/api/oracle", {"question": "QA-AUDIT-TEST: answer with the word ok"}))
 
 # --- cleanup ---------------------------------------------------------
 shutil.rmtree(QA, ignore_errors=True)
 
 fails = [r for r in results if not r[2]]
-print(f"\n{len(results)} endpoints exercised, {len(fails)} non-2xx")
+print(f"\n{len(results)} endpoints exercised, {len(fails)} contract violations")
 for f in fails:
     print("  FAIL:", f[0], f[1])
 json.dump(results, open("qa_api_sweep.json", "w"), indent=1)

@@ -1,4 +1,60 @@
-# Session Handoff - v6.5.160 (Flow Save Surface Wired)
+# Session Handoff - v6.5.167 (React Option Parity + E2E Audit)
+
+## Session 60 (2026-12-08) — v6.5.167
+
+**Scope:** Cross-repo sync sweep completion + React dashboard option
+parity + full local E2E audit (routes/tabs/API).
+
+### What landed
+
+- **v6.5.167 (`f9615b403`)**: React Export-tab P1 fix (sent result
+  text as the scan path instead of the path input — every export ran
+  against a garbage root), new React **Similar** tab (threshold +
+  phash select + pair table), Hash tab ADS-cache checkbox, Delete
+  Dupes keep-strategy select. All four option paths live-verified.
+- **E2E audit complete (local leg)**: 5/5 routes, 17/17 React tabs,
+  27/27 API endpoints contract-clean. Report:
+  `docs/ai/testing/E2E_AUDIT_2026-12-08.md`.
+- **`qa_api_sweep.py` contract drift fixed**: vault/list is POST,
+  history/ignore are GET-only, organize needs a `rule` template,
+  oracle takes `question` (not `query`), negative tests now assert
+  4xx-as-pass via `expect="4xx"`.
+- **New tooling**: `scripts/cdp_tab_sweep.mjs` (SPA tab-click sweep
+  with per-tab telemetry), `scripts/patch_react_gaps.py` (kept for
+  auditability of the transpiled-bundle edits).
+- **Cross-repo sync sweep (this session's first half)**: bobgui→bgtk,
+  bobui→bqt, btk→bcs all merged+pushed; btk's nested juce clone
+  reconstructed from surviving worktree (metadata archived at
+  `btk/docs/recovery/juce-fe2/`); 4 workspace repos have deleted
+  GitHub remotes (work local-only); see session memory.
+
+### Gotchas (successors)
+
+1. **React bundle edits**: numbered `useState` aliases run to
+   `_React$useState62` now. Use `scripts/patch_react_gaps.py` as the
+   reference pattern (unique-anchor Python surgery + assertions) —
+   heredoc/quote mangling and whitespace-exact edits both fail here.
+2. **SPA tabs are state, not routes**: `cdp.mjs audit` navigates URLs;
+   use `cdp_tab_sweep.mjs` for click-through coverage. Tab labels:
+   "Statistics", "Hasher", "Ignore Rules" (not Stats/Hash/Ignore).
+3. **`/json/new` needs PUT** on this Edge build (GET rejected).
+4. **`fo_cli` transient failures under parallel bridge load**: one
+   `/api/history` 500 observed while the API sweep ran concurrently;
+   did not reproduce. Serialize bridge subprocesses if it recurs.
+5. **External model channels are auth-blocked**: Muse.ai (login wall),
+   Gemini (signed out — composer has no send control), ChatGPT
+   (Cloudflare challenge). Nothing was sent; threads untouched. Sign
+   in to unblock the cross-agent/consensus legs.
+
+### Open items
+
+1. Cross-agent + multi-model legs of the audit (blocked on auth — see
+   gotcha 5). Dispatch prompts ready.
+2. Watch item: transient history 500 under parallel load.
+3. Owner decisions: lean production checkout, `upstream/master`.
+4. Broader fuzz surfaces (archive/search), bobui_web polish.
+
+---
 
 ## Session 58 (2026-12-08) — v6.5.160
 

@@ -1,0 +1,164 @@
+[
+ [
+  "GET /api/health",
+  200,
+  true,
+  true
+ ],
+ [
+  "GET /api/modules",
+  200,
+  true,
+  true
+ ],
+ [
+  "GET /api/providers",
+  200,
+  true,
+  true
+ ],
+ [
+  "GET /api/watch/status",
+  200,
+  true,
+  true
+ ],
+ [
+  "GET /api/flow/list",
+  200,
+  true,
+  true
+ ],
+ [
+  "GET /api/autodev/status",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/vault/list (no vault)",
+  400,
+  true,
+  true
+ ],
+ [
+  "GET /api/audit",
+  200,
+  true,
+  false
+ ],
+ [
+  "POST /api/scan",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/stats",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/count",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/duplicates",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/hash",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/lint",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/search",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/metadata",
+  200,
+  true,
+  true
+ ],
+ [
+  "GET /api/history",
+  200,
+  true,
+  false
+ ],
+ [
+  "GET /api/ignore",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/organize(preview)",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/rename(preview)",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/delete-dup(preview)",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/ignore/add",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/ignore/remove",
+  200,
+  true,
+  true
+ ],
+ [
+  "POST /api/replace(bad)",
+  400,
+  true,
+  true
+ ],
+ [
+  "POST /api/scrub(bad)",
+  400,
+  true,
+  true
+ ],
+ [
+  "POST /api/classify (no model)",
+  422,
+  true,
+  true
+ ],
+ [
+  "POST /api/oracle",
+  200,
+  true,
+  false
+ ]
+]
