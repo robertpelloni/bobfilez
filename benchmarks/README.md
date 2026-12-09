@@ -158,3 +158,19 @@ a broken registration system but is just the loader failing first).
   compare `dumpbin /dependents fo_benchmarks.exe` against the files
   beside the exe. The four FFmpeg DLLs (`avcodec-63`, `avformat-63`,
   `avutil-61`, `swscale-10`) live in `build-lean-deps/x64-windows/bin/`.
+
+## Scale Measurements — 100k-file synthetic tree (2026-12-09, v6.5.178+)
+
+Tree: `python scripts/gen_bench_tree.py --out scratch/bench-tree --files 100000`
+→ 100,000 files in 33,825 dirs (generated in 205.6s; small-file mix, txt/jpg/zip).
+
+| Pipeline (fo_cli) | Elapsed | Notes |
+|---|---|---|
+| `scan` | 17.43 s | ~5.7k files/s, std scanner |
+| `duplicates --count` | 25.92 s | scan + fast64 hash + group (consolidated parallel finder); 9 groups |
+| `search --content` | **132.18 s** | full-content grep; 0 matches for the probe query |
+
+Interpretation: content search costs **7.6× a full scan** at 100k files and
+dominates every other pipeline — it is the confirmed Phase-A hot path, and
+the justification for parallelizing the content-grep loop the same way
+duplicate grouping was parallelized (bounded pool, deterministic output).

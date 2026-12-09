@@ -1,6 +1,31 @@
+# clangd configuration — retired a recurring class of phantom lint noise.
+#
+# Why this exists: clangd spawns without vcvars' environment, so it cannot
+# see the MSVC standard library (INCLUDE=...) or the Windows SDK headers.
+# Every file then fails at the first standard include ('string' file not
+# found / 'cstddef' file not found) and cascades into hundreds of bogus
+# "No member named 'filesystem' in namespace 'std'"-style errors that
+# polluted every lint pass for months. The paths below are the exact
+# toolchain dirs scripts/build_ninja_vcvars.bat compiles with:
+#   MSVC 14.29.30133 (VS2019 BuildTools) + Windows Kits 10.0.26100.0
+# Combined with the regenerated compile_commands.json
+# (scripts/reconfigure_compile_db.bat), the checker now resolves real
+# toolchain headers and the cascade is gone at the root.
 CompileFlags:
   CompilationDatabase: .
   Add:
+    # Project include roots (referenced as fo/core/... and fo/c_api/...)
     - -IC:/Users/hyper/workspace/bobfilez/core/include
     - -IC:/Users/hyper/workspace/bobfilez/core/c_api
     - -IC:/Users/hyper/workspace/bobfilez/cli
+    # vcpkg installed headers (gtest/gtest.h, benchmark, blake3, ...)
+    - -IC:/Users/hyper/workspace/bobfilez/build-msvc/vcpkg_installed/x64-windows/include
+    # MSVC standard library (vcvars would set this via INCLUDE=)
+    - -IC:/Program Files (x86)/Microsoft Visual Studio/2019/BuildTools/VC/Tools/MSVC/14.29.30133/include
+    # Windows SDK headers (ucrt = CRT, um = Win32 API, shared, winrt)
+    - -IC:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/ucrt
+    - -IC:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/um
+    - -IC:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/shared
+    - -IC:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/winrt
+    # MSVC mode so _MSC_VER-dependent headers parse as the real compiler
+    - --target=x86_64-pc-windows-msvc

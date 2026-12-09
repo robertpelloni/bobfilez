@@ -258,6 +258,118 @@ TEST_F(SearchEngineTest, ContentRegexSearchMatchesPatterns) {
     EXPECT_TRUE(has(results, "gamma.txt"));
 }
 
+// ── Block-scanner edge cases (v6.5.179 rewrite) ───────────────────
+//
+// search_content reads 1MiB blocks and splits lines with memchr, so
+// these pin the paths the old std::getline loop never had: matches
+// straddling a block boundary, a final line without a newline, CRLF
+// line ends, and exact line/column/byte-offset accounting.
+
+TEST_F(SearchEngineTest, BlockBoundaryStraddlingMatchIsFound) {
+    // A single line longer than the 1MiB block whose match sits across
+    // the block boundary (block 1 ends mid-needle).
+    const size_t block = 1u << 20;
+    std::string content(block - 4, 'x'); // match starts at offset 1048572
+    content += "straddle\n";
+    write(root / "big.txt", content);
+
+    auto opts = base_opts();
+    opts.search_content = true;
+    opts.content_query = "straddle";
+    fo::core::SearchEngine engine;
+    auto results = engine.search(opts);
+    ASSERT_EQ(results.size(), 1u);
+    ASSERT_EQ(results[0].matches.size(), 1u);
+    const auto& m = results[0].matches[0];
+    EXPECT_EQ(m.line_number, 1);
+    EXPECT_EQ(m.byte_offset, static_cast<int64_t>(block - 4));
+    EXPECT_EQ(m.column, static_cast<int64_t>(block - 4) + 1); // offset-in-line + 1
+    EXPECT_EQ(m.line_text.size(), block - 4 + 8); // x's + "straddle"
+    EXPECT_EQ(m.match_text, "straddle");
+}
+
+TEST_F(SearchEngineTest, FinalLineWithoutNewlineMatches) {
+    write(root / "nonl.txt", "tail needle without newline");
+    auto opts = base_opts();
+    opts.search_content = true;
+    opts.content_query = "without newline"; // unique: fixture files don't carry it
+    fo::core::SearchEngine engine;
+    auto results = engine.search(opts);
+    ASSERT_EQ(results.size(), 1u);
+    ASSERT_EQ(results[0].matches.size(), 1u);
+    const auto& m = results[0].matches[0];
+    EXPECT_EQ(m.line_number, 1);
+    EXPECT_EQ(m.byte_offset, 12); // after "tail needle "
+    EXPECT_EQ(m.line_text, "tail needle without newline");
+}
+
+TEST_F(SearchEngineTest, CrLfLinesKeepCarriageReturnLikeGetline) {
+    write(root / "crlf.txt", "first line\r\ncrlfneedle here\r\n");
+    auto opts = base_opts();
+    opts.search_content = true;
+    opts.content_query = "crlfneedle";
+    fo::core::SearchEngine engine;
+    auto results = engine.search(opts);
+    ASSERT_EQ(results.size(), 1u);
+    ASSERT_EQ(results[0].matches.size(), 1u);
+    const auto& m = results[0].matches[0];
+    EXPECT_EQ(m.line_number, 2);
+    EXPECT_EQ(m.byte_offset, 12); // "first line\r\n" is 12 bytes
+    EXPECT_EQ(m.column, 1);
+    EXPECT_EQ(m.line_text, "crlfneedle here\r"); // getline kept \r too
+}
+
+TEST_F(SearchEngineTest, LineNumberColumnAndByteOffsetAreExact) {
+    auto opts = base_opts();
+    opts.search_content = true;
+    opts.content_query = "needle";
+    fo::core::SearchEngine engine;
+    auto results = engine.search(opts);
+    const fo::core::SearchResult* alpha = nullptr;
+    for (const auto& r : results)
+        if (r.path.filename() == "alpha.txt") alpha = &r;
+    ASSERT_NE(alpha, nullptr);
+    ASSERT_EQ(alpha->matches.size(), 1u);
+    const auto& m = alpha->matches[0];
+    EXPECT_EQ(m.line_number, 3);          // "hello world\nsecond line\nneedle here"
+    EXPECT_EQ(m.byte_offset, 24);         // two 12-byte lines before
+    EXPECT_EQ(m.column, 1);
+    EXPECT_EQ(m.match_text, "needle");
+    EXPECT_EQ(m.line_text, "needle here");
+}
+
+TEST_F(SearchEngineTest, FirstMatchOnlyStopsAtFirstMatch) {
+    write(root / "multi.txt", "needle one\nneedle two\nneedle three\n");
+    auto opts = base_opts();
+    opts.search_content = true;
+    opts.content_query = "needle";
+    opts.first_match_only = true;
+    fo::core::SearchEngine engine;
+    auto results = engine.search(opts);
+    const fo::core::SearchResult* multi = nullptr;
+    for (const auto& r : results)
+        if (r.path.filename() == "multi.txt") multi = &r;
+    ASSERT_NE(multi, nullptr);
+    ASSERT_EQ(multi->matches.size(), 1u);
+    EXPECT_EQ(multi->matches[0].line_number, 1);
+}
+
+TEST_F(SearchEngineTest, BinaryFileWithNulIsSkippedEvenWhenItMatches) {
+    std::string s = "prefix";
+    s += '\0';
+    s += "needle after the nul byte\n";
+    write(root / "fakebin.dat", s);
+    write(root / "plaintext.txt", "needle in plain text\n");
+
+    auto opts = base_opts();
+    opts.search_content = true;
+    opts.content_query = "needle";
+    fo::core::SearchEngine engine;
+    auto results = engine.search(opts);
+    EXPECT_FALSE(has(results, "fakebin.dat")) << "NUL sniff must skip it";
+    EXPECT_TRUE(has(results, "plaintext.txt"));
+}
+
 // ── Find and replace round trip ───────────────────────────────────────
 
 TEST_F(SearchEngineTest, ReplaceRoundTripRestoresOriginalOnUndo) {

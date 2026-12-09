@@ -112,7 +112,11 @@ struct SearchOptions {
     bool respect_gitignore = true;  // Like ripgrep/ag
     bool use_index = true;          // Use SQLite index for instant results (Everything style)
     std::vector<std::string> ignore_files = {".gitignore", ".ignore", ".agignore"};
-    int num_threads = 4;
+    // Worker threads for the parallel match/content-grep phase.
+    // 0 = auto (hardware_concurrency). Was 4, which silently
+    // short-circuited auto-detect to 4 workers on every host — the
+    // content-search hot path ran at 1/8 of this machine's capacity.
+    int num_threads = 0;
 };
 
 /// A single content match within a file

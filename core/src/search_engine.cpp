@@ -10,6 +10,7 @@
 // same mechanism as organize.* / delete.* / vault.* — FO_FAULT_AT=<name>
 // _Exit(70)s at the named point so tests can kill mid-operation.
 #include "fo/core/fault_injection.hpp"
+#include <cstring>
 #include <fstream>
 #include <algorithm>
 #include <thread>
@@ -140,33 +141,107 @@ bool SearchEngine::matches_attributes(const std::filesystem::path& path, const S
     return true;
 }
 
+namespace {
+
+// v6.5.179 hot path. The previous per-line std::getline loop cost
+// ~9us per 40-byte line on MSVC (locale-imbued char-at-a-time reads,
+// a lowercase transform and a string copy per line), which put a
+// 100k-file / 8.6GB / 216M-line text tree at ~186s wall even across
+// 32 workers -- slower than a single Python thread doing bulk reads.
+// grep-style block scanning (bulk reads + memchr line spans, with
+// match strings materialized only for actual hits) does the same work
+// in cache-friendly byte loops. Behavior is preserved exactly:
+// line/column/byte_offset numbering, CRLF \r retained in line_text
+// (getline kept it too), whole-word boundary scanning, the empty-query
+// find() semantics, first_match_only, and the case-sensitivity rules.
+
+inline char lower_byte(char c) {
+    return static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+}
+
+// Literal find over a raw span, starting at offset `from`. Returns the
+// match offset or std::string::npos. An empty query matches at `from`,
+// mirroring std::string::find("", n) == n.
+size_t span_find(const char* base, size_t len, const std::string& q,
+                 size_t from, bool ci) {
+    const size_t n = q.size();
+    if (from > len) return std::string::npos;
+    if (n == 0) return from;
+    if (len - from < n) return std::string::npos;
+    const size_t last = len - n;
+    const char q0 = q[0];
+    for (size_t p = from; p <= last; ++p) {
+        const char c = base[p];
+        if (ci ? (lower_byte(c) != q0) : (c != q0)) continue;
+        size_t i = 1;
+        if (ci) {
+            for (; i < n; ++i) if (lower_byte(base[p + i]) != q[i]) break;
+        } else {
+            for (; i < n; ++i) if (base[p + i] != q[i]) break;
+        }
+        if (i == n) return p;
+    }
+    return std::string::npos;
+}
+
+} // namespace
+
 std::vector<ContentMatch> SearchEngine::search_content(const std::filesystem::path& path, const SearchOptions& opts) const {
     std::vector<ContentMatch> matches;
     std::ifstream file(path, std::ios::binary);
     if (!file) return matches;
 
-    std::string line;
-    int64_t line_num = 1;
-    int64_t byte_offset = 0;
-    
-    std::string q = opts.content_case_sensitive ? opts.content_query : opts.content_query;
-    if (!opts.content_case_sensitive && opts.content_match_mode != SearchOptions::MatchMode::Regex) {
-        std::transform(q.begin(), q.end(), q.begin(), ::tolower);
+    // Binary sniff (grep parity): a NUL byte in the first 8KB marks the
+    // file as binary and content matching skips it. On media-heavy trees
+    // ~90% of bytes are compressed/encoded data where line-splitting
+    // produced multi-megabyte "lines" that the per-line match path then
+    // copied wholesale -- the dominant cost of content search at scale
+    // (v6.5.179: 100k-file / 8.6GB tree). UTF-16 text contains NULs and
+    // is treated as binary too; byte-oriented matching never matched it
+    // correctly anyway. Filename matching is unaffected.
+    {
+        char probe[8192];
+        file.read(probe, sizeof(probe));
+        const std::streamsize n = file.gcount();
+        if (std::memchr(probe, 0, static_cast<size_t>(n)) != nullptr) return matches;
+        file.clear();
+        file.seekg(0, std::ios::beg);
     }
 
-    while (std::getline(file, line)) {
-        if (impl_->cancelled_) break;
-        
-        std::string search_line = line;
-        if (!opts.content_case_sensitive && opts.content_match_mode != SearchOptions::MatchMode::Regex) {
-            std::transform(search_line.begin(), search_line.end(), search_line.begin(), ::tolower);
-        }
+    const bool lower_for_match = !opts.content_case_sensitive &&
+                                 opts.content_match_mode != SearchOptions::MatchMode::Regex;
+    std::string q = opts.content_query;
+    if (lower_for_match) {
+        std::transform(q.begin(), q.end(), q.begin(), lower_byte);
+    }
 
+    constexpr std::streamsize kChunk = 1 << 20; // 1 MiB blocks
+    std::vector<char> buf(static_cast<size_t>(kChunk));
+    std::string carry;           // partial line carried across blocks
+    std::uint64_t carry_off = 0; // file offset of carry[0]
+    std::uint64_t file_pos = 0;  // file offset of buf[0] for the read
+    std::int64_t line_num = 1;
+    bool done = false;
+
+    // Process one line span [ls, le). Returns false when scanning
+    // should stop (cancel or first_match_only satisfied).
+    auto handle_line = [&](const char* ls, const char* le, std::uint64_t line_off) -> bool {
+        if (impl_->cancelled_) return false;
+        const size_t llen = static_cast<size_t>(le - ls);
         bool matched = false;
         size_t match_pos = 0;
         size_t match_len = 0;
 
-        if (opts.content_match_mode == SearchOptions::MatchMode::Literal) {
+        if (opts.content_match_mode == SearchOptions::MatchMode::Regex) {
+            // The compiled regex carries its own icase flag; match
+            // straight over the span (no string materialization).
+            std::match_results<const char*> sm;
+            if (std::regex_search(ls, le, sm, impl_->content_regex_)) {
+                matched = true;
+                match_pos = static_cast<size_t>(sm.position());
+                match_len = static_cast<size_t>(sm.length());
+            }
+        } else {
             // Honor content_whole_word in literal mode too (only the
             // regex path embedded \b, so --whole-word was silently
             // ignored for the default literal content search). Scan
@@ -175,14 +250,14 @@ std::vector<ContentMatch> SearchEngine::search_content(const std::filesystem::pa
                 return std::isalnum(static_cast<unsigned char>(c)) || c == '_';
             };
             size_t search_from = 0;
-            while (search_from <= search_line.size()) {
-                size_t pos = search_line.find(q, search_from);
+            while (search_from <= llen) {
+                const size_t pos = span_find(ls, llen, q, search_from, lower_for_match);
                 if (pos == std::string::npos) break;
                 bool boundary_ok = true;
                 if (opts.content_whole_word) {
-                    bool left_ok = (pos == 0 || !is_word_char(search_line[pos - 1]));
-                    bool right_ok = (pos + q.length() == search_line.length() ||
-                                     !is_word_char(search_line[pos + q.length()]));
+                    const bool left_ok = (pos == 0 || !is_word_char(ls[pos - 1]));
+                    const bool right_ok = (pos + q.length() == llen ||
+                                           !is_word_char(ls[pos + q.length()]));
                     boundary_ok = left_ok && right_ok;
                 }
                 if (boundary_ok) {
@@ -193,29 +268,68 @@ std::vector<ContentMatch> SearchEngine::search_content(const std::filesystem::pa
                 }
                 search_from = pos + 1;
             }
-        } else if (opts.content_match_mode == SearchOptions::MatchMode::Regex) {
-            std::smatch sm;
-            if (std::regex_search(search_line, sm, impl_->content_regex_)) {
-                matched = true;
-                match_pos = sm.position();
-                match_len = sm.length();
-            }
         }
 
         if (matched) {
             ContentMatch cm;
             cm.line_number = line_num;
             cm.column = match_pos + 1;
-            cm.byte_offset = byte_offset + match_pos;
-            cm.line_text = line; // original case
-            cm.match_text = line.substr(match_pos, match_len);
+            cm.byte_offset = static_cast<int64_t>(line_off + match_pos);
+            cm.line_text.assign(ls, le); // original case
+            cm.match_text.assign(ls + match_pos, ls + match_pos + match_len);
             matches.push_back(std::move(cm));
-            
-            if (opts.first_match_only) break;
+            if (opts.first_match_only) return false;
+        }
+        line_num++;
+        return true;
+    };
+
+    while (!done) {
+        file.read(buf.data(), kChunk);
+        const std::streamsize nread = file.gcount();
+        done = file.eof() || nread < kChunk;
+        const char* data = buf.data();
+        const size_t n = static_cast<size_t>(nread);
+
+        // Complete the carried partial line (if any) with the head of
+        // this block; it is the only line that needs one contiguous
+        // buffer, so it is the only copy per block boundary.
+        size_t span_start = 0;
+        if (!carry.empty()) {
+            const char* nl = n ? static_cast<const char*>(std::memchr(data, '\n', n)) : nullptr;
+            if (nl) {
+                carry.append(data, static_cast<size_t>(nl - data));
+                const bool cont = handle_line(carry.data(), carry.data() + carry.size(), carry_off);
+                carry.clear();
+                span_start = static_cast<size_t>(nl - data) + 1;
+                if (!cont) return matches;
+            } else {
+                carry.append(data, n);
+                file_pos += n;
+                continue;
+            }
         }
 
-        byte_offset += line.length() + 1; // +1 for newline
-        line_num++;
+        // Whole lines inside this block: raw spans, zero copies.
+        const char* p = data + span_start;
+        const char* bend = data + n;
+        while (p < bend) {
+            const char* nl = static_cast<const char*>(std::memchr(p, '\n', static_cast<size_t>(bend - p)));
+            if (!nl) break;
+            const std::uint64_t line_off = file_pos + static_cast<std::uint64_t>(p - data);
+            if (!handle_line(p, nl, line_off)) return matches;
+            p = nl + 1;
+        }
+
+        // Tail becomes the next block's carried partial line.
+        carry.assign(p, bend);
+        carry_off = file_pos + static_cast<std::uint64_t>(p - data);
+        file_pos += n;
+    }
+
+    // Final line without a trailing newline (getline surfaced it too).
+    if (!carry.empty()) {
+        handle_line(carry.data(), carry.data() + carry.size(), carry_off);
     }
 
     return matches;
