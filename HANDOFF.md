@@ -1,4 +1,40 @@
-# Session Handoff - v6.5.173 (Undo Coverage Audit)
+# Session Handoff - v6.5.174 (Known-Bug Sweep)
+
+## Session 67 (2026-12-08) — v6.5.174
+
+### What landed
+
+- **ADSCache round-trip bug closed — two real root causes, both
+  found empirically** (the old tests only asserted "doesn't crash"):
+  1. NTFS ADS writes bump the file's mtime → the stored entry was
+     stale the instant it landed. Fixed by capture/restore of the
+     mtime around ADS writes (set_hash and clear).
+  2. The cache line was serialized with a default-constructed
+     ostringstream, which follows `std::locale::global`. An ambient
+     digit-grouping locale (activated by the autonomous-protocol
+     e2e path) formatted mtime as "134,412,..." and `stoll` parsed
+     "134" → every lookup missed forever. Fixed with
+     `imbue(std::locale::classic())` in the cache line and to_hex64.
+- **`ImageHistogram::compute` implemented** (was a dead declaration;
+  callers died at LNK2001): full stats per channel + 3 tests (the
+  tests caught a real median bug: bin 0 needs an explicit set flag).
+- **Ledger notes closed as stale**: `flow list` works at HEAD (all
+  forms verified); `set_speed_limit` never existed outside one
+  historical CHANGELOG line.
+- **Suite green: 586 tests, 0 failures** (was 581 + new tests).
+
+### Gotchas (successors)
+
+- **Locale hazard (generalized)**: any `ostringstream` that serializes
+  numbers into persisted formats must imbue classic — ambient locales
+  change silently (a provider library or consumer can set the global).
+  The bisection trick that found it: run suites in gtest-list order
+  with `--gtest_filter` halves; the poison was
+  `AutonomousProtocolE2ETest` (its engine path activates the grouped
+  locale for the rest of the process).
+- Watcher lifecycle: the e2e flow test starts a daemon and never
+  stops it; `clear_shared_instances()` tears the engine down under a
+  live thread — known-bug class, not addressed here.
 
 ## Session 66 (2026-12-08) — v6.5.173
 
