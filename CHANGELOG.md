@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.183] - 2026-12-09 — WinDirStat-Parity Web Treemap (Stats Parity Gap Closed)
+
+- **Treemap + extension legend on the Stats surface** (UI_PARITY_SPEC.md §1.3 parity gap closed): the web twin of WinDirStat's treemap pane. `stats --format=json` extensions data (`ext/count/size`) renders as a mosaic — rectangle area = bytes, color = deterministic hue per extension class — with a swatch legend below carrying each class's file count, size, and percentage share. Parity surface: visible in both Standard and Power tiers.
+- **Deterministic layout**: recursive half-split slice-and-dice treemap (value-median splits along the longer side). Same data always produces the same mosaic; aspect ratios stay reasonable for stats' modest extension counts. Zero-size classes are floored to 1 so they remain visible instead of collapsing to nothing.
+- **New `squarify` renderer helper** in the unified page script — reusable for any future proportional breakdown (per-directory usage is the natural next candidate, per the spec's gap register).
+- **Verified**: UI JS syntax clean; 49/49 Node wiring tests pass.
+
 ## [6.5.182] - 2026-12-09 — Everything-Style Filter Chips (Search Parity Gap Closed)
 
 - **One-click extension-class filter chips on the Search surface** (UI_PARITY_SPEC.md §1.2 parity gap closed): a voidtools-Everything-style chip row — **All · Audio · Compressed · Document · Executable · Picture · Video** — each filling the File types field with a whole extension class (e.g. Picture = `jpg,png,gif,webp,…`). Parity surface: visible in both Standard and Power tiers. The `exts` input stays fully editable — chips are a fast path, not a cage — and the active chip highlights so the current filter class reads at a glance.
