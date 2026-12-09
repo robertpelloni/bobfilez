@@ -1,4 +1,20 @@
-# Session Handoff - v6.5.170 (Labeled Benchmark Datasets)
+# Session Handoff - v6.5.171 (Honest Benchmarks + Dataset Baseline)
+
+## Session 64 (2026-12-08) — v6.5.171
+
+### What landed
+
+- **Caught a dishonest benchmark**: `BM_Dataset_HashDuplicates` timed
+  `IHasher::strong()` on the fast64 hasher, whose base-class `strong()`
+  returns `std::nullopt` instantly — it reported a fictitious 856 GiB/s
+  of no-op overhead. Split into `...Fast` (fast64 bucketing) and
+  `...Strong` (BLAKE3 confirm) with a once-probe that SkipWithError's
+  when the primitive is absent. Lesson: never bench a default no-op.
+- **Full-scale dataset baseline recorded** in `benchmarks/README.md`:
+  scan 14.4/94.0/728.2 ms (small/medium/large), hash 76.8 ms fast64 /
+  55.3 ms BLAKE3 (175-file set), EXIF metadata 7.0 ms (20 JPEGs).
+  Honesty notes: few-iteration reference numbers; tiny-file sets are
+  per-file open/stat overhead dominated.
 
 ## Session 63 (2026-12-08) — v6.5.170
 
