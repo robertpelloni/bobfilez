@@ -25,6 +25,16 @@
         background: var(--bg);
         color: var(--txt);
       }
+      /* UI parity tiers (docs/ai/design/UI_PARITY_SPEC.md): elements
+         tagged data-tier="power" are unique to bobfilez or beyond what
+         competing products offer. They are hidden unless the visitor
+         flipped the switch — default view is competitor parity so it is
+         unmistakable we do everything they do; one toggle reveals the
+         rest. CSS (not JS) enforces the default so there is no flash of
+         hidden surfaces before the script runs. */
+      body:not(.mode-power) [data-tier="power"] {
+        display: none !important;
+      }
       header.top {
         position: sticky;
         top: 0;
@@ -369,16 +379,25 @@
         <a href="#g-b">B · Duplicates</a>
         <a href="#g-c">C · Organize</a>
         <a href="#g-d">D · Verify</a>
-        <a href="#g-e">E · Media &amp; AI</a>
-        <a href="#g-f">F · Protect</a>
-        <a href="#g-g">G · Automate</a>
+        <a href="#g-e" data-tier="power">E · Media &amp; AI</a>
+        <a href="#g-f" data-tier="power">F · Protect</a>
+        <a href="#g-g" data-tier="power">G · Automate</a>
         <a
           href="/safety.html"
+          data-tier="power"
           title="The Safety Contract: preview-first, no hard deletes, full undo/restore, crash safety, tamper-evident history. Every promise is a passing test."
           >🛡 Safety</a
         >
         <a href="#g-log">Log</a>
       </nav>
+      <button
+        class="go ghost"
+        id="tier-toggle"
+        onclick="toggleTier()"
+        title="Standard view (default) matches competing products — dupeGuru, Everything, WinDirStat, grepWin, TeraCopy — in layout and function. Power view reveals everything unique to bobfilez: presets, Media &amp; AI, Protect, Automate, and advanced options. Your choice persists across visits. See docs/ai/design/UI_PARITY_SPEC.md."
+      >
+        ⚡ Power view
+      </button>
       <button
         class="go ghost"
         onclick="quitServer()"
@@ -391,6 +410,7 @@
       <!-- Quick-start bar -->
       <div
         class="quick-actions"
+        data-tier="power"
         title="Most common actions — click to jump to the matching card below."
       >
         <button
@@ -440,7 +460,7 @@
       </div>
 
       <!-- Preset workflows: one-click common tasks -->
-<div class="quick-actions" title="One-click presets that pre-fill cards below. Scroll to the target card and press its action button.">
+<div class="quick-actions" data-tier="power" title="One-click presets that pre-fill cards below. Scroll to the target card and press its action button.">
   <button class="go ghost" onclick="presetCleanDownloads()" title="Pre-fills Scan + Duplicate cards for the Downloads folder. Scroll to Group B to review duplicates.">🧹 Clean Downloads</button>
   <button class="go ghost" onclick="presetOrganizePhotos()" title="Pre-fills Organize with {year}/{month}/{filename} for photos. Scroll to Group C to preview.">📷 Organize Photos by Date</button>
   <button class="go ghost" onclick="presetFindDupVideos()" title="Pre-fills Duplicates with mode=safe for video files. Scroll to Group B to review.">🎬 Find Duplicate Videos</button>
@@ -534,6 +554,7 @@
       <div
         class="group"
         id="g-e"
+        data-tier="power"
         title="Group E — text extraction, perceptual matching, media fingerprints, AI labels, format conversion."
       >
         <h2>
@@ -549,12 +570,13 @@
           convert formats.
         </p>
       </div>
-      <div id="sec-e"></div>
+      <div id="sec-e" data-tier="power"></div>
 
       <!-- ── Group F · Protect & secure ── -->
       <div
         class="group"
         id="g-f"
+        data-tier="power"
         title="Group F — encrypt secrets in a vault, verify integrity, manage ignore rules."
       >
         <h2>
@@ -572,12 +594,13 @@
           <a style="color: var(--acc)" href="/safety.html">Safety Contract</a>.
         </p>
       </div>
-      <div id="sec-f"></div>
+      <div id="sec-f" data-tier="power"></div>
 
       <!-- ── Group G · Automate & system ── -->
       <div
         class="group"
         id="g-g"
+        data-tier="power"
         title="Group G — workflows, AI helpers, live watching, provider directory, system status."
       >
         <h2>
@@ -593,7 +616,7 @@
           directory, model setup, system status.
         </p>
       </div>
-      <div id="sec-g"></div>
+      <div id="sec-g" data-tier="power"></div>
 
       <!-- ── Activity log ── -->
       <div
@@ -623,6 +646,36 @@
       </footer>
     </main>
     <script>
+      // ── Standard/Power tier switch (docs/ai/design/UI_PARITY_SPEC.md) ──
+      // Default is competitor parity: everything unique to bobfilez
+      // (data-tier="power") stays hidden until the visitor flips the
+      // switch. The choice persists per browser so a user who wants the
+      // full console never has to flip twice. The body class is applied
+      // from localStorage before paint where possible; the CSS default
+      // (body:not(.mode-power)) covers the no-JS and pre-script cases.
+      (function () {
+        try {
+          if (localStorage.getItem("uiTier") === "power") {
+            document.body.classList.add("mode-power");
+            document.addEventListener("DOMContentLoaded", () => {
+              const b = document.getElementById("tier-toggle");
+              if (b) b.textContent = "◐ Standard view";
+            });
+          }
+        } catch (_) {
+          /* localStorage blocked (private mode): stay in Standard tier */
+        }
+      })();
+      function toggleTier() {
+        const on = document.body.classList.toggle("mode-power");
+        try {
+          localStorage.setItem("uiTier", on ? "power" : "standard");
+        } catch (_) {
+          /* non-persistent toggle is still functional this session */
+        }
+        const b = document.getElementById("tier-toggle");
+        if (b) b.textContent = on ? "◐ Standard view" : "⚡ Power view";
+      }
       const $ = (s, r) => (r || document).querySelector(s);
       function log(msg, cls) {
         const c = $("#console");
