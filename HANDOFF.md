@@ -1,4 +1,27 @@
-# Session Handoff - v6.5.174 (Known-Bug Sweep)
+# Session Handoff - v6.5.175 (OmniFlow Watcher Teardown)
+
+## Session 68 (2026-12-08) — v6.5.175
+
+### What landed
+
+- **UAF class closed**: `OmniFlowEngineImpl` destroyed its
+  folder-watcher thread's `this` — the callback captures the engine,
+  and neither `clear_shared_instances()` nor scope exit stopped the
+  watcher. The destructor now joins via a new idempotent
+  `stop_daemon()` (interface + sole implementer). Regression test
+  destroys the engine with a live daemon on purpose (`DestroyWith-
+  LiveDaemonJoinsWatcher`).
+- **Suite green: 587 tests, 0 failures.**
+- The known-bugs ledger is now drained: flow list (stale), ADSCache
+  (fixed v6.5.174, double root cause), ImageHistogram (implemented),
+  set_speed_limit (stale), watcher teardown (fixed this session).
+
+### Gotchas (successors)
+
+- Thread-captures-this + owner destruction is the recurring bug
+  class here (EnhancedCopyEngine's detached thread is the known
+  deliberate exception). When adding engines with worker threads,
+  join in the destructor and add a destroy-while-live test.
 
 ## Session 67 (2026-12-08) — v6.5.174
 
