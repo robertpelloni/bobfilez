@@ -1,6 +1,18 @@
 # filez TODO List
 
-## Current Open (2026-12-07) - the live list; everything below is history
+## Current Open (2026-12-08) - the live list; everything below is history
+
+- [ ] **Unblock the cross-agent/multi-model audit legs** - Muse.ai
+  (login wall), Gemini (signed out), ChatGPT (Cloudflare challenge)
+  all blocked at auth in the Edge :9222 tabs. Owner sign-in needed;
+  dispatch prompts ready (see `docs/ai/testing/E2E_AUDIT_2026-12-08.md`).
+- [ ] **Watch: transient `/api/history` 500 under parallel bridge
+  load** (one observation, not reproducible). If it recurs, serialize
+  `fo_cli` subprocesses on `fo.db` in `bobui_web/server.js`.
+- [x] **React dashboard option parity + E2E audit** - DONE
+  2026-12-08 (v6.5.167): Export-path P1 fix, Similar tab,
+  ADS-cache/keep/thumbnails wiring; 5/5 routes + 17/17 tabs +
+  27/27 API contract-clean; sweep tool contract drift fixed.
 
 - [x] **Wire the 34 recovered test files** - DONE 2026-12-08
   (v6.5.151): all 34 wired — 33 into `fo_tests`, and
