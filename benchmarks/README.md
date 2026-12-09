@@ -93,6 +93,25 @@ file regime, not bulk-hash speed (see the toy 1 MiB fixtures above for
 that: 3.16 GiB/s fast64, 288 MiB/s BLAKE3). BLAKE3 beating fast64 on
 this set is that overhead effect, not an algorithm ranking.
 
+### Parallel std scanner (v6.5.172)
+
+The std scanner's directory walk now runs on a bounded worker pool
+(min(8, hw-concurrency) threads pulling from a shared directory queue,
+per-worker shards merged and sorted by URI for deterministic output).
+Same safety semantics as before: per-level error-code walks
+(MAX_PATH-safe), quarantine/link skips, ext filter. Full-suite green
+(581 pass / 1 skip). Before → after on the same host:
+
+| Benchmark | Single-threaded | Parallel | Speedup |
+|---|---|---|---|
+| BM_Dataset_Scan_small (202 files) | 14,370,167 ns | 5,831,567 ns | 2.5x |
+| BM_Dataset_Scan_medium (2,004 files) | 94,035,400 ns | 16,826,556 ns | 5.6x |
+| BM_Dataset_Scan_large (20,008 files) | 728,161,800 ns | 106,750,033 ns | **6.8x** |
+
+The ~200-file toy fixture gains little (thread-spawn overhead is a
+visible fraction of a 1 ms walk) — the pool earns its keep on real
+trees, same shape as the parallel-search gains in v6.5.166.
+
 ## Baseline (2026-12-08, v6.5.165)
 
 First captured full-suite baseline on this host (16-core, VS18 clang-cl

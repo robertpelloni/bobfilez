@@ -1,5 +1,11 @@
 # Changelog
 
+## [6.5.172] - 2026-12-08 — Parallel std Scanner (Phase A I/O Target)
+
+- **Parallel directory walk**: `StdFsScanner` now scans on a bounded worker pool (min(8, hw-concurrency) threads, shared directory queue, per-worker shards merged and sorted by URI for deterministic output). All safety semantics preserved exactly: per-level error-code walks (the MAX_PATH crash fix), quarantine (`to-delete/`) skip, NTFS-junction-aware link skip, extension filter, file-root case.
+- **Measured** (same host, full datasets): scan **2.5x / 5.6x / 6.8x** faster on small/medium/large (14.4→5.8 ms, 94.0→16.8 ms, 728.2→106.8 ms). The ~200-file toy fixture gains little (thread-spawn overhead dominates a 1 ms walk); the pool earns its keep on real trees — same shape as the v6.5.166 parallel-search gains.
+- **Verified**: 13/13 scanner + deep-walk tests, full suite green (581 pass / 1 skip, 0 fail).
+
 ## [6.5.171] - 2026-12-08 — Full-Scale Dataset Baseline + Dishonest-Bench Fix
 
 - **Dishonest benchmark fixed**: `BM_Dataset_HashDuplicates` timed `IHasher::strong()` on the fast64 hasher — whose base-class `strong()` returns `std::nullopt` instantly — reporting a fictitious 856 GiB/s of no-op overhead. Split into `BM_Dataset_HashDuplicatesFast` (fast64 bucketing pass) and `BM_Dataset_HashDuplicatesStrong` (BLAKE3/SHA-256 confirmation pass), each probing the primitive once and skipping honestly when absent.

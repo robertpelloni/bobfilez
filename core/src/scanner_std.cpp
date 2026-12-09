@@ -3,6 +3,9 @@
 #include "fo/core/fs_walk.hpp"
 #include <filesystem>
 #include <algorithm>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 
 namespace fo::core {
 
@@ -35,6 +38,24 @@ public:
             return false;
         };
 
+        // ── Parallel walk ────────────────────────────────────────
+        // Scanning is I/O-bound (stat + size + mtime per file), so a
+        // bounded worker pool pulls directories from a shared queue
+        // (v6.5.166 applied the same idea to search: 5-8x). Every
+        // per-level error-code walk, quarantine skip, and link-like
+        // skip is preserved exactly: the old throwing recursive walk
+        // died with an access violation when a subtree crossed
+        // MAX_PATH mid-iteration, and the per-level directory_iterator
+        // fails cleanly per subtree instead (an unenterable directory
+        // is skipped; siblings still scan).
+        struct WalkState {
+            std::mutex m;
+            std::condition_variable cv;
+            std::vector<std::filesystem::path> queue;
+            size_t outstanding = 0;  // queued + being processed
+            std::vector<std::vector<FileInfo>> shards;
+        } st;
+
         for (auto& root : roots) {
             // Error-code form: callers may run scan on worker
             // threads (GUI lanes), where a throwing stat on a
@@ -53,47 +74,89 @@ public:
                 }
                 continue;
             }
-            // Manual stack DFS, error codes throughout. The old
-            // recursive directory walk died with an
-            // access violation when a subtree crossed MAX_PATH
-            // mid-iteration (both the throwing ++it and the
-            // increment(ec) forms fault inside the iterator on
-            // this STL). Per-level directory_iterator fails
-            // cleanly per subtree: an unenterable directory is
-            // skipped and its siblings still scan.
-            std::vector<std::filesystem::path> stack{root};
-            while (!stack.empty()) {
-                auto cur = stack.back();
-                stack.pop_back();
-                std::error_code dec;
-                for (std::filesystem::directory_iterator it(cur, opts, dec), end;
-                     it != end; it.increment(dec)) {
-                    if (dec) { dec.clear(); break; }
-                    const auto& de = *it;
-                    std::error_code fec;
-                    if (de.is_directory(fec) && !fec) {
-                        // is_symlink misses NTFS junctions on
-                        // MSVC; is_link_like also checks the
-                        // reparse-point attribute. Quarantine
-                        // (to-delete/) is trash, not content:
-                        // never let it re-enter the index.
-                        if (is_quarantine_dir(de.path())) continue;
-                        if (!follow_symlinks && is_link_like(de.path())) continue;
-                        stack.push_back(de.path());
-                        continue;
-                    }
-                    if (!de.is_regular_file(fec) || fec) continue;
-                    if (!accept_ext(de.path())) continue;
-                    FileInfo fi;
-                    fi.uri = de.path().string();
-                    fi.size = de.file_size(fec);
-                    if (fec) continue;
-                    std::filesystem::file_time_type ft = de.last_write_time(fec);
-                    if (!fec) fi.mtime = ft;
-                    out.push_back(std::move(fi));
-                }
-            }
+            std::lock_guard<std::mutex> lk(st.m);
+            st.queue.push_back(root);
+            st.outstanding++;
         }
+
+        unsigned n = std::thread::hardware_concurrency();
+        if (n == 0) n = 2;
+        n = std::min(n, 8u);  // I/O-bound: more threads past ~8 just thrash
+        if (st.outstanding > 0) {
+            if (n < 2) n = 2;
+            st.shards.resize(n);
+            std::vector<std::thread> pool;
+            pool.reserve(n);
+            for (unsigned w = 0; w < n; ++w) {
+                pool.emplace_back([&, w] {
+                    auto& local = st.shards[w];
+                    while (true) {
+                        std::filesystem::path cur;
+                        {
+                            std::unique_lock<std::mutex> lk(st.m);
+                            st.cv.wait(lk, [&] {
+                                return st.outstanding == 0 || !st.queue.empty();
+                            });
+                            if (st.outstanding == 0) return;
+                            cur = st.queue.back();
+                            st.queue.pop_back();
+                        }
+                        std::error_code dec;
+                        for (std::filesystem::directory_iterator it(cur, opts, dec), end;
+                             it != end; it.increment(dec)) {
+                            if (dec) { dec.clear(); break; }
+                            const auto& de = *it;
+                            std::error_code fec;
+                            if (de.is_directory(fec) && !fec) {
+                                // is_symlink misses NTFS junctions on
+                                // MSVC; is_link_like also checks the
+                                // reparse-point attribute. Quarantine
+                                // (to-delete/) is trash, not content:
+                                // never let it re-enter the index.
+                                if (is_quarantine_dir(de.path())) continue;
+                                if (!follow_symlinks && is_link_like(de.path())) continue;
+                                {
+                                    std::lock_guard<std::mutex> lk(st.m);
+                                    st.queue.push_back(de.path());
+                                    st.outstanding++;
+                                }
+                                st.cv.notify_one();
+                                continue;
+                            }
+                            if (!de.is_regular_file(fec) || fec) continue;
+                            if (!accept_ext(de.path())) continue;
+                            FileInfo fi;
+                            fi.uri = de.path().string();
+                            fi.size = de.file_size(fec);
+                            if (fec) continue;
+                            std::filesystem::file_time_type ft = de.last_write_time(fec);
+                            if (!fec) fi.mtime = ft;
+                            local.push_back(std::move(fi));
+                        }
+                        {
+                            std::lock_guard<std::mutex> lk(st.m);
+                            st.outstanding--;
+                            if (st.outstanding == 0) st.cv.notify_all();
+                            else st.cv.notify_one();
+                        }
+                    }
+                });
+            }
+            for (auto& t : pool) t.join();
+        }
+
+        // Merge shards. Thread scheduling would otherwise make the
+        // result order nondeterministic run to run; sort by URI so
+        // callers (tests, snapshots, caches) see a stable order.
+        size_t total = out.size();
+        for (auto& s : st.shards) total += s.size();
+        out.reserve(total);
+        for (auto& s : st.shards) {
+            for (auto& fi : s) out.push_back(std::move(fi));
+        }
+        std::sort(out.begin(), out.end(), [](const FileInfo& a, const FileInfo& b) {
+            return a.uri < b.uri;
+        });
         return out;
     }
 };
