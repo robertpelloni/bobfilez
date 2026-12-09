@@ -1,4 +1,27 @@
-# Session Handoff - v6.5.168 (Bridge fo.db Serialization + Tray Audit)
+# Session Handoff - v6.5.169 (History Refresh + Honest SQLite Errors)
+
+## Session 62 (2026-12-08) — v6.5.169
+
+### What landed
+
+- **History snapshot staleness (audit defect) closed**: the unified
+  dashboard auto-refreshes the History/undo-timeline card after any
+  journal-mutating endpoint succeeds (MUTATION_PATHS in
+  `unified.html`); the React app reloads history after organize.
+- **SQLite error surfacing (audit defect) closed**: `describe_sqlite_
+  failure()` in `core/src/database.cpp` translates open/exec/prepare
+  failures into one actionable line (busy, read-only, disk-full,
+  corrupt, not-a-db, I/O, constraint); the old `SQL error: ... in
+  statement: ...` dump leaked full internal SQL. Raw SQLite hint kept
+  as a short trailing detail.
+- **Full suite green**: 582 tests / 71 suites, 581 passed, 1 skip
+  (DeleteDuplicatesKeepsRealFileOverSymlink), 0 failures.
+
+### Gotchas (successors)
+
+- Test contract for the SQLite errors: the SQLite *hint* may name a
+  missing object (useful specificity); the raw *statement* text and
+  the `in statement:` format must never surface.
 
 ## Session 61 (2026-12-08) — v6.5.168
 
