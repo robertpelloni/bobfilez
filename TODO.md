@@ -6,9 +6,12 @@
   (login wall), Gemini (signed out), ChatGPT (Cloudflare challenge)
   all blocked at auth in the Edge :9222 tabs. Owner sign-in needed;
   dispatch prompts ready (see `docs/ai/testing/E2E_AUDIT_2026-12-08.md`).
-- [ ] **Watch: transient `/api/history` 500 under parallel bridge
-  load** (one observation, not reproducible). If it recurs, serialize
-  `fo_cli` subprocesses on `fo.db` in `bobui_web/server.js`.
+- [x] **Watch: transient `/api/history` 500 under parallel bridge
+  load** - CLOSED 2026-12-08 (v6.5.168): root cause was concurrent
+  `fo_cli` instances racing on `fo.db`. All bridge CLI calls
+  (including the SSE scan stream) now pass a FIFO gate in
+  `bobui_web/server.js`; 16-way parallel hammer shows 11× 200 +
+  5× 429 (by-design overload cap), 0× 500.
 - [x] **React dashboard option parity + E2E audit** - DONE
   2026-12-08 (v6.5.167): Export-path P1 fix, Similar tab,
   ADS-cache/keep/thumbnails wiring; 5/5 routes + 17/17 tabs +

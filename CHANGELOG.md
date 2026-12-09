@@ -1,5 +1,11 @@
 # Changelog
 
+## [6.5.168] - 2026-12-08 — Bridge fo.db Serialization (Transient-500 Fix)
+
+- **FIFO gate for all `fo_cli` invocations**: concurrent bridge calls raced on the shared SQLite `fo.db` (observed: transient `/api/history` 500 under parallel load). Every CLI invocation — including the SSE scan stream, which holds the gate for the child's lifetime — now passes a single FIFO gate in `bobui_web/server.js`. The existing 8-way in-flight cap still fail-fasts overload as retryable 429s instead of queueing forever.
+- **Verified**: 16-way parallel hammer (12× `/api/history` + 4× `/api/ignore`) → 11× 200 + 5× 429 (by-design cap), **0× 500**. 49/49 Node wiring tests green.
+- **Tray lifecycle audit** (directive task): `bobui_web/tray.py` run live — controls verified (open dashboards, status, restart, logs, quit), stop→down→start→up chain tested, duplicate-spawn guard confirmed against an externally started server (historical EADDRINUSE noise no longer occurs). Launch quirk documented in DEPLOY.md: `powershell Start-Process` breaks on `Home`/`HOME` env case-collisions; use cmd/bash/tray.bat.
+
 ## [6.5.167] - 2026-12-08 — React Dashboard Option Parity
 
 - **React Export tab path bug fixed (P1)**: the form sent `exportResult` text as the scan path instead of the `exportPath` input — every export silently ran against a garbage root. Now sends `exportPath`, plus the `thumbnails` toggle.

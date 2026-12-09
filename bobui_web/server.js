@@ -163,6 +163,24 @@ function cliError(res, e) {
 let cliInFlight = 0;
 const CLI_MAX_IN_FLIGHT = 8;
 
+// fo_cli instances share one SQLite database (fo.db). Concurrent
+// invocations race on its lock and can fail spuriously (observed:
+// a transient /api/history 500 under parallel bridge load), so every
+// CLI invocation -- including the SSE scan stream -- passes through a
+// single FIFO gate. The gate is fairness-only serialization; the
+// in-flight cap above still fail-fasts overloaded callers instead of
+// queueing forever. Each acquire() resolves to its own release(); the
+// tail promise advances only when release() runs.
+let cliGateTail = Promise.resolve();
+function acquireCliGate() {
+	const prev = cliGateTail;
+	let release;
+	cliGateTail = new Promise((r) => {
+		release = r;
+	});
+	return prev.then(() => release);
+}
+
 function runCli(args, timeout = 120000) {
 	if (!fs.existsSync(CLI)) {
 		return Promise.reject(
@@ -176,41 +194,45 @@ function runCli(args, timeout = 120000) {
 		return Promise.reject(e);
 	}
 	cliInFlight++;
-	return new Promise((resolve, reject) => {
-		execFile(
-			CLI,
-			args,
-			{ maxBuffer: 50 * 1024 * 1024, timeout },
-			(err, stdout, stderr) => {
-				cliInFlight--;
+	return acquireCliGate().then(
+		(release) =>
+			new Promise((resolve, reject) => {
+				execFile(
+					CLI,
+					args,
+					{ maxBuffer: 50 * 1024 * 1024, timeout },
+					(err, stdout, stderr) => {
+						release();
+						cliInFlight--;
 				if (err && err.killed) {
 					const e = new Error("Command timed out");
 					e.timedOut = true;
 					return reject(e);
 				}
-				if (err) {
-					// Nonzero exit: surface the CLI's own error text. The
-					// old resolve-on-any-stdout made failed runs that
-					// printed a partial "[]" payload look like empty
-					// successes (e.g. vhash on a folder -> HTTP 200 []).
-					const detail =
-						(stderr || "").trim() || (stdout || "").trim() || err.message;
-					const e = new Error(detail);
-					e.cliCode = typeof err.code === "number" ? err.code : null;
-					// Preserve a JSON payload printed before the
-					// failure (partial success) for the envelope.
-					try {
-						const raw = extractJson(stdout || "");
-						if (raw) e.partial = JSON.parse(raw);
-					} catch {
-						/* payload was not JSON; nothing to keep */
-					}
-					return reject(e);
-				}
-				resolve({ stdout: stdout.trim(), stderr: stderr.trim() });
-			},
-		);
-	});
+						if (err) {
+							// Nonzero exit: surface the CLI's own error text. The
+							// old resolve-on-any-stdout made failed runs that
+							// printed a partial "[]" payload look like empty
+							// successes (e.g. vhash on a folder -> HTTP 200 []).
+							const detail =
+								(stderr || "").trim() || (stdout || "").trim() || err.message;
+							const e = new Error(detail);
+							e.cliCode = typeof err.code === "number" ? err.code : null;
+							// Preserve a JSON payload printed before the
+							// failure (partial success) for the envelope.
+							try {
+								const raw = extractJson(stdout || "");
+								if (raw) e.partial = JSON.parse(raw);
+							} catch {
+								/* payload was not JSON; nothing to keep */
+							}
+							return reject(e);
+						}
+						resolve({ stdout: stdout.trim(), stderr: stderr.trim() });
+					},
+				);
+			}),
+	);
 }
 
 // fo_cli prints service chatter (e.g. "[SwarmHub] ...") to stdout ahead of and
@@ -1622,7 +1644,7 @@ app.post("/api/sync/history", async (req, res) => {
 // ── SSE streaming for long-running operations ──
 // Wraps CLI execution with progress events so the dashboard can
 // show live progress instead of a single spinner.
-app.get("/api/stream/scan", (req, res) => {
+app.get("/api/stream/scan", async (req, res) => {
 	res.writeHead(200, {
 		"Content-Type": "text/event-stream",
 		"Cache-Control": "no-cache",
@@ -1647,12 +1669,18 @@ app.get("/api/stream/scan", (req, res) => {
 
 `);
 
+	// Serialize against the rest of the bridge: this scan writes to
+	// the same fo.db every runCli call uses, so it holds the FIFO gate
+	// for the life of the child process (released in its callback,
+	// including the killed-on-disconnect path).
+	const release = await acquireCliGate();
 	const { execFile } = require("child_process");
 	const child = execFile(
 		CLI,
 		args,
 		{ maxBuffer: 50 * 1024 * 1024 },
 		(err, stdout, _stderr) => {
+			release();
 			if (err && !stdout) {
 				res.write(`data: ${JSON.stringify({ error: err.message })}
 
