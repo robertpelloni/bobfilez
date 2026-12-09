@@ -1,5 +1,9 @@
 # Changelog
 
+## [6.5.173] - 2026-12-08 — Undo Coverage Audit (Phase B Closed)
+
+- **Undo coverage review complete** (roadmap Phase B): every journaled mutation family has a matching tested undo path. Full matrix in `docs/ai/testing/UNDO_COVERAGE_2026-12-08.md`: organize/rename/rename-batch/copy reverse through `try_undo_record` / `undo_last_batch` (identity-verified, no-replace, untrusted-journal guards); Delete is deliberately journal-only for the audit trail and recovers via the tested quarantine-restore path; replace is backup-based by design with a tested `SearchEngine::undo_replace`; vault journals no file moves (audit-ledger events only). All eight undo-safety refusal guards are test-pinned.
+
 ## [6.5.172] - 2026-12-08 — Parallel std Scanner (Phase A I/O Target)
 
 - **Parallel directory walk**: `StdFsScanner` now scans on a bounded worker pool (min(8, hw-concurrency) threads, shared directory queue, per-worker shards merged and sorted by URI for deterministic output). All safety semantics preserved exactly: per-level error-code walks (the MAX_PATH crash fix), quarantine (`to-delete/`) skip, NTFS-junction-aware link skip, extension filter, file-root case.

@@ -99,9 +99,13 @@ web dashboard. Not an OS shell replacement. Not a desktop-environment project.
 - [x] Quarantine instead of hard-delete; trash invisible to scanners
       (v6.5.147).
 - [x] Missing-root rejection across all C API call sites (v6.5.147).
-- [ ] Undo coverage review: verify every journaled mutation family has a
-      matching tested undo path (organize/rename/rename-batch/
-      delete-quarantine are covered; audit the rest).
+- [x] Undo coverage review: verify every journaled mutation family has a
+      matching tested undo path — DONE 2026-12-08 (v6.5.173): full
+      matrix in `docs/ai/testing/UNDO_COVERAGE_2026-12-08.md`. All
+      journaled families (organize/rename/rename-batch/copy) have
+      tested undo paths; Delete is journal-only for audit and recovers
+      via the tested quarantine-restore path; replace is backup-based
+      with a tested `undo_replace`; vault journals no file moves.
 - [x] Document the safety contract as a user-facing page in the dashboard. DONE v6.5.153 (`/safety.html` — every claim pinned to its test by name).
 
 ## Phase C: Release Engineering (Owner-dependent)
