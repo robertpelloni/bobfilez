@@ -515,3 +515,9 @@
 [submodule "libs/ultimatepp"]
 	path = libs/ultimatepp
 	url = https://github.com/ultimatepp/ultimatepp
+[submodule "glint"]
+	path = glint
+	url = https://github.com/shadijhade/glint
+[submodule "Arke"]
+	path = Arke
+	url = https://github.com/Koimsurai/Arke
