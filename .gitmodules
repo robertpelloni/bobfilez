@@ -521,3 +521,24 @@
 [submodule "Arke"]
 	path = Arke
 	url = https://github.com/Koimsurai/Arke
+[submodule "nautilus"]
+	path = nautilus
+	url = https://github.com/GNOME/nautilus.git
+[submodule "dolphin"]
+	path = dolphin
+	url = https://github.com/KDE/dolphin.git
+[submodule "thunar"]
+	path = thunar
+	url = https://github.com/xfce-mirror/thunar.git
+[submodule "nemo"]
+	path = nemo
+	url = https://github.com/linuxmint/nemo.git
+[submodule "pcmanfm"]
+	path = pcmanfm
+	url = https://github.com/lxde/pcmanfm.git
+[submodule "reactos"]
+	path = reactos
+	url = https://github.com/reactos/reactos.git
+[submodule "files"]
+	path = files
+	url = https://github.com/files-community/Files.git
