@@ -542,3 +542,12 @@
 [submodule "files"]
 	path = files
 	url = https://github.com/files-community/Files.git
+[submodule "mtt-file-manager"]
+	path = mtt-file-manager
+	url = https://github.com/MTTamurex/MTT-File-Manager-RUST.git
+[submodule "spacedrive"]
+	path = spacedrive
+	url = https://github.com/spacedriveapp/spacedrive.git
+[submodule "cosmic-files"]
+	path = cosmic-files
+	url = https://github.com/pop-os/cosmic-files.git
