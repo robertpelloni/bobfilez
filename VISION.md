@@ -25,10 +25,11 @@ error, never fake success).
 - **Preview → apply → undo** — organize/rename/delete-duplicates default to
   dry-run; mutating runs are journaled (`history` / `undo`).
 - **One dashboard, ordered by value** — `bobui_web/public/unified.html` is
-  the single web page: A Essentials (scan, duplicates, stats, search,
-  organize) → B Verify & Manage → C Media & AI → D Organize & Protect →
-  E Automate. No fragmented subpages; every card carries a descriptive
-  label, guidance tooltip (ⓘ), and reports to one activity log.
+  the single web page: A File operations → B Duplicate detection →
+  C Organize & rename → D Verify & audit → E Media & AI →
+  F Protect & secure → G Automate & system. No fragmented subpages;
+  every card carries a descriptive label, guidance tooltip (ⓘ),
+  and reports to one activity log.
 - **System tray as the server's home** — `bobui_web/tray.py` lives in the
   Windows notification area: open dashboard, check status, restart, open
   logs, and *Quit server + tray* (via `POST /api/quit`). The dashboard

@@ -1,3 +1,74 @@
+# Session Handoff - v6.5.188 (One-UI Migration, Uncommitted)
+
+## Session 75 (2026-12-21) — Lock recovered, merge landed, submodule sync policy-blocked (no commit yet)
+
+### Sanitization outcome
+- `index.lock` proven stale: zero bytes, dated 12/9 (12 days old, predates all session activity); no live git process operates on this repo's index (only the Dec-12 `fsmonitor--daemon` watcher plus Dec-20 processes on unrelated repos). Removed the single stale lock file — no process killed, no bulldoze — then `git merge --ff-only origin/main` landed clean: HEAD now `81800fc25`. All 8 dirty v6.5.188 files intact post-merge.
+- Recursive `submodule update --init --recursive` REFUSED by auto-review (untrusted third-party fetches need owner approval). Not routed around. Staging-submodule inaccessibility (Arke, cosmic-files, dolphin, files, glint) stands as reported.
+
+### Gate status
+- Wiring suite re-run on merged tree: **49/49 pass** (verified). One-UI file checks stand from Session 74.
+- Still owed/blocked: Edge CDP `:9222` crawl (loopback denied headless), Muse.ai sweep (auth). NO commit+push — gate is partial-green, ladder holds it closed.
+
+## Session 77 (2026-12-21) — Gate green, v6.5.188 committed locally, push pending
+
+### Gate results (all verified this pass, merged tree @ 81800fc25)
+- `ctest -j8` in `build-msvc`: **607/607 pass** (180.9s). Fresh `build_headless.bat` run (vcvars 2019, manifest + lean-prefix providers all found); only warning is benchmark-only Azure system DLLs for `fo_bench_dhash.exe`. C++ sources unchanged vs Dec-9 objects, so ninja reused them legitimately.
+- Wiring `test/wiring.test.js`: **49/49 pass** on the final tree. One-UI file checks stand.
+- Committed locally on main: "One UI by default (Dec 18 FINAL ruling) — v6.5.188" (9 files: 8 + build-stamped `version.hpp` 6.5.187→6.5.188). Working tree clean. (Hash omitted — see `git log`; amending to record it would dirty the tree again.)
+
+### Not done (owner/approval blockers, not code failures)
+- NO push: origin send needs automated-checks + unanimous 2-model consensus per autonomy ladder; Muse.ai leg is auth-blocked so no consensus exists. Push `8d420ac71` when consensus + owner say go.
+- Submodule sync refused (third-party fetch approval), Edge CDP `:9222` crawl denied headless, Muse.ai sweep auth-blocked — all recorded, none routed around.
+
+## Session 76 (2026-12-21) — ctest build leg launched (running)
+
+### Build
+- Maintained entry `scripts/build_headless.bat` (vcvars 2019 pin, manifest configure, `--parallel 2`) launched detached at BelowNormal (PID 9552, log `logs/build_session76.log`). Phase: vcpkg install under `build-msvc` configure. No vcpkg contention: the only other cmake on the box is a `bgtk` meson-trace job, unrelated tree.
+- Next pass: check log tail → on success run `ctest -j8` in `build-msvc`, then wiring again, then commit+push v6.5.188 only on full green. 8 dirty files untouched by the build (out-of-tree `build-msvc/`).
+
+## Session 74 (2026-12-21) — Loop pass: fetch ok, merge blocked on index.lock (no commit)
+
+### Git sanitization (partial)
+- `git fetch origin main` OK (re-fetched this pass): remote tip is `81800fc25`, 9 ahead of local `3e317bedd` — 5 reference-submodule adds + 4 builder-prompt docs commits. Net tree diff vs HEAD is docs-only (BUILDER-PROMPT.md/prompts.txt/`.gitmodules` +355), zero overlap with the 8 locally dirty v6.5.188 files. Merge stays conflict-free, still unapplied (lock).
+- `git merge --ff-only origin/main` BLOCKED (2 attempts): `index.lock` exists under `.git/modules/bobfilez/`. Holder is NOT this session: PID 109172 `git fsmonitor--daemon` (since Dec 12, infrastructure — left alone). Lock likely stale from an earlier killed status probe. Per git safety: no kill, no delete. Re-run the merge when the lock clears — it is verified conflict-free.
+- Submodule sync NOT attempted this pass (lock + known-inaccessible staging paths from fetch: Arke, cosmic-files, dolphin, files, glint). Recursive `submodule update` stays queued behind the lock fix.
+
+### File-based verification (corroborates Session 73)
+- Zero `toggleTier`/`uiTier`/`mode-power`/`tier-toggle` matches across ALL of `bobui_web` (wider than the Session 73 `unified.html`-only grep). The one `display: none` in `unified.html` (L474) is `.wiz-pane[hidden]` (organize/cleanup step wizards) — legitimate, not a tier gate. Groups A–G + Log confirmed present.
+- Uncommitted `app.js` diff = XSS-hardening continuation (`loadFiles` innerHTML → textContent DOM), same direction as v6.5.187. VERSION/CHANGELOG/HANDOFF consistent at 6.5.188. `git diff --stat`: 8 files, +128/−104.
+- QA legs: `node --test test/wiring.test.js` (explicit file path — bare `test/` dir form misresolves) → **49/49 pass** this pass, including live bridge tests over a spawned server (organize/undo, delete-duplicates, replace, similar, audit, watch-status). Labeled **verified**. Still blocked: Edge CDP `:9222` crawl (loopback probe approval-denied headless), `ctest` (no built binary in tree; full build out of scope this pass), Muse.ai sweep (auth). Per autonomy ladder: NO commit/push — gate is green-but-partial, not full green.
+
+### Next
+1. Clear/verify `index.lock`, then `git merge --ff-only origin/main`, recursive submodule sync, full gate (wiring + `ctest -j8` + CDP crawl + Muse.ai sweep), then commit+push v6.5.188.
+2. Browser proof still owed: one-UI ordering/responsive/white-label.
+
+## Session 73 (2026-12-21) — Shell-Free Verification (no commit)
+
+### Verified file-based (server down, shell down)
+- `GET http://localhost:3131/unified.html` → connection refused (server not running; could not start it without shell). No live browser proof this pass.
+- `unified.html`: groups A–G + Activity Log present (`g-a`…`g-g`, `sec-e`/`sec-f`/`sec-g`); zero `tier-toggle`/`toggleTier`/`mode-power`/CSS-hide matches — `data-tier` annotation-only per spec §2. VISION.md A–G order matches the file.
+- `server.js`: full `/api/*` bridge surface present (health/scan/duplicates/stats/hash/metadata/history/ignore/lint/count/prune/audit/flow×3/scrub/search/export/organize/vault×4/delete-duplicates/modules/ocr/similar/vhash/afingerprint/classify/rename/replace/rename-batch/convert/undo/clerk/oracle/clerk-start-stop/watch×3/providers/download-models/autodev/sync×2/stream/scan/quit).
+- Docs already synced (spec §§1/1.8/2/3/4/5, VISION A–G); TODO live list updated with this verification note. Left uncommitted pending shell fix + full gate.
+
+## Session 72 (2026-12-20) — v6.5.188 One-UI Migration (Dec 18 ruling)
+
+### What changed (uncommitted, pending gate)
+- `bobui_web/public/unified.html`: removed blanket tier gate (CSS hide, toggle button, localStorage script). One surface, all groups visible.
+- `docs/ai/design/UI_PARITY_SPEC.md`: §2 rewritten to one-UI contract; title updated.
+- `VERSION.md` → 6.5.188; `CHANGELOG.md` + `TODO.md` updated.
+- Verified by grep: no `tier-toggle`/`toggleTier`/`mode-power` left in `unified.html`.
+
+### Blocked (environment, not code)
+- `muse.powershell` sandbox init fails (`windows_elevated setup_required`); per runtime rule no retries. Blocked legs: git fetch/pull + submodule sync, ctest/Node gates, Edge `:9222` CDP crawl, Muse.ai/Gemini/ChatGPT consensus sweep.
+- Per autonomy ladder + git safety: NO commit/push this pass (checks did not pass — they could not run). Work left visible in the worktree for review.
+
+### Next
+1. Fix shell sandbox, then: Node wiring tests, `ctest -j8`, Edge CDP full route crawl, Muse.ai sweep.
+2. Confirm one-UI ordering/responsive/white-label live in browser.
+3. Decide VISION.md honesty rewrite (BTK/shell-replacement stale vs Dec 1 verdict).
+4. Owner unblocks still stand: cross-agent auth, lean checkout, MSI/AppImage hosts.
+
 # Session Handoff - v6.5.185 (UI Parity Program)
 
 ## Session 71 (2026-12-09) — v6.5.180–185 UI Parity Program

@@ -1,4 +1,4 @@
-# UI Parity Spec — Competitor-Identical by Default, Power Hidden Behind a Switch
+# UI Parity Spec — Competitor-Identical by Default, One UI (Dec 18 ruling)
 
 **Owner directive (2026-12-09).** All customer-facing technology — the web
 interface (`bobui_web`), the web client, future mobile apps (wrapper over the
@@ -13,14 +13,14 @@ The contract, restated as an engineering rule:
 2. **Match** it: our product must carry the same ability, with equivalent
    appearance and functionality.
 3. **Keep** everything that improves beyond the competition or is unique to
-   us — never delete, never regress — but **hide it by default** behind a
-   switch.
+   us — never delete, never regress — placed in visible lower sections of
+   the same surface, ordered by frequency and task criticality.
 4. **Default = parity.** A visitor must see, unmistakably, that we do
-   everything the competitor does. Flipping the switch shows we do much
+   everything the competitor does — and, scrolling on, that we do much
    better.
 5. **The framework directs evolution.** Implementing the same element in
-   multiple ways (parity vs. power, or competitor-A style vs. competitor-B
-   style) teaches us which arrangements are fastest to understand and use.
+   multiple ways (ours vs. competitor-A style vs. competitor-B style)
+   teaches us which arrangements are fastest to understand and use.
    Converge on maximum efficiency: rational, intuitive layout ordering,
    most important / most often used elements first.
 
@@ -30,8 +30,9 @@ The contract, restated as an engineering rule:
 
 Each element below is catalogued as: **Meaning** (what it is) · **Purpose**
 (why it exists) · **Appearance** (how it renders) · **Function** (what it
-does) · **Our equivalent** · **Tier** (parity = shown by default, power =
-hidden behind the switch until flipped).
+does) · **Our equivalent** · **Tier** (parity = competitor-equivalent,
+power = beyond-competition annotation only — both visible on the one
+surface per the Dec 18 ruling).
 
 ### 1.1 dupeGuru (Standard Edition) — the Duplicates surface competitor
 
@@ -110,10 +111,11 @@ hidden behind the switch until flipped).
 | Category tree + checkbox selection | Granular control | Choose exactly what goes | Tree with checkboxes | Selects/deselects items | Mark/unmark per group | parity |
 | Clean summary + restore | Accounting + safety | Confirm and recover | Summary + restore affordance | Reports bytes freed, offers restore | Quarantine `to-delete/` + `undo --restore` (ours exceeds) | parity |
 
-### 1.8 Elements unique to us (power tier — hidden by default)
+### 1.8 Elements unique to us (beyond competition — visible lower sections)
 
 These are our beyond-competition / unique capabilities. They stay fully wired
-and continuously developed; the switch reveals them:
+and continuously developed, sitting in visible lower sections of the one
+surface (Groups E–G), ordered by frequency and task criticality:
 
 - Preset workflows bar (Clean Downloads, Organize Photos, Find Dup Videos).
 - Quick-actions jump bar.
@@ -130,50 +132,57 @@ and continuously developed; the switch reveals them:
 
 ---
 
-## 2. The Standard / Power Switch
+## 2. One UI by Default (Robert Dec 18 FINAL ruling — supersedes the tier switch)
 
-- **Tier attribute.** Every top-level surface element carries
-  `data-tier="parity"` or `data-tier="power"`.
-- **Mode class.** `<body class="mode-parity">` (default) or `mode-power`.
-  CSS: `body.mode-parity [data-tier="power"] { display: none; }`.
-- **Default = parity**, per the directive. Persisted in
-  `localStorage['bobfilez.uiTier']`.
-- **White-label:** branded pages inherit the same default tier. Branding
-  changes tokens (colors, logo, name) — never tier policy. A white-labeled
-  deployment is competitor-identical until its operator flips the switch.
-- **Mobile:** the parity layouts are the responsive baseline. The mobile
-  client (wrapper or native) renders the parity element set first; power
-  surfaces are behind the same switch.
+> Dec 9 spec used a Standard/Power switch. Dec 18 ruling: default is ONE
+> user interface. Organize with tabs, sections, anchors, and ordering —
+> organizing is not hiding. A Simple/Advanced split happens only case by
+> case, ruled per surface by Robert, never as a blanket mode system, and
+> never as a feature-flag or tier gate.
 
-## 3. Known Parity Gaps (tracked, to close)
+- **Tier attribute (annotation only).** `data-tier="parity"` /
+  `data-tier="power"` may remain in markup as documentation. It MUST NOT
+  hide anything (`display:none` gating removed from `unified.html`).
+- **Ordering.** Most-used / task-critical first; edge/admin controls in
+  visible lower sections.
+- **White-label:** branded pages inherit the same one-UI surface. Branding
+  changes tokens (colors, logo, name) — never visibility policy.
+- **Mobile:** the one-UI layout is the responsive baseline.
 
-| Surface | Gap | Competitor element to add |
+## 3. Parity Gaps (closed v6.5.181–186; kept as regression pins)
+
+| Surface | Shipped fix | Release |
 |---|---|---|
-| Search (A) | Extension-class filter chips not yet one-click styled | Everything filter bar |
-| Search (A) | No menu-bar / keyboard-first shell chrome | Everything menu + shortcuts |
-| Stats (A) | Web treemap missing (native `TreemapEngine` exists) | WinDirStat treemap + legend |
-| Cleanup (B) | Presets are one-button, not a Scan→Review→Clean step wizard | CCleaner three-step flow |
-| Results (B) | Match-percentage column + color-coded group rows not styled | dupeGuru results table |
+| Search (A) | Extension-class filter chips (All · Audio · Compressed · Document · Executable · Picture · Video) | v6.5.182 |
+| Search (A) | Keyboard-first chrome (`/` + `Ctrl+K` focus, `Esc` release) | v6.5.184 |
+| Stats (A) | Web treemap + extension legend | v6.5.183 |
+| Cleanup (B) | Scan → Review → Clean step wizard (quarantine, never hard-delete) | v6.5.185 |
+| Results (B) | Match-% / Details column + color-group rows | v6.5.181 |
+| Organize (C) | Scan → Review → Apply step wizard (second §1.7 consumer) | v6.5.186 |
 
-## 4. Layout-Ordering Principle (applies to both tiers)
+## 4. Layout-Ordering Principle (one UI)
 
 1. Most important / most often used element first within each surface.
-2. Vertical order follows the value chain: discover (scan/search) → act
-   (duplicates/organize) → verify (hash/audit) → extend (media/AI) → protect
-   (vault) → automate (workflows).
-3. The parity view uses each competitor's own element order within a surface
-   so muscle memory transfers directly.
-4. The power view keeps the same ordering discipline and stacks the extras
-   beneath the parity layer, never before it.
+2. Vertical order follows the group chain in `unified.html`: A File
+   operations (discover: scan/search) → B Duplicates + C Organize (act) →
+   D Verify & audit → E Media & AI (extend) → F Protect & secure →
+   G Automate & system.
+3. Within a surface, use each competitor's own element order so muscle
+   memory transfers directly.
+4. Beyond-competition extras stack beneath the parity-equivalent elements
+   in the same surface, never before them — visible lower sections, never
+   a hidden layer.
 5. Every new element joins through this spec first: name its competitor
-   equivalent (or mark it `power`), pick its tier, place it by frequency.
+   equivalent (or mark it unique) and place it by frequency and task
+   criticality. A Simple/Advanced split happens only case by case, ruled
+   per surface by Robert — never a blanket mode system.
 
 ## 5. Evolution Loop
 
-For any element where two arrangements are plausible (ours vs. a competitor's),
-implement both behind the switch: parity view shows the competitor-identical
-one, power view shows the experiment. Usage feedback decides the winner;
-winning arrangements migrate into the parity layer through this spec's
+For any element where two arrangements are plausible (ours vs. a
+competitor's), implement both visibly — tabs, sections, or side-by-side
+variants — never behind a blanket switch. Usage feedback decides the
+winner; winning arrangements become the default through this spec's
 revision history. The goal is permanent convergence on the most efficient,
 intuitive arrangement — measured in time-to-first-correct-action, not
 preference polling.

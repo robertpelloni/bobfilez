@@ -25,16 +25,12 @@
         background: var(--bg);
         color: var(--txt);
       }
-      /* UI parity tiers (docs/ai/design/UI_PARITY_SPEC.md): elements
-         tagged data-tier="power" are unique to bobfilez or beyond what
-         competing products offer. They are hidden unless the visitor
-         flipped the switch — default view is competitor parity so it is
-         unmistakable we do everything they do; one toggle reveals the
-         rest. CSS (not JS) enforces the default so there is no flash of
-         hidden surfaces before the script runs. */
-      body:not(.mode-power) [data-tier="power"] {
-        display: none !important;
-      }
+      /* One UI by default (Robert Dec 18 FINAL ruling, supersedes the old
+         Standard/Power tier-switch doctrine): every capability lives on
+         the single surface. data-tier="power" is an organizational
+         annotation only — it never hides anything. Order by frequency
+         and task criticality; secondary controls sit in visible lower
+         sections, not behind a gate. */
       header.top {
         position: sticky;
         top: 0;
@@ -550,14 +546,6 @@
       </nav>
       <button
         class="go ghost"
-        id="tier-toggle"
-        onclick="toggleTier()"
-        title="Standard view (default) matches competing products — dupeGuru, Everything, WinDirStat, grepWin, TeraCopy — in layout and function. Power view reveals everything unique to bobfilez: presets, Media &amp; AI, Protect, Automate, and advanced options. Your choice persists across visits. See docs/ai/design/UI_PARITY_SPEC.md."
-      >
-        ⚡ Power view
-      </button>
-      <button
-        class="go ghost"
         onclick="quitServer()"
         title="Stops the Express dashboard server (POST /api/quit). Equivalent to quitting from the system-tray icon."
       >
@@ -932,36 +920,9 @@
       </footer>
     </main>
     <script>
-      // ── Standard/Power tier switch (docs/ai/design/UI_PARITY_SPEC.md) ──
-      // Default is competitor parity: everything unique to bobfilez
-      // (data-tier="power") stays hidden until the visitor flips the
-      // switch. The choice persists per browser so a user who wants the
-      // full console never has to flip twice. The body class is applied
-      // from localStorage before paint where possible; the CSS default
-      // (body:not(.mode-power)) covers the no-JS and pre-script cases.
-      (function () {
-        try {
-          if (localStorage.getItem("uiTier") === "power") {
-            document.body.classList.add("mode-power");
-            document.addEventListener("DOMContentLoaded", () => {
-              const b = document.getElementById("tier-toggle");
-              if (b) b.textContent = "◐ Standard view";
-            });
-          }
-        } catch (_) {
-          /* localStorage blocked (private mode): stay in Standard tier */
-        }
-      })();
-      function toggleTier() {
-        const on = document.body.classList.toggle("mode-power");
-        try {
-          localStorage.setItem("uiTier", on ? "power" : "standard");
-        } catch (_) {
-          /* non-persistent toggle is still functional this session */
-        }
-        const b = document.getElementById("tier-toggle");
-        if (b) b.textContent = on ? "◐ Standard view" : "⚡ Power view";
-      }
+      // ── One UI (Robert Dec 18 FINAL ruling): no tier switch. All
+      // groups visible on the single surface, ordered by everyday
+      // value. data-tier attributes remain as documentation only.
       // ── Keyboard-first chrome (Everything parity, UI_PARITY_SPEC.md
       // §1.2): / or Ctrl+K jumps to the Search input; Esc releases the
       // focused control back to browsing. Suppressed while the user is

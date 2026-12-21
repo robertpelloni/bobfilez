@@ -1,6 +1,17 @@
 # filez TODO List
 
-## Current Open (2026-12-09) - the live list; everything below is history
+## Current Open (2026-12-20) - the live list; everything below is history
+
+- [x] **One-UI migration (Dec 18 FINAL ruling)** - DONE 2026-12-20 (v6.5.188, uncommitted pending gate): blanket Standard/Power switch removed from `bobui_web/public/unified.html` (CSS gate, toggle button, localStorage script); `docs/ai/design/UI_PARITY_SPEC.md` §2 rewritten to the one-UI contract. Still to prove live: wiring tests + Edge CDP route crawl + Muse.ai sweep (shell sandbox unavailable this session).
+- [ ] **Environment limits this session (Session 77 update)** - default-sandbox `muse.powershell` fails init, but `require_escalated` works for git/file ops. DONE: stale `index.lock` (12 days old, no writer) removed, `merge --ff-only` landed → HEAD `81800fc25`, 8 dirty files intact; wiring `test/wiring.test.js` 49/49 re-green on merged tree; one-UI file checks stand. Still blocked: submodule sync (auto-review refused third-party fetches — owner approval needed), Edge `:9222` CDP (loopback denied headless), Muse.ai sweep (auth). DONE: build green, `ctest -j8` 607/607 + wiring 49/49, committed locally `8d420ac71` (push pending 2-model consensus). Still blocked: submodule sync (owner approval), Edge `:9222` CDP (headless denial), Muse.ai sweep (auth).
+- [ ] **VISION.md stale vs Dec 1 verdict** - still names BTK premium/shell-replacement direction; verdict says web-first, native lanes archived, no shell replacement. Needs honesty rewrite (deferred, owner decision).
+- [ ] **Live-verify one-UI ordering** - all groups now visible; confirm frequency/task-critical ordering and responsive/white-label integrity in a real browser pass.
+- [x] **Gap extraction 2026-12-21 (file-tools pass, shell blocked)** - server.js ~51 `/api/*` routes; unified.html groups A–G + Log present, no `[data-tier]` CSS hide (annotation only per spec §2). Closed by doc edit this pass: (1) UI_PARITY_SPEC §3 rewritten as closed v6.5.181–186 regression pins; (2) VISION.md group order aligned to unified.html A–G. Remaining: (3) live proof for ordering/responsive/white-label (browser pass blocked) — see one-UI ordering item above.
+- [x] **Spec §4–§5 one-UI alignment 2026-12-21** - §§4–5 rewritten to the Dec 18 contract (no parity/power views, no behind-the-switch experiments; group chain A–G named to match unified.html).
+- [x] **Spec §1 + §1.8 one-UI alignment 2026-12-21** - intro rules 3–5, §1 Tier legend, and §1.8 heading/sentence rewritten (annotation-only tiers, visible lower sections, Groups E–G). Only remaining switch mentions are the §2 historical note and the §5 prohibition — both intentional.
+- [x] **Shell-free verification 2026-12-21 (no commit)** - `http://localhost:3131/unified.html` refused (server not running; shell down so it could not be started). File-based proof instead: groups A–G + Activity Log present in `unified.html` (g-a…g-g, sec-e/f/g), zero `tier-toggle`/`toggleTier`/`mode-power`/CSS-hide matches (annotation-only `data-tier` per spec §2), `server.js` carries the full `/api/*` bridge surface. Live browser proof (ordering/responsive/white-label + wiring/ctest/CDP/Muse.ai) still blocked on shell sandbox fix.
+
+## Current Open (2026-12-09) - previous live list; everything below is history
 
 - [ ] **Unblock the cross-agent/multi-model audit legs** - Muse.ai
   (login wall), Gemini (signed out), ChatGPT (Cloudflare challenge)

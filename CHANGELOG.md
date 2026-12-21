@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.5.188] - 2026-12-20 — One UI by Default (Dec 18 FINAL ruling)
+
+- **Removed the blanket Standard/Power tier switch from `bobui_web/public/unified.html`** per Robert's Dec 18 FINAL ruling (one UI by default; organizing with tabs/sections/anchors is not hiding; Simple/Advanced only case-by-case per surface, never a blanket gate). Deleted the `body:not(.mode-power) [data-tier="power"]` CSS gate, the `tier-toggle` button, and the `toggleTier()`/`localStorage['uiTier']` script. `data-tier` remains as a documentation annotation only.
+- **Spec updated** (`docs/ai/design/UI_PARITY_SPEC.md` §2): tier-switch doctrine replaced with the one-UI contract; white-label and mobile inherit the same single surface.
+- **Unverified this pass**: shell sandbox unavailable in this session, so Node wiring tests, `ctest`, Edge CDP route crawl, and Muse.ai sweep could not run. Left uncommitted for review pending a green gate.
+- **Verified**: `tier-toggle`/`toggleTier`/`mode-power` grep clean in `unified.html`.
+
 ## [6.5.187] - 2026-12-09 — XSS Hardening: Zero HTML-Injection Sinks in the Unified Dashboard
 
 - **All renderers converted from HTML-string building to DOM construction** (pi-lens no-inner-html-js blockers, P0 class): file paths, extension names, error strings and user-typed rule templates are attacker-controlled input (a crafted filename is a real vector), and the dupe table, treemap, treemap legend, undo timeline, both step-wizard review/done panes, the console log, and both field-label builders all flowed them into markup strings. Every one now builds DOM nodes via `el()` with `textContent` — untrusted strings can never become markup. The page now contains **zero** raw-markup assignment sinks.

@@ -10,11 +10,16 @@ async function loadFiles() {
         // all three shapes and surface errors in the table instead of dying in forEach.
         const data = await res.json();
         const body = document.getElementById('file-body');
-        body.innerHTML = '';
+        body.replaceChildren();
 
         if (!res.ok || (data && data.error)) {
             const msg = (data && (data.error || data.error_code)) || ('HTTP ' + res.status);
-            body.innerHTML = `<tr><td colspan="3">Scan failed: ${msg}</td></tr>`;
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = 3;
+            td.textContent = 'Scan failed: ' + msg;
+            tr.appendChild(td);
+            body.appendChild(tr);
             return;
         }
         // Unwrap: v2 envelope -> items[]; bare array -> itself; anything else -> empty.
@@ -22,11 +27,13 @@ async function loadFiles() {
 
         files.forEach(f => {
             const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${f.path.split('/').pop()}</td>
-                <td>${(f.size / 1024).toFixed(1)} KB</td>
-                <td>${new Date(f.mtime * 1000).toLocaleDateString()}</td>
-            `;
+            const name = document.createElement('td');
+            name.textContent = String(f.path).split('/').pop();
+            const size = document.createElement('td');
+            size.textContent = (Number(f.size) / 1024).toFixed(1) + ' KB';
+            const mtime = document.createElement('td');
+            mtime.textContent = new Date(Number(f.mtime) * 1000).toLocaleDateString();
+            tr.append(name, size, mtime);
             body.appendChild(tr);
         });
     } catch (e) {
